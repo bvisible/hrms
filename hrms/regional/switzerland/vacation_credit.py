@@ -14,9 +14,10 @@ pay day and paid when the vacation is taken » (art. 31 al. 2). Two modes, the a
   (the earnings whose wage type is in the vacation base: hours worked, public holidays, school, the salary kept during
   an absence; never the vacation pay itself) on a line that raises the bases without being paid (wage type 1166):
   AVS, AC, LAA, IJM and LPP are due when the pay is credited (AVS directives on the determining salary, Rz 1010: « a
-  remuneration put to an account is acquired when it is booked »), and so is the source tax (LIFD art. 88 al. 1 let. a:
-  « payment, transfer, credit »). When the vacation is taken, its pay is paid from the credit (wage type 1167: in the
-  gross, subject to nothing more, in box 1 of the salary certificate). The balance carries over from slip to slip;
+  remuneration put to an account is acquired when it is booked »), and so is the source tax (ordinance on the source
+  tax, OIS art. 2 al. 1: withheld at the payment, the transfer, the credit or the set-off of the benefit; AFC circular
+  45, 4.1). When the vacation is taken, its pay is paid from the credit (wage type 1167: in the gross, subject to
+  nothing more, in box 1 of the salary certificate). The balance carries over from slip to slip;
   what is left at the exit is paid with the last salary. The extra salaries (13th) count the credit in their base, not
   the payment (agreement, annex 6, line 301).
 - **With each salary**: the percentage is paid with every salary, on its own line (1160), subject to everything.

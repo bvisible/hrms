@@ -4,8 +4,8 @@
 # License: GNU General Public License v3. See license.txt
 """Allowances per day: what a labour agreement pays for each day a fact of the day gives.
 
-The national construction agreement pays a lunch allowance for every day worked away from home (at least 16.-, art.
-55 al. 2; the Vaud agreement pays 17.-) and a site allowance for every day of more than 5.5 hours on a site away from
+The national construction agreement pays a lunch allowance when no company meal and no return home is possible (at
+least 16.-, art. 55 al. 2; the local agreement may pay more) and a site allowance for a day from 5 h 30 of work away from
 the place of work of the contract (4.- in 2026, 6.50 in 2027, 9.- from 2028, art. 55 al. 4bis). The days are counted
 by whoever knows them (the site reports of the construction app, read by its provider of the payroll); the amount of a
 day is the agreement's, kept with its validity and its article in the rule « daily_allowances » of the employee's

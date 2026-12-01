@@ -674,7 +674,7 @@
    "status": "found",
    "source": "LMV",
    "article": "art. 55 al. 2, 4 et 4bis",
-   "note": "Repas : au moins 16.– par jour travaillé hors de chez soi (la convention vaudoise en paie 17.–) ; chantier : 4.– en 2026, 6.50 en 2027, 9.– dès 2028 par jour de plus de 5,5 h hors du lieu de travail du contrat ; apprentis : 50 % selon l'annexe 2 art. 5 let. d. Les jours viennent des rapports de chantier."
+   "note": "Repas de midi : au moins 16.–, quand ni repas d'entreprise ni retour chez soi ne sont possibles (la convention locale peut payer plus) ; chantier : 4.– en 2026, 6.50 en 2027, 9.– dès 2028, pour un jour dès 5 h 30 de travail hors du lieu de travail du contrat ; apprentis : 50 % selon l'annexe 2 art. 5 let. d. Les jours viennent des rapports de chantier."
   },
   {
    "rule": "hourly_divisor",

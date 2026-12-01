@@ -200,7 +200,7 @@ def get_swiss_wage_types():
 		_wt(1161, "Indemnité pour jours fériés", "Earning", "1", _ALL, vac=1, stat="BS"),
 		# //// Neoffice — 2026-12-01: the vacation pay of a person paid by the hour, credited with each salary and paid
 		# //// when the vacation is taken (national construction agreement art. 31 al. 2; vacation_credit.py). The
-		# //// credit raises the bases without being paid: AVS (DSD Rz 1010) and the source tax (LIFD art. 88) are
+		# //// credit raises the bases without being paid: AVS (DSD Rz 1010) and the source tax (OIS art. 2 al. 1) are
 		# //// due when it is credited. The payment is in the gross and in box 1, subject to nothing more.
 		_wt(1166, "Indemnité de vacances créditée", "Earning", "", _ALL, vac=0, stat="", bases_only=1),
 		_wt(
