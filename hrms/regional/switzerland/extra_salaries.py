@@ -56,7 +56,9 @@ EXTRA_SALARY_BASE_CODES = (*BASE_SALARY_WAGE_TYPE_CODES, 1300, 1301, 1302)
 # month, #838). On a monthly salary 1160 is the vacation paid at the exit, whose daily rate already
 # holds the extra salaries (vacation.py): it stays out.
 HOURLY_PAY_CODES = (1005, 1006, 1007)
-HOURLY_ALLOWANCE_CODES = (1160, 1161)
+# //// Neoffice — 2026-12-01: and the vacation pay credited (1166) of a person paid by the hour, which the
+# //// national construction agreement counts in the 13th's base (annex 6, line 301); its payment (1167) is not.
+HOURLY_ALLOWANCE_CODES = (1160, 1161, 1166)
 
 
 def extra_salaries(config):

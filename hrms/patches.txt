@@ -97,3 +97,6 @@ hrms.patches.v15_0.switzerland_vacation_settings_show_their_values
 # //// Neoffice — 2026-11-17: the vacation leave type is found by a mark in HR Settings, whatever it is called, and takes the
 # //// site's word for vacation where it still carries the install's name (neoffice-maintenance#2793).
 hrms.patches.v15_0.switzerland_vacation_leave_type_named
+# //// Neoffice — 2026-12-01: the contribution to the supplementary benefits for families (5025) leaves box 9 of the
+# //// salary certificate (AFC/CSI FAQ 9.2).
+hrms.patches.v15_0.switzerland_family_benefits_out_of_box_9

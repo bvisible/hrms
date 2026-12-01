@@ -103,11 +103,15 @@ SOCIAL_INSURANCES = ("avs", "caf", "accident", "sickness", "lpp")
 # The insurance a deduction wage type belongs to (Swissdec wage type catalogue).
 _DEDUCTION_RANGES = (
 	(5010, 5023, "avs"),  # AVS/AI/APG and AC, employee and employer
-	(5024, 5027, "caf"),  # family allowance funds (employer, VD PC famille, GE maternity, VS share)
+	# //// Neoffice — 2026-12-01: up to 5029, for 5028, the employer's share of the family benefits (VD LPCFam).
+	(5024, 5029, "caf"),  # family allowance funds (employer, VD PC famille, GE maternity, VS share)
 	(5030, 5048, "accident"),  # LAA occupational / non-occupational, LAAC
 	(5050, 5053, "sickness"),  # IJM
 	(5054, 5059, "lpp"),  # LPP, buy-ins
 	(5060, 5069, "source_tax"),  # source tax and its corrections
+	# //// Neoffice — 2026-12-01: a branch's professional contributions (5070-5071), collected with the AVS by
+	# //// the branch's compensation fund: booked on its current account (additional_contributions.py).
+	(5070, 5079, "avs"),
 )
 
 # Our own components carry no wage type on some sites: their name is the fallback.

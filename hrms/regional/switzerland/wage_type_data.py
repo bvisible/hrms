@@ -198,6 +198,14 @@ def get_swiss_wage_types():
 			desc_fr="Indemnité de vacances",
 		),
 		_wt(1161, "Indemnité pour jours fériés", "Earning", "1", _ALL, vac=1, stat="BS"),
+		# //// Neoffice — 2026-12-01: the vacation pay of a person paid by the hour, credited with each salary and paid
+		# //// when the vacation is taken (national construction agreement art. 31 al. 2; vacation_credit.py). The
+		# //// credit raises the bases without being paid: AVS (DSD Rz 1010) and the source tax (LIFD art. 88) are
+		# //// due when it is credited. The payment is in the gross and in box 1, subject to nothing more.
+		_wt(1166, "Indemnité de vacances créditée", "Earning", "", _ALL, vac=0, stat="", bases_only=1),
+		_wt(
+			1167, "Paiement des vacances créditées", "Earning", "1", _EXEMPT, vac=0, stat="BS", payment_days=0
+		),
 		_wt(1162, "Vacances payées %", "Earning", "1", _ALL, vac=0, stat="HS"),
 		_wt(1163, "Vacances payées", "Earning", "1", _ALL, vac=0, stat="HS"),
 		_wt(1164, "Vacances calculées", "Earning", "1", _ALL, vac=0, stat="HS"),
@@ -669,9 +677,22 @@ def get_swiss_wage_types():
 			employer=1,
 			desc_fr="Allocations familiales — Part employeur (taux cantonal)",
 		),
-		_wt(5025, "Cotisation PC Famille", "Deduction", "9", _DEDUCTION, stat="CS"),
+		# //// Neoffice — 2026-12-01: the supplementary benefits for families (VD LPCFam, employee and employer
+		# //// 0.09 % since 2026) go neither in box 9 nor in 10.1 of the salary certificate (AFC/CSI FAQ 9.2; box 15
+		# //// at most): 5025 was in box 9. Its employer share (5028) had no wage type at all.
+		_wt(5025, "Cotisation PC Famille", "Deduction", "", _DEDUCTION, stat="CS"),
 		_wt(5026, "Cotisation Assurance Maternité", "Deduction", "9", _DEDUCTION, stat="CS"),
 		_wt(5027, "Participation cotisation familiale", "Deduction", "9", _DEDUCTION, stat="CS"),
+		_wt(
+			5028,
+			"Cotisation PC Famille employeur",
+			"Deduction",
+			"",
+			_DEDUCTION,
+			stat="CS",
+			employer=1,
+			linked="5025",
+		),
 		# =====================================================================
 		# 5031-5042: LAA non-professional (AANP) by sector
 		# =====================================================================
@@ -772,6 +793,20 @@ def get_swiss_wage_types():
 			employer=1,
 			desc_fr="LPP/BVG Prévoyance professionnelle — Part employeur (min. 50%, taux selon âge)",
 		),
+		# //// Neoffice — 2026-12-01: a branch retirement fund's transition pension (the CRP of the Vaud building
+		# //// trade: employee 2.02 %, employer 4.05 % in 2026), a pension contribution paid by regulation: box 10.1
+		# //// of the salary certificate (guide, Cm 43). Rates and people: additional_contributions.py.
+		_wt(5057, "Cotisation retraite anticipée employé", "Deduction", "10.1", _DEDUCTION, stat="CS"),
+		_wt(
+			5058,
+			"Cotisation retraite anticipée employeur",
+			"Deduction",
+			"",
+			_DEDUCTION,
+			stat="CS",
+			employer=1,
+			linked="5057",
+		),
 		_wt(
 			5056,
 			"Cotisations rachat LPP",
@@ -797,6 +832,23 @@ def get_swiss_wage_types():
 		),
 		_wt(5061, "Correction impôt à la source", "Deduction", "12", _DEDUCTION, stat=""),
 		_wt(5062, "Retenue impôt ecclésiastique GE", "Deduction", "12", _DEDUCTION, stat=""),
+		# =====================================================================
+		# //// Neoffice — 2026-12-01: 5070-5071, a professional contribution of a branch (the Vaud building
+		# //// trade's solidarity contribution, employee 1 %, and the employer's contribution for the next
+		# //// generation, 0.4 %), collected with the AVS by the branch's compensation fund. Not a social
+		# //// insurance contribution: in no box of the salary certificate. Rates: additional_contributions.py.
+		# =====================================================================
+		_wt(5070, "Contribution professionnelle employé", "Deduction", "", _DEDUCTION, stat="CS"),
+		_wt(
+			5071,
+			"Contribution professionnelle employeur",
+			"Deduction",
+			"",
+			_DEDUCTION,
+			stat="CS",
+			employer=1,
+			linked="5070",
+		),
 		# =====================================================================
 		# 5080-5112: Corrections and compensations
 		# =====================================================================
@@ -849,6 +901,20 @@ def get_swiss_wage_types():
 			common=1,
 			abbr="MEAL",
 			desc_fr="Remboursement frais de repas",
+			payment_days=0,
+		),
+		# //// Neoffice — 2026-12-01: the allowances a labour agreement pays per day (daily_allowances.py): a lunch away
+		# //// from home, a day on a site (national construction agreement art. 55). Expenses: no social insurance
+		# //// (DSD Rz 3001-3014), box 13.1.1; in the source tax base unless the expense regulation is approved by the
+		# //// canton (circular 45, 3.2.5: the hook takes them out then), hence the source tax flag.
+		_wt(6003, "Indemnité de repas (convention)", "Earning", "13.1.1", _IMP_ONLY, stat="", payment_days=0),
+		_wt(
+			6004,
+			"Indemnité de chantier (convention)",
+			"Earning",
+			"13.1.1",
+			_IMP_ONLY,
+			stat="",
 			payment_days=0,
 		),
 		# //// Neoffice — 2026-09-24: effective expenses are costs reimbursed, never prorated by the

@@ -533,6 +533,8 @@ def preflight_issues(company, start, end):
 					{
 						"level": "warning",
 						"code": "variable_pay_pending",
+						# //// Neoffice — 2026-12-01: how many, for the cycle's button that imports them (apply_announced).
+						"count": counts[TO_CREATE],
 						"message": _(
 							"{0} variable pay line(s), CHF {1}, are announced for the month and not on the payroll yet."
 						).format(counts[TO_CREATE], frappe.format(counts["amount_to_create"], "Currency")),
@@ -551,3 +553,23 @@ def preflight_issues(company, start, end):
 	except Exception as error:
 		frappe.log_error("Variable pay: the preflight check failed", str(error))
 	return issues
+
+
+# //// Neoffice — added (2026-12-01): the button of the monthly cycle that imports what the apps announced.
+@frappe.whitelist(methods=["POST"])
+def apply_announced(company: str, year, month):
+	"""Import, for the month, every line the providers of ``variable_pay_providers`` announce and the payroll does not
+	hold yet (the allowances per day of the site reports, the hours of the working time): one Additional Salary each,
+	what is already there left alone. A provider that fails is said and the others go on."""
+	check_payroll_staff(company)
+	created, failed = [], []
+	for path in frappe.get_hooks("variable_pay_providers") or []:
+		try:
+			lines = frappe.get_attr(path)(company, cint(year), cint(month)) or []
+			result = apply(company, year, month, lines)
+		except Exception as error:
+			frappe.log_error("Variable pay: a provider could not be imported", f"{path}: {error}")
+			failed.append(path)
+			continue
+		created += [line for line in result.get("lines") or [] if line.get("code") == "created"]
+	return {"created": len(created), "failed": failed}

@@ -73,7 +73,10 @@ def update_swiss_social_contributions(doc, method):
 	# //// Neoffice — 2026-09-24: the 13th, 14th and 15th salaries, each on its schedule, from the
 	# //// base salary paid (extra_salaries.py); was the 13th alone, computed from the days of the year.
 	company_config = get_company_payroll_config(doc.company, config)
-	updated = _add_extra_salary_earnings(doc, company_config, employee)
+	# //// Neoffice — 2026-12-01: the vacation pay of a person paid by the hour, credited with this salary (or paid with
+	# //// it) before anything is summed: the bases and the 13th count it (vacation_credit.py).
+	updated = _update_vacation_credit(doc, employee)
+	updated = _add_extra_salary_earnings(doc, company_config, employee) or updated
 	# //// Neoffice — a "-" wage type (2050, 2060) is entered positive and deducted here, before
 	# //// anything is summed: see _apply_negative_wage_types.
 	updated = _apply_negative_wage_types(doc) or updated
@@ -112,6 +115,12 @@ def update_swiss_social_contributions(doc, method):
 	updated = _update_rate_based_components(doc, config, bases, ytd, period) or updated
 	# //// Neoffice — the compensation fund's administrative fees, on the AVS contributions just set.
 	updated = _update_avs_admin_fees(doc, config) or updated
+	# //// Neoffice — 2026-12-01: the contributions a branch, a canton or a fund adds to the federal ones (a branch
+	# //// fund's transition pension, a professional contribution, a canton's family benefits), from the Other
+	# //// Contributions of the company's default configuration. None configured: nothing changes.
+	updated = (
+		_update_additional_contributions(doc, company_config, config, bases, employee, ytd, period) or updated
+	)
 
 	# Update AC/ALV with ceiling tracking using the AC base
 	updated = (
@@ -126,14 +135,34 @@ def update_swiss_social_contributions(doc, method):
 	# //// approximates for a monthly salary anyway. With nothing to annualize at all, skip LPP
 	# //// alone and SAY so — never drop the other contributions, as the early return used to.
 	lpp_base_monthly = base_monthly or flt(bases["lpp_base"])
-	if lpp_base_monthly:
+	# //// Neoffice — 2026-12-01: an employee with an LPP code is charged by the plan of his category in the
+	# //// pension fund's regulations (the rates of the insurance solutions on the LPP base of the month), not by
+	# //// the legal minimum on the coordinated salary: _update_lpp_plan says None when he has no code.
+	plan = _update_lpp_plan(doc, config, bases, employee, ytd, period)
+	if plan is not None:
+		updated = plan or updated
+	elif lpp_base_monthly:
 		updated = _update_lpp_components(doc, config, lpp_base_monthly, lpp_multiplier, employee) or updated
 	elif flt(bases["gross_total"]):
 		_warn_no_lpp_base(doc)
 
 	# Update Source Tax (Quellensteuer) if enabled
 	if config.get("qst_enabled") and employee.get("ch_qst_subject"):
-		updated = _update_source_tax(doc, config, employee, bases["imp_base"]) or updated
+		# //// Neoffice — 2026-12-01: an agreement's allowances per day (6003, 6004) are in the source tax base unless the
+		# //// company's expense regulation is approved by its canton (circular 45, 3.2.5; daily_allowances.py).
+		from hrms.regional.switzerland.daily_allowances import out_of_source_tax
+
+		imp_base = flt(bases["imp_base"]) - out_of_source_tax(
+			[
+				(
+					frappe.get_cached_value("Salary Component", row.salary_component, "ch_wage_type_code"),
+					row.amount,
+				)
+				for row in doc.get("earnings") or []
+			],
+			company_config,
+		)
+		updated = _update_source_tax(doc, config, employee, imp_base) or updated
 
 	if updated:
 		_recalculate_totals(doc)
@@ -445,6 +474,189 @@ def _update_avs_admin_fees(doc, config):
 		return False
 	row.default_amount = row.amount = amount
 	return True
+
+
+def _update_vacation_credit(doc, employee):
+	"""Credit, pay or leave the vacation pay of a person paid by the hour on this slip (vacation_credit.py).
+
+	//// Neoffice — added (2026-12-01). Only a slip paid by the hour, and only when the employee has a rate (his own or
+	//// his labour agreement's): otherwise nothing changes. The lines the hook owns (the credit 1166, the payment of the
+	//// balance at the exit 1167, the vacation pay with each salary 1160) carry no Additional Salary; a 1167 line that
+	//// does is a vacation taken, paid from the credit. Returns True when the slip changed.
+	"""
+	from hrms.regional.switzerland import vacation_credit as vc
+	from hrms.regional.switzerland.extra_salaries import _paid_by_the_hour
+
+	rows = []
+	for row in doc.get("earnings") or []:
+		values = (
+			frappe.get_cached_value(
+				"Salary Component",
+				row.salary_component,
+				["ch_wage_type_code", "ch_wage_type", "ch_bases_only"],
+				as_dict=True,
+			)
+			or frappe._dict()
+		)
+		code = values.get("ch_wage_type_code") or (
+			frappe.get_cached_value("Swiss Wage Type", values.get("ch_wage_type"), "code")
+			if values.get("ch_wage_type")
+			else ""
+		)
+		rows.append((row, str(code or ""), values))
+	if not _paid_by_the_hour(code for _row, code, _v in rows):
+		if doc.meta.has_field(vc.SLIP_FIELD):
+			doc.set(vc.SLIP_FIELD, None)
+		return False
+	percent, mode = vc.percent_and_mode(employee, doc.end_date)
+	if not percent:
+		return False
+
+	def in_vacation_base(values, code):
+		# The component's wage type, else the catalogue's entry of its code (a component that carries only the code).
+		wage_type = values.get("ch_wage_type") or (f"CH-WT-{code}" if code else None)
+		if not wage_type or not frappe.db.exists("Swiss Wage Type", wage_type):
+			return 0
+		return cint(frappe.get_cached_value("Swiss Wage Type", wage_type, "included_in_vacation_base"))
+
+	owned = {vc.CREDIT_CODE, vc.PAYMENT_CODE, vc.WITH_SALARY_CODE}
+	base = vc.vacation_base(
+		[
+			{
+				"amount": row.amount,
+				"code": code,
+				"in_vacation_base": in_vacation_base(values, code),
+				"bases_only": values.get("ch_bases_only"),
+			}
+			for row, code, values in rows
+			if not (code in owned and not row.get("additional_salary"))
+		]
+	)
+	paid = sum(
+		flt(row.amount) for row, code, _v in rows if code == vc.PAYMENT_CODE and row.get("additional_salary")
+	)
+	relieving = employee.get("relieving_date")
+	exiting = bool(relieving) and getdate(doc.start_date) <= getdate(relieving) <= getdate(doc.end_date)
+	result = vc.compute(percent, mode, base, vc.previous_balance(doc), paid, exiting)
+
+	updated = False
+	for code, fallback, amount in (
+		(vc.CREDIT_CODE, "Vacation Pay Credited", result["credited"]),
+		(vc.PAYMENT_CODE, "Vacation Pay From the Credit", result["paid_at_exit"]),
+		(vc.WITH_SALARY_CODE, "Vacation Allowance", result["with_salary"]),
+	):
+		row = next(
+			(r for r, c, _v in rows if c == code and not r.get("additional_salary")),
+			None,
+		)
+		amount = flt(amount, 2)
+		if row is None:
+			component = _resolve_component_by_wage_type(code, fallback) if amount else None
+			if component:
+				_add_earning_row(doc, component, amount)
+				updated = True
+			continue
+		if flt(row.amount, 2) != amount:
+			row.default_amount = row.amount = amount
+			updated = True
+	if doc.meta.has_field(vc.SLIP_FIELD):
+		doc.set(vc.SLIP_FIELD, json.dumps(result, sort_keys=True))
+	return updated
+
+
+def _update_lpp_plan(doc, config, bases, employee, ytd=None, period=None):
+	"""LPP by the plan of the employee's category, when he has an LPP code.
+
+	//// Neoffice — added (2026-12-01). A pension fund may insure more than the legal minimum: a construction
+	//// branch's fund charges 5.5 % (employee) and 5.5 % (employer) of the AVS salary, without coordination,
+	//// for its workers and its apprentices, 5 % and 6 % for its foremen. Each category is a row of the
+	//// insurance solutions (insurance LPP), with its rates and, when the plan has them, its yearly brackets,
+	//// cumulated over the year (guidelines 7.12.3); the employee's code picks it. The base is the LPP base of
+	//// the month: the earnings subject to LPP, as the plan's regulations define the salary (the AVS salary
+	//// here). Category 0: in the plan's group, not insured.
+
+	Returns None when the employee has no LPP code (the legal computation applies), else whether the slip changed.
+	"""
+	code = (employee.get("ch_lpp_code") or "").strip()
+	if not code:
+		return None
+	from hrms.regional.switzerland.insurance_solutions import UnknownSolutionCode, compute_supplementary
+
+	rows = [r for r in _insurance_solution_rows(config) if r.get("insurance") == "LPP"]
+	try:
+		result = compute_supplementary(
+			flt(bases.get("lpp_base")),
+			[code],
+			rows,
+			normalize_sex(employee.get("gender")),
+			ytd_base=(ytd or {}).get("lpp") if period else None,
+			days_before=period[0] if period else None,
+			days_current=period[1] if period else None,
+		)
+	except UnknownSolutionCode as e:
+		frappe.throw(_("Employee {0}: {1}").format(doc.employee, str(e)), title=_("LPP code not configured"))
+	except ValueError as e:
+		frappe.throw(_("Employee {0}: {1}").format(doc.employee, str(e)), title=_("Invalid LPP code"))
+
+	single = result["parts"][0] if len(result["parts"]) == 1 else None
+	updated = False
+	for component, amount, rate_key in (
+		("LPP/BVG Employee", result["employee"], "rate_employee"),
+		("LPP/BVG Employer", result["employer"], "rate_employer"),
+	):
+		amount = flt(amount, 2)
+		if amount:
+			_record_base(doc, component, result["insured_salary"], single[rate_key] if single else "")
+		row = next((r for r in doc.get("deductions") if r.salary_component == component), None)
+		if row is None:
+			if amount and frappe.db.exists("Salary Component", component):
+				_add_deduction_row(doc, component, amount, prorate=False)
+				updated = True
+			continue
+		if flt(row.amount, 2) != amount:
+			row.default_amount = row.amount = amount
+			updated = True
+	return updated
+
+
+def _update_additional_contributions(doc, company_config, config, bases, employee, ytd, period):
+	"""The Other Contributions of the company's configuration, on this slip (additional_contributions.py).
+
+	//// Neoffice — added (2026-12-01). Every component a row names is kept in step: its amount when a row
+	//// valid in the period charges this employee, zero otherwise. Returns True when the slip changed.
+	"""
+	from hrms.regional.switzerland import additional_contributions
+
+	rows = additional_contributions.rows_of(company_config)
+	if not rows:
+		return False
+	birth = getdate(employee.get("date_of_birth")) if employee.get("date_of_birth") else None
+	person = {
+		"calendar_age": age_in_year(birth, getdate(doc.end_date).year) if birth else None,
+		"past_reference_age": bool(birth)
+		and is_past_reference_age(birth, normalize_sex(employee.get("gender")), getdate(doc.start_date)),
+		"labour_agreement": employee.get("labour_agreement"),
+	}
+	laa_ceiling = flt((config or {}).get("laa_insurable_salary_cap")) or LAA_INSURABLE_SALARY_CAP
+	amounts = additional_contributions.compute(
+		rows, bases, doc.start_date, doc.end_date, person, ytd, period, laa_ceiling
+	)
+	updated = False
+	for component, entry in sorted(amounts.items()):
+		amount = flt(entry["amount"], 2)
+		if amount:
+			_record_base(doc, component, entry["base"], entry["rate"])
+		row = next((r for r in doc.get("deductions") if r.salary_component == component), None)
+		if row is None:
+			if amount and frappe.db.exists("Salary Component", component):
+				# Computed on bases already prorated: never prorated again.
+				_add_deduction_row(doc, component, amount, prorate=False)
+				updated = True
+			continue
+		if flt(row.amount, 2) != amount:
+			row.default_amount = row.amount = amount
+			updated = True
+	return updated
 
 
 def _insurance_solution_amounts(doc, config, bases, ytd=None, period=None):

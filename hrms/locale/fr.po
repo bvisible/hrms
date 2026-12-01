@@ -392,7 +392,7 @@ msgstr "<hr>"
 #. Header text in the Performance Workspace
 #: hrms/hr/workspace/performance/performance.json:3
 msgid "<span class=\"h4\"><b>Masters &amp; Transactions</b></span>"
-msgstr ""
+msgstr "<span class=\"h4\"><b>Données de base et transactions</b></span>"
 
 #. Header text in the Salary Payout Workspace
 #: hrms/payroll/workspace/salary_payout/salary_payout.json:3
@@ -2851,7 +2851,7 @@ msgstr "Informations sur l'employé"
 #. Label of a Card Break in the Employee Lifecycle Workspace
 #: hrms/hr/workspace/employee_lifecycle/employee_lifecycle.json:54
 msgid "Employee Journey"
-msgstr ""
+msgstr "Parcours de l'employé"
 
 #. Name of a report
 #. Label of a Link in the Leaves and Attendance Workspace
@@ -2875,7 +2875,7 @@ msgstr "Cycle de vie des employés"
 #. Label of a shortcut in the HR Workspace
 #: hrms/hr/workspace/hr/hr.json:439
 msgid "Employee Lifecycle Dashboard"
-msgstr ""
+msgstr "Tableau de bord du cycle de vie des employés"
 
 #: hrms/setup.py:763
 msgid "Employee Loan"
@@ -26100,3 +26100,219 @@ msgstr "Congé Maternité"
 msgctxt "leave type"
 msgid "Other-parent leave"
 msgstr "Congé de l'Autre Parent"
+
+#. Description of the 'Valid Until' (Date) field in DocType 'Swiss Additional
+#. Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:76
+msgid "A rate that changes on a date is a second row from that date."
+msgstr "Un taux qui change à une date forme une seconde ligne à partir de cette date."
+
+#: hrms/hr/working_time/rules.py:189
+msgid "Allowances per day"
+msgstr "Indemnités par jour"
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:366
+msgid "Announced pay"
+msgstr "Salaire annoncé"
+
+#. Label of a Currency field in DocType 'Swiss Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:90
+msgid "Ceiling (CHF a Year)"
+msgstr "Plafond (CHF par an)"
+
+#. Description of the 'Yearly Ceiling' (Select) field in DocType 'Swiss
+#. Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:84
+msgid "Cumulated over the year and prorated to the days employed, like every Swiss insurance ceiling."
+msgstr "Cumulé sur l'année et au prorata des jours d'emploi, comme tout plafond d'assurance suisse."
+
+#. Description of the 'From the Year of Age' (Int) field in DocType 'Swiss
+#. Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:101
+msgid "Due from 1 January of the year the employee reaches this age (18: from the January after the 17th birthday, as AVS counts it). Empty: from the entry."
+msgstr "Exigible dès le 1er janvier de l'année où l'employé atteint cet âge (18 : dès le mois de janvier qui suit le 17e anniversaire, comme le compte l'AVS). Vide : dès l'entrée."
+
+#: hrms/regional/switzerland/setup.py:1149
+msgid "Early Retirement Contribution Employee"
+msgstr "Cotisation retraite anticipée employé"
+
+#: hrms/regional/switzerland/setup.py:1150
+msgid "Early Retirement Contribution Employer"
+msgstr "Cotisation retraite anticipée employeur"
+
+#. Label of a Link field in DocType 'Swiss Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:29
+msgid "Employee Share"
+msgstr "Part de l'employé"
+
+#. Description of the 'Only the Employees of' (Link) field in DocType 'Swiss
+#. Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:118
+msgid "Empty: every employee of the company."
+msgstr "Vide : tous les employés de la société."
+
+#. Label of a Check field in DocType 'Swiss Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:107
+msgid "Ends at the Reference Age"
+msgstr "Se termine à l'âge de référence"
+
+#: hrms/regional/switzerland/setup.py:1147
+msgid "Family Supplementary Benefits Employee"
+msgstr "PC Familles employé"
+
+#: hrms/regional/switzerland/setup.py:1148
+msgid "Family Supplementary Benefits Employer"
+msgstr "PC Familles employeur"
+
+#. Label of a Int field in DocType 'Swiss Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:100
+msgid "From the Year of Age"
+msgstr "À partir de l'année d'âge"
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:192
+#, python-brace-format
+msgid "Import the announced pay ({0})"
+msgstr "Importer le salaire annoncé ({0})"
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:360
+msgid "Import the pay announced for the month?"
+msgstr "Importer le salaire annoncé pour le mois ?"
+
+#. Label of a Section Break field in DocType 'Swiss Social Insurance Config'
+#: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json:751
+msgid "Insurance Solutions (LAA units, LAAC, IJM and LPP codes)"
+msgstr "Solutions d'assurance (codes LAA, LAAC, IJM et LPP)"
+
+#: hrms/regional/switzerland/payroll_hooks.py:599
+msgid "Invalid LPP code"
+msgstr "Code LPP invalide"
+
+#. Option for the 'Yearly Ceiling' (Select) field in DocType 'Swiss Additional
+#. Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:83
+msgid "LAA Ceiling"
+msgstr "Plafond LAA"
+
+#. Description of the 'Insurance' (Select) field in DocType 'Swiss Insurance
+#. Solution'
+#: hrms/payroll/doctype/swiss_insurance_solution/swiss_insurance_solution.json:29
+msgid "LAA: one row per business unit. LAAC / IJM: one row per insurance code (and per wage bracket). LPP: one row per category of the pension fund's plan, its rates on the LPP base of the month (a plan on the AVS salary, without coordination); an employee with an LPP code is charged by it instead of the legal minimum."
+msgstr "LAA : une ligne par unité d'entreprise. LAAC / IJM : une ligne par code d'assurance (et par tranche de salaire). LPP : une ligne par catégorie du plan de la caisse de pension, avec ses taux sur la base LPP du mois (un plan sur le salaire AVS, sans coordination) ; un employé avec un code LPP est facturé selon celui-ci au lieu du minimum légal."
+
+#: hrms/regional/switzerland/payroll_hooks.py:597
+msgid "LPP code not configured"
+msgstr "Code LPP non configuré"
+
+#. Label of a Link field in DocType 'Swiss Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:116
+msgid "Only the Employees of"
+msgstr "Seulement les employés de"
+
+#. Label of a Section Break field in DocType 'Swiss Social Insurance Config'
+#. Label of a Table field in DocType 'Swiss Social Insurance Config'
+#: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json:354
+msgid "Other Contributions"
+msgstr "Autres cotisations"
+
+#: hrms/regional/switzerland/additional_contributions.py:185
+#, python-brace-format
+msgid "Other contributions, rows {0} and {1}: {2} is charged twice over the same days."
+msgstr "Autres cotisations, lignes {0} et {1} : {2} est compté deux fois sur les mêmes jours."
+
+#: hrms/regional/switzerland/setup.py:1151
+msgid "Professional Contribution Employee"
+msgstr "Cotisation professionnelle employé"
+
+#: hrms/regional/switzerland/setup.py:1152
+msgid "Professional Contribution Employer"
+msgstr "Cotisation professionnelle employeur"
+
+#: hrms/regional/switzerland/test_public_holidays.py:210
+msgctxt "fr"
+msgid "Saturday"
+msgstr "Samedi"
+
+#. Description of the 'Other Contributions' (Section Break) field in DocType
+#. 'Swiss Social Insurance Config'
+#: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json:351
+msgid "The contributions a branch, a canton or a pension fund adds to the federal ones: a retirement fund's transition pension, a professional solidarity contribution, a canton's family benefits. One row per contribution and per period of its rates. Empty: none."
+msgstr "Les cotisations qu'une branche, un canton ou une caisse de pension ajoute aux cotisations fédérales : rente-pont d'une caisse de retraite, cotisation de solidarité professionnelle, allocations familiales d'un canton. Une ligne par cotisation et par période de ses taux. Vide : aucune."
+
+#. Description of the 'Employee Share' (Link) field in DocType 'Swiss
+#. Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:31
+msgid "The deduction component of the employee's share. Its wage type says where it goes on the salary certificate and in the ledger."
+msgstr "La composante de déduction de la part de l'employé. Son genre de salaire indique où elle figure sur le certificat de salaire et dans le grand livre."
+
+#. Description of the 'Base' (Select) field in DocType 'Swiss Additional
+#. Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:64
+msgid "The earnings it is computed on. AVS: the AVS base of the slip, with a pensioner's monthly exemption already taken off."
+msgstr "Les revenus sur lesquels elle est calculée. AVS : la base AVS de la fiche, dont l'exonération mensuelle du rentier est déjà déduite."
+
+#. Description of the 'Employer Share' (Link) field in DocType 'Swiss
+#. Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:45
+msgid "The employer's component (an employer contribution, left out of the net)."
+msgstr "La composante de l'employeur (une cotisation patronale, exclue du net)."
+
+#. Description of the 'Source' (Data) field in DocType 'Swiss Additional
+#. Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:124
+msgid "The regulation and article the rate comes from."
+msgstr "La réglementation et l'article dont provient le taux."
+
+#: hrms/hr/working_time/rules.py:231
+msgid "The vacation pay of a person paid by the hour is"
+msgstr "L'indemnité de vacances d'une personne payée à l'heure est"
+
+#: hrms/regional/switzerland/setup.py:1145
+msgid "Vacation Pay Credited"
+msgstr "Indemnité de vacances créditée"
+
+#: hrms/regional/switzerland/setup.py:1146
+msgid "Vacation Pay From the Credit"
+msgstr "Paiement des vacances créditées"
+
+#: hrms/hr/working_time/rules.py:224
+msgid "Vacation pay of a person paid by the hour"
+msgstr "Indemnité de vacances d'une personne payée à l'heure"
+
+#. Label of a Section Break field in DocType 'Swiss Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:95
+msgid "Who Pays It"
+msgstr "Qui la paie"
+
+#. Label of a Select field in DocType 'Swiss Additional Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:82
+msgid "Yearly Ceiling"
+msgstr "Plafond annuel"
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:369
+#, python-brace-format
+msgid "{0} line(s) imported"
+msgstr "{0} ligne(s) importée(s)"
+
+#. Neoffice: label or text of a Swiss payroll custom field (setup.py)
+msgid "LPP Code"
+msgstr "Code LPP"
+
+#. Neoffice: label or text of a Swiss payroll custom field (setup.py)
+msgid "The category of the pension fund's plan, e.g. A1, as set in the insurance solutions of the social insurance configuration (insurance LPP). Empty: the legal minimum on the coordinated salary. Category 0 means not insured."
+msgstr "La catégorie du plan de la caisse de pension, p. ex. A1, telle qu'elle est définie dans les solutions d'assurance de la configuration des assurances sociales (assurance LPP). Vide : le minimum légal sur le salaire coordonné. La catégorie 0 signifie non assuré."
+
+#. Neoffice: label or text of a Swiss payroll custom field (setup.py)
+msgid "Vacation Pay When Paid by the Hour (%)"
+msgstr "Indemnité de vacances si payé à l'heure (%)"
+
+#. Neoffice: label or text of a Swiss payroll custom field (setup.py)
+msgid "Credited with each salary paid by the hour and paid when the vacation is taken (or paid with each salary, as the labour agreement says). Empty: the rate of the labour agreement for his age."
+msgstr "Crédité à chaque salaire payé à l'heure et versé lorsque les vacances sont prises (ou versé avec chaque salaire, si la convention de travail le prévoit). Vide : le taux de la convention de travail selon son âge."
+
+#. Neoffice: label or text of a Swiss payroll custom field (setup.py)
+msgid "Vacation Credit"
+msgstr "Crédit de vacances"
+
+#. Neoffice: label or text of a Swiss payroll custom field (setup.py)
+msgid "Could not be read: {0}"
+msgstr "Impossible de lire : {0}"

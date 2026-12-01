@@ -374,3 +374,20 @@ itself has changed, edit the row and say why. Never delete a row to get green.
   `anchor`, as upstream. Test: `test_a_rotation_one_week_out_of_two_keeps_its_weeks_when_hr_writes_the_next_days` in
   neoffice_activity's `test_presence.py` (a rotation of the salon's planning, then two nights of the job).
 
+
+## The payroll of a construction company of the canton of Vaud (2026-12-01)
+
+Two real payslips of a Vaud construction company, made by its former payroll software, held lines our engine did not
+compute (vault, HRMS-Suisse notes 51 and 52). What could not carry a comment:
+
+- `hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json` — new child DocType of the
+  Swiss Social Insurance Config: one contribution a branch, a canton or a fund adds to the federal ones (a branch fund's
+  transition pension, a professional contribution, a canton's family benefits), with its components, rates, period,
+  base, ceiling and people (`regional/switzerland/additional_contributions.py`).
+- `hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json` — the section and table
+  « Other Contributions » (`additional_contributions`), and the insurance solutions' label now names the LPP codes.
+- `hrms/payroll/doctype/swiss_insurance_solution/swiss_insurance_solution.json` — the insurance « LPP »: a pension
+  fund's plan by category, read by `payroll_hooks._update_lpp_plan` for an employee with an LPP code.
+- `hrms/hr/working_time/templates/ch_construction_cn_2026_2031.json` — the rules `hourly_vacation_pay`,
+  `hourly_vacation_pay_mode` (art. 31) and `daily_allowances` (art. 55), each with its article.
+- `hrms/locale/fr.po` — the French of the new strings, added at the end of the file.

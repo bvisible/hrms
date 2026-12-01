@@ -24,9 +24,9 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Insurance",
-   "options": "LAA\nLAAC\nIJM",
+   "options": "LAA\nLAAC\nIJM\nLPP",
    "reqd": 1,
-   "description": "LAA: one row per business unit. LAAC / IJM: one row per insurance code (and per wage bracket)."
+   "description": "LAA: one row per business unit. LAAC / IJM: one row per insurance code (and per wage bracket). LPP: one row per category of the pension fund's plan, its rates on the LPP base of the month (a plan on the AVS salary, without coordination); an employee with an LPP code is charged by it instead of the legal minimum."
   },
   {
    "fieldname": "solution_code",
@@ -103,7 +103,7 @@
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-09-22 22:30:00.000000",
+ "modified": "2026-12-01 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Swiss Insurance Solution",

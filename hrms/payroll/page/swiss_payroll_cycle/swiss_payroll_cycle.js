@@ -178,6 +178,8 @@ class SwissPayrollCycle {
 						? { label: __("Do the payroll"), run: () => this.make_slips() }
 						: null,
 				// Leavers with vacation days left: paid with the exit slip, so before it is submitted.
+				//// Neoffice — 2026-12-01: then what the apps announced for the month and the payroll does not hold yet
+				//// (the allowances per day of the site reports): imported before the slips are made.
 				extra_action: pf.counts.vacation_balances
 					? {
 							label: __("Pay the vacation balances ({0})", [
@@ -185,7 +187,14 @@ class SwissPayrollCycle {
 							]),
 							run: () => this.pay_vacation_balances(),
 					  }
-					: null,
+					: pf.counts.variable_pay_pending && to_do > 0
+					  ? {
+								label: __("Import the announced pay ({0})", [
+									pf.counts.variable_pay_pending,
+								]),
+								run: () => this.import_announced_pay(),
+					    }
+					  : null,
 			},
 			{
 				key: "pay",
@@ -335,6 +344,32 @@ class SwissPayrollCycle {
 							? `<br><br><b>${__("{0} failed", [
 									failed.length,
 							  ])}</b><br>${failed.join("<br>")}`
+							: ""),
+				});
+				await this.load();
+			},
+		);
+	}
+
+	//// Neoffice — 2026-12-01: added, see extra_action of the slips step.
+	import_announced_pay() {
+		const issues = (this.state.preflight.issues || []).filter(
+			(i) => i.code === "variable_pay_pending",
+		);
+		frappe.confirm(
+			__("Import the pay announced for the month?") +
+				"<br><br>" +
+				issues.map((i) => esc(i.message)).join("<br>"),
+			async () => {
+				const res = await this.call("apply_announced", {}, "variable_pay");
+				frappe.msgprint({
+					title: __("Announced pay"),
+					indicator: res.failed.length ? "orange" : "green",
+					message:
+						__("{0} line(s) imported", [res.created]) +
+						(res.failed.length
+							? "<br>" +
+							  __("Could not be read: {0}", [res.failed.map(esc).join(", ")])
 							: ""),
 				});
 				await this.load();

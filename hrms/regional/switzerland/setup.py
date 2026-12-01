@@ -241,6 +241,19 @@ def get_custom_fields():
 				"no_copy": 1,
 				"print_hide": 1,
 			},
+			# //// Neoffice — new field (2026-12-01): the vacation pay a person paid by the hour had credited, paid
+			# //// and left on this slip (vacation_credit.py); the next slip carries the balance over.
+			{
+				"fieldname": "ch_vacation_credit",
+				"label": "Vacation Credit",
+				"fieldtype": "Code",
+				"options": "JSON",
+				"insert_after": "ch_extra_salaries",
+				"hidden": 1,
+				"read_only": 1,
+				"no_copy": 1,
+				"print_hide": 1,
+			},
 		],
 		"Salary Component Account": [
 			{
@@ -554,6 +567,18 @@ def get_custom_fields():
 				"default": "100",
 				"description": "Employment percentage (e.g., 80 for 80%). Used for Swissdec ELM.",
 			},
+			# //// Neoffice — 2026-12-01: the vacation pay of this person when paid by the hour, when it is not his
+			# //// labour agreement's (an apprentice's year, a contract above the agreement): vacation_credit.py.
+			{
+				"fieldname": "ch_vacation_pay_percent",
+				"label": "Vacation Pay When Paid by the Hour (%)",
+				"fieldtype": "Percent",
+				"insert_after": "ch_work_percentage",
+				"description": (
+					"Credited with each salary paid by the hour and paid when the vacation is taken (or paid with "
+					"each salary, as the labour agreement says). Empty: the rate of the labour agreement for his age."
+				),
+			},
 			{
 				"fieldname": "ch_entry_date",
 				"label": "Entry Date (Swiss)",
@@ -858,11 +883,26 @@ def get_custom_fields():
 				"insert_after": "ch_ijm_code_2",
 				"collapsible": 1,
 			},
+			# //// Neoffice — 2026-12-01: the LPP plan of the employee's category in the pension fund's regulations
+			# //// (insurance solutions of the configuration, insurance LPP), read by payroll_hooks._update_lpp_plan.
+			{
+				"fieldname": "ch_lpp_code",
+				"label": "LPP Code",
+				"fieldtype": "Data",
+				"length": 2,
+				"insert_after": "ch_lpp_section",
+				"description": (
+					"The category of the pension fund's plan, e.g. A1, as set in the insurance solutions of the "
+					"social insurance configuration (insurance LPP). Empty: the legal minimum on the coordinated "
+					"salary. Category 0 means not insured."
+				),
+			},
 			{
 				"fieldname": "ch_lpp_maintained_salary",
 				"label": "Maintained LPP Salary (art. 33a)",
 				"fieldtype": "Currency",
-				"insert_after": "ch_lpp_section",
+				# //// Neoffice — 2026-12-01: after the LPP code, the first field of the section now.
+				"insert_after": "ch_lpp_code",
 				"description": (
 					"From 58, after a salary cut of half at most, the annual salary the employee keeps "
 					"insured until the reference age, if the fund's regulations allow it. The extra "
@@ -1102,6 +1142,15 @@ COMPONENT_NAME_MESSAGES = (
 	_lt("Family Allowances Employer"),
 	# //// Neoffice — see the block marker above: AVS admin fees translation
 	_lt("AVS Administrative Fees Employer"),
+	# //// Neoffice — the Other Contributions components (2026-12-01), see their definitions.
+	_lt("Vacation Pay Credited"),
+	_lt("Vacation Pay From the Credit"),
+	_lt("Family Supplementary Benefits Employee"),
+	_lt("Family Supplementary Benefits Employer"),
+	_lt("Early Retirement Contribution Employee"),
+	_lt("Early Retirement Contribution Employer"),
+	_lt("Professional Contribution Employee"),
+	_lt("Professional Contribution Employer"),
 	_lt("Source Tax Employee"),
 	_lt("13th Month Salary"),
 	# //// Neoffice — 14th/15th salary and vacation payout translations for the new extra salaries table (728c34b26 "feat(payroll): Swiss salary rules — 13th to 15th salaries and their provision, vacation paid at the exit, flat-rate expenses, public holidays, one bank debit")
@@ -1312,6 +1361,134 @@ def get_swiss_salary_component_definitions():
 			"do_not_include_in_total": 1,
 			"_is_employer": True,
 			"_linked_to": "LAAC Employee",
+		},
+		# //// Neoffice — 2026-12-01: the components of the Other Contributions of a configuration
+		# //// (additional_contributions.py): a canton's family benefits, a branch fund's transition pension, a
+		# //// branch's professional contribution. Present everywhere, charged only where a row names them.
+		{
+			"name": "Family Supplementary Benefits Employee",
+			"salary_component": "Family Supplementary Benefits Employee",
+			"salary_component_abbr": "FPC_EE",
+			"type": "Deduction",
+			"description": "Supplementary benefits for families (VD LPCFam) - employee share (rates: Other Contributions of the configuration)",
+			"depends_on_payment_days": 0,
+			"amount_based_on_formula": 0,
+			"amount": 0,
+			"do_not_include_in_total": 0,
+			"ch_wage_type": "CH-WT-5025",
+			"ch_wage_type_code": "5025",
+		},
+		{
+			"name": "Family Supplementary Benefits Employer",
+			"salary_component": "Family Supplementary Benefits Employer",
+			"salary_component_abbr": "FPC_ER",
+			"type": "Deduction",
+			"description": "Supplementary benefits for families (VD LPCFam) - employer share",
+			"depends_on_payment_days": 0,
+			"amount_based_on_formula": 0,
+			"amount": 0,
+			"do_not_include_in_total": 1,
+			"ch_wage_type": "CH-WT-5028",
+			"ch_wage_type_code": "5028",
+			"_is_employer": True,
+			"_linked_to": "Family Supplementary Benefits Employee",
+		},
+		{
+			"name": "Early Retirement Contribution Employee",
+			"salary_component": "Early Retirement Contribution Employee",
+			"salary_component_abbr": "ERC_EE",
+			"type": "Deduction",
+			"description": "Early retirement or transition pension of a branch fund - employee share (rates: Other Contributions of the configuration)",
+			"depends_on_payment_days": 0,
+			"amount_based_on_formula": 0,
+			"amount": 0,
+			"do_not_include_in_total": 0,
+			"ch_wage_type": "CH-WT-5057",
+			"ch_wage_type_code": "5057",
+		},
+		{
+			"name": "Early Retirement Contribution Employer",
+			"salary_component": "Early Retirement Contribution Employer",
+			"salary_component_abbr": "ERC_ER",
+			"type": "Deduction",
+			"description": "Early retirement or transition pension of a branch fund - employer share",
+			"depends_on_payment_days": 0,
+			"amount_based_on_formula": 0,
+			"amount": 0,
+			"do_not_include_in_total": 1,
+			"ch_wage_type": "CH-WT-5058",
+			"ch_wage_type_code": "5058",
+			"_is_employer": True,
+			"_linked_to": "Early Retirement Contribution Employee",
+		},
+		{
+			"name": "Professional Contribution Employee",
+			"salary_component": "Professional Contribution Employee",
+			"salary_component_abbr": "PRC_EE",
+			"type": "Deduction",
+			"description": "Professional contribution of a branch (solidarity, training) - employee share (rates: Other Contributions of the configuration)",
+			"depends_on_payment_days": 0,
+			"amount_based_on_formula": 0,
+			"amount": 0,
+			"do_not_include_in_total": 0,
+			"ch_wage_type": "CH-WT-5070",
+			"ch_wage_type_code": "5070",
+		},
+		{
+			"name": "Professional Contribution Employer",
+			"salary_component": "Professional Contribution Employer",
+			"salary_component_abbr": "PRC_ER",
+			"type": "Deduction",
+			"description": "Professional contribution of a branch (next generation, training) - employer share",
+			"depends_on_payment_days": 0,
+			"amount_based_on_formula": 0,
+			"amount": 0,
+			"do_not_include_in_total": 1,
+			"ch_wage_type": "CH-WT-5071",
+			"ch_wage_type_code": "5071",
+			"_is_employer": True,
+			"_linked_to": "Professional Contribution Employee",
+		},
+		# //// Neoffice — 2026-12-01: the vacation pay of a person paid by the hour (vacation_credit.py): credited
+		# //// with each salary (1166, raises the bases without being paid), paid when the vacation is taken (1167).
+		{
+			"name": "Vacation Pay Credited",
+			"salary_component": "Vacation Pay Credited",
+			"salary_component_abbr": "VACCR",
+			"type": "Earning",
+			"description": "Vacation pay of a person paid by the hour, credited with this salary: subject to the insurances and the source tax now, paid when the vacation is taken",
+			"depends_on_payment_days": 0,
+			"amount_based_on_formula": 0,
+			"amount": 0,
+			"do_not_include_in_total": 1,
+			"ch_wage_type": "CH-WT-1166",
+			"ch_wage_type_code": "1166",
+			"ch_bases_only": 1,
+			"ch_subject_to_avs": 1,
+			"ch_subject_to_ac": 1,
+			"ch_subject_to_laa": 1,
+			"ch_subject_to_ijm": 1,
+			"ch_subject_to_lpp": 1,
+			"ch_subject_to_imp": 1,
+		},
+		{
+			"name": "Vacation Pay From the Credit",
+			"salary_component": "Vacation Pay From the Credit",
+			"salary_component_abbr": "VACPD",
+			"type": "Earning",
+			"description": "Vacation pay of a person paid by the hour, paid from the credit when the vacation is taken or at the exit: already subject when credited",
+			"depends_on_payment_days": 0,
+			"amount_based_on_formula": 0,
+			"amount": 0,
+			"do_not_include_in_total": 0,
+			"ch_wage_type": "CH-WT-1167",
+			"ch_wage_type_code": "1167",
+			"ch_subject_to_avs": 0,
+			"ch_subject_to_ac": 0,
+			"ch_subject_to_laa": 0,
+			"ch_subject_to_ijm": 0,
+			"ch_subject_to_lpp": 0,
+			"ch_subject_to_imp": 0,
 		},
 		# --- Family Allowances (Employer only) ---
 		# //// Neoffice — the compensation fund's administrative fees: a percentage of the AVS/AI/APG

@@ -517,7 +517,9 @@ def get_ytd_insurance_bases(employee, company, start_date):
 		as_dict=True,
 	)
 
-	keys = ("ac", "laa", "ijm")
+	# //// Neoffice — 2026-12-01: and the AVS, LPP and gross cumulatives, for the ceilings of the Other Contributions
+	# //// (additional_contributions.py) and of an LPP plan.
+	keys = ("ac", "laa", "ijm", "avs", "lpp", "gross")
 	per_slip = {}
 	for row in rows:
 		per_slip.setdefault(row.slip, []).append(row)

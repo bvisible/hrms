@@ -642,6 +642,41 @@
    "note": "Le taux le plus élevé s'applique, sans cumul."
   },
   {
+   "rule": "daily_allowances",
+   "value": [
+    {
+     "wage_type": "6003",
+     "amount": 16.0,
+     "valid_from": "2026-01-01",
+     "article": "art. 55 al. 2"
+    },
+    {
+     "wage_type": "6004",
+     "amount": 4.0,
+     "valid_from": "2026-01-01",
+     "valid_to": "2026-12-31",
+     "article": "art. 55 al. 4bis"
+    },
+    {
+     "wage_type": "6004",
+     "amount": 6.5,
+     "valid_from": "2027-01-01",
+     "valid_to": "2027-12-31",
+     "article": "art. 55 al. 4bis"
+    },
+    {
+     "wage_type": "6004",
+     "amount": 9.0,
+     "valid_from": "2028-01-01",
+     "article": "art. 55 al. 4bis"
+    }
+   ],
+   "status": "found",
+   "source": "LMV",
+   "article": "art. 55 al. 2, 4 et 4bis",
+   "note": "Repas : au moins 16.– par jour travaillé hors de chez soi (la convention vaudoise en paie 17.–) ; chantier : 4.– en 2026, 6.50 en 2027, 9.– dès 2028 par jour de plus de 5,5 h hors du lieu de travail du contrat ; apprentis : 50 % selon l'annexe 2 art. 5 let. d. Les jours viennent des rapports de chantier."
+  },
+  {
    "rule": "hourly_divisor",
    "value": 176,
    "status": "found",
@@ -716,6 +751,36 @@
    "source": "LMV",
    "article": "annexe 6 ; art. 46 al. 4",
    "note": "Le tableau de l'annexe 6 dit, composante par composante, ce qui entre dans la base."
+  },
+  {
+   "rule": "hourly_vacation_pay",
+   "value": [
+    {
+     "age_to": 20,
+     "percent": 13.0
+    },
+    {
+     "age_from": 20,
+     "age_to": 50,
+     "percent": 10.6
+    },
+    {
+     "age_from": 50,
+     "percent": 13.0
+    }
+   ],
+   "status": "found",
+   "source": "LMV",
+   "article": "art. 31 al. 2 ; annexe 2 art. 2",
+   "note": "Le travailleur payé à l'heure reçoit 10,6 % (cinq semaines) ou 13,0 % (six semaines : jusqu'à 20 ans révolus, dès 50 ans révolus, et les apprentis, annexe 2 art. 2) de son salaire. Un apprenti de plus de 20 ans, ou une formation « génération Z » (23,73 / 18,12 / 13,00 % par année), se règle sur sa fiche d'employé."
+  },
+  {
+   "rule": "hourly_vacation_pay_mode",
+   "value": "Credited, paid when taken",
+   "status": "found",
+   "source": "LMV",
+   "article": "art. 31 al. 2",
+   "note": "« Mit jedem Zahltag auf der Lohnabrechnung gutgeschrieben und im Zeitpunkt des Ferienbezuges ausbezahlt » : crédité à chaque paie, payé à la prise des vacances, jamais en argent pendant l'emploi."
   },
   {
    "rule": "statement_frequency",

@@ -13,6 +13,7 @@ class SwissSocialInsuranceConfig(Document):
 	def validate(self):
 		self.validate_lpp_employer_share()
 		self.validate_rates()
+		self.validate_additional_contributions()
 		self.set_default()
 
 	def set_default(self):
@@ -41,6 +42,14 @@ class SwissSocialInsuranceConfig(Document):
 				pluck="name",
 			):
 				frappe.db.set_value("Swiss Social Insurance Config", name, "is_default", 0)
+
+	def validate_additional_contributions(self):
+		"""Two rows charging the same component over the same days would add up on every slip."""
+		from hrms.regional.switzerland.additional_contributions import check_overlaps
+
+		error = check_overlaps([row.as_dict() for row in self.get("additional_contributions") or []])
+		if error:
+			frappe.throw(error)
 
 	def validate_lpp_employer_share(self):
 		if self.lpp_employer_share_pct and self.lpp_employer_share_pct < 50:

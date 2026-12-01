@@ -58,6 +58,8 @@ WEEKLY_HOURS, BY_COMPANY_STATUS, ANNUAL_CALENDAR, CONTRACT_HOURS, CONSTANT_PLANN
 EXPIRING_LOTS, SLIDING_BALANCE, ANNUAL_BALANCE = "Expiring lots", "Sliding balance", "Annual balance"
 LOST, COMPENSATED, PAID = "Lost", "Compensated", "Paid"
 WORKING_DAYS, HOURS, CALENDAR_DAYS = "Working days", "Hours", "Calendar days"
+# //// Neoffice — 2026-12-01: the two ways of the vacation pay of a person paid by the hour (vacation_credit.py).
+VACATION_CREDITED, VACATION_WITH_EACH_SALARY = "Credited, paid when taken", "Paid with each salary"
 EACH_MONTH, OVER_THE_YEAR = "Each month", "Over the year"
 
 RULES = {
@@ -179,6 +181,15 @@ RULES = {
 		required=("label",),
 	),
 	"supplements_cumulate": Rule("bool", "supplements", _lt("The supplements of time ranges add up")),
+	# //// Neoffice — 2026-12-01: what the agreement pays per day a fact of the day gives (a lunch away from home, a day
+	# //// on a site), by wage type and period (regional/switzerland/daily_allowances.py).
+	"daily_allowances": Rule(
+		"table",
+		"supplements",
+		_lt("Allowances per day"),
+		columns=("wage_type", "amount", "valid_from", "valid_to", "article"),
+		required=("wage_type", "amount"),
+	),
 	"hourly_divisor": Rule("number", "supplements", _lt("Monthly salary divided by, for an hour")),
 	"daily_divisor": Rule("number", "supplements", _lt("Monthly salary divided by, for a day")),
 	# rest, Sundays and public holidays
@@ -205,6 +216,21 @@ RULES = {
 		"months", "vacation_pay", _lt("Months of the average of the variable pay")
 	),
 	"vacation_pay_excluded": Rule("text", "vacation_pay", _lt("Pay left out of the average")),
+	# //// Neoffice — 2026-12-01: the vacation pay of a person paid by the hour, a percentage of what he earns, by his
+	# //// age (regional/switzerland/vacation_credit.py): credited with each salary and paid when taken, or paid with it.
+	"hourly_vacation_pay": Rule(
+		"table",
+		"vacation_pay",
+		_lt("Vacation pay of a person paid by the hour"),
+		columns=("age_from", "age_to", "percent"),
+		required=("percent",),
+	),
+	"hourly_vacation_pay_mode": Rule(
+		"choice",
+		"vacation_pay",
+		_lt("The vacation pay of a person paid by the hour is"),
+		choices=(VACATION_CREDITED, VACATION_WITH_EACH_SALARY),
+	),
 	# the monthly statement
 	"statement_frequency": Rule("text", "statement", _lt("Statement of the hours given")),
 	"employee_countersigns": Rule("bool", "statement", _lt("The employee countersigns the statement")),

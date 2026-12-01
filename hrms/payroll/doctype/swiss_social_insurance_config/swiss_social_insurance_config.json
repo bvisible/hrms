@@ -52,6 +52,8 @@
   "family_allowance_rate",
   "column_break_family",
   "family_allowance_account",
+  "section_additional_contributions",
+  "additional_contributions",
   "section_thirteenth_month",
   "thirteenth_month_mode",
   "extra_salaries",
@@ -342,6 +344,20 @@
    "fieldtype": "Link",
    "label": "Family Allowance GL Account",
    "options": "Account"
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:(doc.additional_contributions || []).length",
+   "description": "The contributions a branch, a canton or a pension fund adds to the federal ones: a retirement fund's transition pension, a professional solidarity contribution, a canton's family benefits. One row per contribution and per period of its rates. Empty: none.",
+   "fieldname": "section_additional_contributions",
+   "fieldtype": "Section Break",
+   "label": "Other Contributions"
+  },
+  {
+   "fieldname": "additional_contributions",
+   "fieldtype": "Table",
+   "label": "Other Contributions",
+   "options": "Swiss Additional Contribution"
   },
   {
    "fieldname": "section_thirteenth_month",
@@ -732,7 +748,7 @@
   {
    "fieldname": "section_insurance_solutions",
    "fieldtype": "Section Break",
-   "label": "Insurance Solutions (LAA units, LAAC and IJM codes)",
+   "label": "Insurance Solutions (LAA units, LAAC, IJM and LPP codes)",
    "collapsible": 1,
    "description": "Optional. Leave empty and the flat rates above apply to everyone. Fill it when the LAA insurer assigns several business units, or when LAAC / IJM rates depend on the category, the wage bracket or the employee's sex — then set each employee's codes on the employee record."
   },
@@ -744,7 +760,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-13 20:00:00.000000",
+ "modified": "2026-12-01 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Swiss Social Insurance Config",

@@ -20,7 +20,7 @@ from datetime import date
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate
+from frappe.utils import cint, flt, getdate
 
 from hrms.regional.switzerland.permissions import check_company_access, check_payroll_staff
 from hrms.regional.switzerland.source_tax import (
@@ -254,6 +254,10 @@ def preflight(company: str, year, month):
 			"submitted": sum(1 for e in employees if e["status"] == "submitted"),
 			"no_structure": sum(1 for e in employees if e["status"] == "no_structure"),
 			"vacation_balances": sum(1 for i in exit_issues if i["code"] == "vacation_balance"),
+			# //// Neoffice — 2026-12-01: the variable pay announced and not on the payroll yet (the cycle's import button).
+			"variable_pay_pending": sum(
+				cint(i.get("count")) for i in issues if i["code"] == "variable_pay_pending"
+			),
 		},
 	}
 

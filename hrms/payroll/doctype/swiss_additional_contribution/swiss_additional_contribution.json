@@ -1,0 +1,140 @@
+{
+	"actions": [],
+	"creation": "2026-12-01 10:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"employee_component",
+		"rate_employee",
+		"employer_component",
+		"rate_employer",
+		"column_break_period",
+		"base",
+		"valid_from",
+		"valid_to",
+		"ceiling",
+		"ceiling_amount",
+		"section_people",
+		"from_age",
+		"until_reference_age",
+		"column_break_people",
+		"labour_agreement",
+		"source"
+	],
+	"fields": [
+		{
+			"fieldname": "employee_component",
+			"fieldtype": "Link",
+			"in_list_view": 1,
+			"label": "Employee Share",
+			"options": "Salary Component",
+			"description": "The deduction component of the employee's share. Its wage type says where it goes on the salary certificate and in the ledger."
+		},
+		{
+			"fieldname": "rate_employee",
+			"fieldtype": "Percent",
+			"in_list_view": 1,
+			"label": "Employee Rate (%)"
+		},
+		{
+			"fieldname": "employer_component",
+			"fieldtype": "Link",
+			"in_list_view": 1,
+			"label": "Employer Share",
+			"options": "Salary Component",
+			"description": "The employer's component (an employer contribution, left out of the net)."
+		},
+		{
+			"fieldname": "rate_employer",
+			"fieldtype": "Percent",
+			"in_list_view": 1,
+			"label": "Employer Rate (%)"
+		},
+		{
+			"fieldname": "column_break_period",
+			"fieldtype": "Column Break"
+		},
+		{
+			"default": "AVS",
+			"fieldname": "base",
+			"fieldtype": "Select",
+			"label": "Base",
+			"options": "AVS\nAC\nLAA\nIJM\nLPP\nGross",
+			"reqd": 1,
+			"description": "The earnings it is computed on. AVS: the AVS base of the slip, with a pensioner's monthly exemption already taken off."
+		},
+		{
+			"fieldname": "valid_from",
+			"fieldtype": "Date",
+			"in_list_view": 1,
+			"label": "Valid From"
+		},
+		{
+			"fieldname": "valid_to",
+			"fieldtype": "Date",
+			"label": "Valid Until",
+			"description": "A rate that changes on a date is a second row from that date."
+		},
+		{
+			"default": "None",
+			"fieldname": "ceiling",
+			"fieldtype": "Select",
+			"label": "Yearly Ceiling",
+			"options": "None\nLAA Ceiling\nAmount",
+			"description": "Cumulated over the year and prorated to the days employed, like every Swiss insurance ceiling."
+		},
+		{
+			"depends_on": "eval:doc.ceiling == 'Amount'",
+			"fieldname": "ceiling_amount",
+			"fieldtype": "Currency",
+			"label": "Ceiling (CHF a Year)"
+		},
+		{
+			"fieldname": "section_people",
+			"fieldtype": "Section Break",
+			"label": "Who Pays It"
+		},
+		{
+			"fieldname": "from_age",
+			"fieldtype": "Int",
+			"label": "From the Year of Age",
+			"description": "Due from 1 January of the year the employee reaches this age (18: from the January after the 17th birthday, as AVS counts it). Empty: from the entry."
+		},
+		{
+			"default": "0",
+			"fieldname": "until_reference_age",
+			"fieldtype": "Check",
+			"label": "Ends at the Reference Age"
+		},
+		{
+			"fieldname": "column_break_people",
+			"fieldtype": "Column Break"
+		},
+		{
+			"fieldname": "labour_agreement",
+			"fieldtype": "Link",
+			"label": "Only the Employees of",
+			"options": "Labour Agreement",
+			"description": "Empty: every employee of the company."
+		},
+		{
+			"fieldname": "source",
+			"fieldtype": "Data",
+			"label": "Source",
+			"description": "The regulation and article the rate comes from."
+		}
+	],
+	"istable": 1,
+	"links": [],
+	"modified": "2026-12-01 10:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Payroll",
+	"name": "Swiss Additional Contribution",
+	"naming_rule": "Random",
+	"owner": "Administrator",
+	"permissions": [],
+	"sort_field": "modified",
+	"sort_order": "DESC",
+	"states": [],
+	"track_changes": 1
+}
