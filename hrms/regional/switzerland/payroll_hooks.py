@@ -1225,14 +1225,15 @@ def _update_source_tax(doc, config, employee, imp_base):
 			title=frappe._("Source Tax Component Missing"),
 		)
 
-	# The payslip prints base x rate only where that product IS the amount withheld: a monthly
-	# slip with no correction. The annual model regularises the year to date and a correction
-	# settles past months — a rate next to the base would not explain the amount there.
+	# The payslip prints base x rate only where that product IS the amount withheld. A correction
+	# settles past months, and a month of the annual model that regularises the year withholds
+	# something else: a rate next to the base would not explain the amount there.
+	# //// Neoffice — 2026-12-01: was also « the monthly model only ». The annual model (FR, GE, TI, VD, VS)
+	# //// withholds exactly base x rate in its first month and in every month that regularises nothing, and the
+	# //// equality below is what makes the printed rate true. A slip of these cantons printed no rate at all.
 	rate_pct = flt(result.get("tax_rate")) * 100
 	explained = (
-		result.get("model") == "monthly"
-		and not result.get("corrections")
-		and round_to_5_centimes(flt(imp_base) * rate_pct / 100) == tax_amount
+		not result.get("corrections") and round_to_5_centimes(flt(imp_base) * rate_pct / 100) == tax_amount
 	)
 	_record_base(doc, component, imp_base, rate_pct if explained else "")
 

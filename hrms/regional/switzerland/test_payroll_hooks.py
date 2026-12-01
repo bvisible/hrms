@@ -1283,3 +1283,38 @@ class TestAperiodicByWageType(unittest.TestCase):
 
 	def test_the_vacation_paid_at_the_exit(self):
 		self.assertTrue(self.classify({"ch_wage_type_code": "1165", "ch_wage_type": None}, None))
+
+
+# //// Neoffice — added: the source tax rate is printed wherever base x rate is the amount withheld, annual model too.
+class TestTheSourceTaxRateOnTheSlip(unittest.TestCase):
+	"""The payslip prints the source tax rate next to its base when base x rate is the amount withheld. The annual
+	model (FR, GE, TI, VD, VS) is no exception: its first month, and every month that settles nothing, withholds
+	exactly base x rate. A month that regularises the year withholds something else, and prints no rate."""
+
+	def recorded(self, result, imp_base):
+		from hrms.regional.switzerland import payroll_hooks
+
+		doc = frappe._dict(employee="_T-QST", deductions=[])
+		doc.flags = frappe._dict(ch_contribution_bases={})
+		with (
+			patch.object(payroll_hooks, "calculate_source_tax", return_value=result),
+			patch.object(payroll_hooks, "_get_aperiodic_total", return_value=0),
+			patch.object(
+				payroll_hooks, "_resolve_component_by_wage_type", return_value="Source Tax Employee"
+			),
+			patch.object(payroll_hooks, "_add_deduction_row"),
+		):
+			payroll_hooks._update_source_tax(doc, frappe._dict(), frappe._dict(), imp_base)
+		return doc.flags.ch_contribution_bases["Source Tax Employee"]
+
+	def test_the_first_month_of_the_annual_model_prints_its_rate(self):
+		result = {"tax_amount": 210.00, "tax_rate": 0.042, "model": "annual"}
+		self.assertEqual(self.recorded(result, 5000), {"base": 5000.0, "rate": 4.2})
+
+	def test_a_month_that_regularises_the_year_prints_no_rate(self):
+		result = {"tax_amount": 230.00, "tax_rate": 0.042, "model": "annual"}
+		self.assertEqual(self.recorded(result, 5000), {"base": 5000.0, "rate": ""})
+
+	def test_the_monthly_model_prints_its_rate(self):
+		result = {"tax_amount": 210.00, "tax_rate": 0.042, "model": "monthly"}
+		self.assertEqual(self.recorded(result, 5000), {"base": 5000.0, "rate": 4.2})
