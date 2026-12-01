@@ -633,6 +633,25 @@ class TestComponentNames(unittest.TestCase):
 		created = {definition["salary_component"] for definition in get_swiss_salary_component_definitions()}
 		self.assertEqual(created - listed, set())
 
+	def test_every_earning_component_is_subject_as_its_wage_type(self):
+		"""An earning the payroll creates is subject to what its wage type is: the child allowance (3000) was out of
+		the source-tax base of every person taxed at source who has children."""
+		from hrms.regional.switzerland.setup import get_swiss_salary_component_definitions
+
+		catalogue = {wage_type["code"]: wage_type for wage_type in get_swiss_wage_types()}
+		differ = []
+		for definition in get_swiss_salary_component_definitions():
+			wage_type = catalogue.get(str(definition.get("ch_wage_type_code") or ""))
+			if not wage_type or definition.get("type") != "Earning":
+				continue
+			for insurance in ("avs", "ac", "laa", "ijm", "lpp", "imp"):
+				field = f"ch_subject_to_{insurance}"
+				if field in definition and int(definition[field] or 0) != int(
+					wage_type.get(f"subject_to_{insurance}") or 0
+				):
+					differ.append((definition["name"], insurance))
+		self.assertEqual(differ, [])
+
 	def test_every_component_is_translated_to_french(self):
 		"""A French payslip printed "AVS/AI/APG Employee" and "Source Tax Employee"."""
 		from babel.messages.pofile import read_po

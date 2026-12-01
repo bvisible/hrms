@@ -893,6 +893,16 @@ def _update_ac_components(doc, config, ac_base, ytd=None, period=None, exempt=Fa
 				row.amount = amount
 				updated = True
 
+	# //// Neoffice — 2026-12-01: the AC rows a structure dropped are added, as the AVS and LPP rows are. A person paid
+	# //// by the hour on a structure of base 0 had its AC rows worth 0, removed (remove_if_zero_valued) before this hook
+	# //// ran: no AC was deducted from him, nor charged to his employer, without a word. Not prorated: the base is
+	# //// already the amount paid.
+	for comp in ("AC/ALV Employee", "AC/ALV Employer"):
+		amount = flt(ac_mapping[comp], 2)
+		if amount and not _has_component(doc, comp) and frappe.db.exists("Salary Component", comp):
+			_add_deduction_row(doc, comp, amount, prorate=False)
+			updated = True
+
 	return updated
 
 

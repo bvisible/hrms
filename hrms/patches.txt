@@ -100,3 +100,5 @@ hrms.patches.v15_0.switzerland_vacation_leave_type_named
 # //// Neoffice — 2026-12-01: the contribution to the supplementary benefits for families (5025) leaves box 9 of the
 # //// salary certificate (AFC/CSI FAQ 9.2).
 hrms.patches.v15_0.switzerland_family_benefits_out_of_box_9
+# //// Neoffice — 2026-12-01: the child allowance (3000) enters the base of the source tax (OIS art. 2 al. 3).
+hrms.patches.v15_0.switzerland_child_allowance_source_tax

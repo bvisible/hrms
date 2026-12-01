@@ -1744,7 +1744,10 @@ def get_swiss_salary_component_definitions():
 			"ch_subject_to_laa": 0,
 			"ch_subject_to_ijm": 0,
 			"ch_subject_to_lpp": 0,
-			"ch_subject_to_imp": 0,
+			# //// Neoffice — 2026-12-01: subject to source tax, as its wage type 3000 is: the family allowances are a
+			# //// periodic element of the income taxed at source (OIS art. 2 al. 3). It was 0, and every person taxed
+			# //// at source with children had the allowance out of the base (patch switzerland_child_allowance_source_tax).
+			"ch_subject_to_imp": 1,
 			# //// Neoffice — box 1 with the salary: "sämtliche Zulagen" (Wegleitung 2026 Rz 15).
 			"ch_lohnausweis_position": "1",
 		},

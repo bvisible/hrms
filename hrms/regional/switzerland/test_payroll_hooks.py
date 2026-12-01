@@ -253,6 +253,14 @@ class SwissPayrollHookCase(FrappeTestCase):
 class TestHourlyEmployeeContributions(SwissPayrollHookCase):
 	"""An employee paid by the hour owes exactly the same contributions as a monthly one."""
 
+	def test_the_ac_rows_a_structure_dropped_are_added(self):
+		# A person paid by the hour on a structure of base 0: its AC rows are worth 0 and dropped (remove_if_zero_valued)
+		# before the hook runs. The hook adds them back, as it adds the AVS rows.
+		slip = self._make_slip([(HOURLY_COMPONENT, 6000)], deduction_rows=False)
+		update_swiss_social_contributions(slip, "validate")
+		self.assertEqual(self._amount(slip, "AC/ALV Employee"), 66.00)  # 6000 x 1.1%
+		self.assertEqual(self._amount(slip, "AC/ALV Employer"), 66.00)
+
 	def test_hourly_wage_is_charged_avs_ac_laa_ijm(self):
 		slip = self._make_slip([(HOURLY_COMPONENT, 6000)])
 		update_swiss_social_contributions(slip, "validate")
