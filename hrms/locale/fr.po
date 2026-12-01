@@ -26316,3 +26316,21 @@ msgstr "Crédit de vacances"
 #. Neoffice: label or text of a Swiss payroll custom field (setup.py)
 msgid "Could not be read: {0}"
 msgstr "Impossible de lire : {0}"
+
+msgid "Other contributions, row {0}: {1} must be between 0 and 100."
+msgstr "Autres cotisations, ligne {0} : {1} doit être compris entre 0 et 100."
+
+msgid "Other contributions, row {0}: the end of validity is before its start."
+msgstr "Autres cotisations, ligne {0} : la fin de validité est antérieure à son début."
+
+msgid "Other contributions, row {0}: the ceiling needs its amount."
+msgstr "Autres cotisations, ligne {0} : le plafond exige son montant."
+
+msgid "Employee {0}: the LPP code {1} has no rates in the insurance solutions of the social insurance configuration (codes there: {2})."
+msgstr "Employé {0} : le code LPP {1} n'a aucun taux dans les solutions d'assurance de la configuration des assurances sociales (codes disponibles : {2})."
+
+msgid "Employee {0}: the LPP code {1} is malformed: two characters are expected, a group and a category."
+msgstr "Employé {0} : le code LPP {1} est mal formé : deux caractères sont attendus, un groupe et une catégorie."
+
+msgid "Swiss payroll settings"
+msgstr "Paramètres de la paie suisse"

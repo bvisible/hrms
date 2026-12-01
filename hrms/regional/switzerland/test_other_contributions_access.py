@@ -116,13 +116,11 @@ class TestRatesOfTheTable(FrappeTestCase):
 	def test_a_rate_in_bounds_passes_the_validation(self):
 		self._config(1.0).run_method("validate")
 
-	@unittest.expectedFailure
-	def test_a_rate_above_100_is_refused(self):  # defect of 01.12.2026: saved as it is
+	def test_a_rate_above_100_is_refused(self):  # defect of 01.12.2026, fixed the same day
 		with self.assertRaises(frappe.ValidationError):
 			self._config(150).run_method("validate")
 
-	@unittest.expectedFailure
-	def test_a_negative_rate_is_refused(self):  # defect of 01.12.2026: saved as it is
+	def test_a_negative_rate_is_refused(self):  # defect of 01.12.2026, fixed the same day
 		with self.assertRaises(frappe.ValidationError):
 			self._config(-5).run_method("validate")
 

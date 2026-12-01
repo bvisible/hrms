@@ -189,3 +189,40 @@ class TestTheSlip(SwissPayrollHookCase):
 		self.assertFalse(
 			{RT_EE, RT_ER, PRO_EE, PRO_ER, FAM_EE, FAM_ER} & {r.salary_component for r in slip.deductions}
 		)
+
+
+class TestTheConfigurationForm(unittest.TestCase):
+	"""The form sends its defaults as text: a new configuration saved from it died on '50' < 50 (screen test,
+	2026-12-01), and the rates of the Other Contributions had no bounds."""
+
+	def _config(self, **values):
+		return frappe.get_doc({"doctype": "Swiss Social Insurance Config", **values})
+
+	def test_rates_sent_as_text_by_the_form_are_read_as_numbers(self):
+		doc = self._config(lpp_employer_share_pct="50", avs_rate_employee="5.3", ac_rate_employee="1.1")
+		doc.validate_lpp_employer_share()
+		doc.validate_rates()
+
+	def test_a_rate_of_an_other_contribution_out_of_0_to_100_is_refused(self):
+		for rate in (150, -5):
+			doc = self._config(
+				additional_contributions=[
+					{"employee_component": PRO_EE, "rate_employee": rate, "base": "AVS"}
+				]
+			)
+			with self.assertRaises(frappe.ValidationError):
+				doc.validate_additional_contributions()
+
+	def test_an_end_before_the_start_is_refused(self):
+		doc = self._config(
+			additional_contributions=[
+				{
+					"employee_component": PRO_EE,
+					"rate_employee": 1,
+					"valid_from": "2026-06-01",
+					"valid_to": "2026-01-31",
+				}
+			]
+		)
+		with self.assertRaises(frappe.ValidationError):
+			doc.validate_additional_contributions()

@@ -593,10 +593,24 @@ def _update_lpp_plan(doc, config, bases, employee, ytd=None, period=None):
 			days_before=period[0] if period else None,
 			days_current=period[1] if period else None,
 		)
-	except UnknownSolutionCode as e:
-		frappe.throw(_("Employee {0}: {1}").format(doc.employee, str(e)), title=_("LPP code not configured"))
-	except ValueError as e:
-		frappe.throw(_("Employee {0}: {1}").format(doc.employee, str(e)), title=_("Invalid LPP code"))
+	except UnknownSolutionCode:
+		# The person reads it in his language: the insurer's English message stays out (screen test, 2026-12-01).
+		known = sorted(
+			{(r.get("solution_code") or "").strip().upper() for r in rows if r.get("solution_code")}
+		)
+		frappe.throw(
+			_(
+				"Employee {0}: the LPP code {1} has no rates in the insurance solutions of the social insurance configuration (codes there: {2})."
+			).format(doc.employee, code.upper(), ", ".join(known) or "—"),
+			title=_("LPP code not configured"),
+		)
+	except ValueError:
+		frappe.throw(
+			_(
+				"Employee {0}: the LPP code {1} is malformed: two characters are expected, a group and a category."
+			).format(doc.employee, code),
+			title=_("Invalid LPP code"),
+		)
 
 	single = result["parts"][0] if len(result["parts"]) == 1 else None
 	updated = False

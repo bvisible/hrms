@@ -83,6 +83,9 @@ class SwissPayrollCycle {
 			change: reload,
 		});
 		this.page.set_secondary_action(__("Refresh"), () => this.load(), "refresh");
+		//// Neoffice — 2026-12-01: the company's payroll settings (its rates, other contributions, LPP plans) were
+		//// reached by their address only (screen test): the cycle of the month opens them.
+		this.page.add_inner_button(__("Swiss payroll settings"), () => this.open_settings());
 	}
 
 	args() {
@@ -349,6 +352,16 @@ class SwissPayrollCycle {
 				await this.load();
 			},
 		);
+	}
+
+	//// Neoffice — 2026-12-01: added, see the inner button of the page.
+	async open_settings() {
+		const company = this.company_field.get_value();
+		const filters = company ? { company, is_default: 1 } : { is_default: 1 };
+		const r = await frappe.db.get_value("Swiss Social Insurance Config", filters, "name");
+		const name = r && r.message && r.message.name;
+		if (name) frappe.set_route("Form", "Swiss Social Insurance Config", name);
+		else frappe.set_route("List", "Swiss Social Insurance Config", company ? { company } : {});
 	}
 
 	//// Neoffice — 2026-12-01: added, see extra_action of the slips step.
