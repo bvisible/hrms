@@ -17,8 +17,9 @@ pay day and paid when the vacation is taken » (art. 31 al. 2). Two modes, the a
   remuneration put to an account is acquired when it is booked »), and so is the source tax (ordinance on the source
   tax, OIS art. 2 al. 1: withheld at the payment, the transfer, the credit or the set-off of the benefit; AFC circular
   45, 4.1). When the vacation is taken, its pay is paid from the credit (wage type 1167: in the gross, subject to
-  nothing more, in box 1 of the salary certificate). The balance carries over from slip to slip;
-  what is left at the exit is paid with the last salary. The extra salaries (13th) count the credit in their base, not
+  nothing more, in box 1 of the salary certificate). The balance carries over from slip to slip, the first one
+  starting from what the previous payroll software left (ch_vacation_credit_opening, for a company that moves its
+  payroll here mid-year); what is left at the exit is paid with the last salary. The extra salaries (13th) count the credit in their base, not
   the payment (agreement, annex 6, line 301).
 - **With each salary**: the percentage is paid with every salary, on its own line (1160), subject to everything.
 
@@ -43,6 +44,8 @@ WITH_SALARY_CODE = "1160"
 CREDITED, WITH_EACH_SALARY = "Credited, paid when taken", "Paid with each salary"
 SLIP_FIELD = "ch_vacation_credit"
 EMPLOYEE_PERCENT = "ch_vacation_pay_percent"
+# The credit left by the previous payroll software when the company moves its payroll here mid-year.
+OPENING_FIELD = "ch_vacation_credit_opening"
 
 
 def rate_from_table(table, age):
@@ -145,7 +148,8 @@ def _completed_years(since, on_date):
 
 
 def previous_balance(doc):
-	"""The balance the employee's last submitted slip before this one left."""
+	"""The balance the employee's last submitted slip before this one left; before his first slip with a credit, the
+	balance the previous payroll software left (ch_vacation_credit_opening)."""
 	if not frappe.db.has_column("Salary Slip", SLIP_FIELD):
 		return 0.0
 	value = frappe.db.get_value(
@@ -161,11 +165,17 @@ def previous_balance(doc):
 		order_by="start_date desc",
 	)
 	if not value:
-		return 0.0
+		return _opening(doc.employee)
 	try:
 		return flt(json.loads(value).get("balance"))
 	except (TypeError, ValueError):
 		return 0.0
+
+
+def _opening(employee):
+	if not employee or not frappe.db.has_column("Employee", OPENING_FIELD):
+		return 0.0
+	return flt(frappe.db.get_value("Employee", employee, OPENING_FIELD))
 
 
 def stored(doc):

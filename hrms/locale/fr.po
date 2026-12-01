@@ -26334,3 +26334,11 @@ msgstr "Employé {0} : le code LPP {1} est mal formé : deux caractères sont at
 
 msgid "Swiss payroll settings"
 msgstr "Paramètres de la paie suisse"
+
+#. Neoffice: label or text of a Swiss payroll custom field (setup.py)
+msgid "Opening Vacation Pay Credit (CHF)"
+msgstr "Indemnité de vacances créditée, solde repris (CHF)"
+
+#. Neoffice: label or text of a Swiss payroll custom field (setup.py)
+msgid "The vacation pay credited and not yet paid when the payroll moved to Neoffice (the balance on the last payslip of the previous software). Only the first payslip that credits vacation pay reads it; each later one carries its own balance."
+msgstr "L'indemnité de vacances créditée et pas encore versée au moment où la paie a été reprise dans Neoffice (le solde de la dernière fiche de salaire de l'ancien logiciel). Seule la première fiche de salaire qui crédite de l'indemnité de vacances le lit ; chacune des suivantes porte son propre solde."

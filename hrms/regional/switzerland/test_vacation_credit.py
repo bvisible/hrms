@@ -61,13 +61,31 @@ class TestTheRules(unittest.TestCase):
 	def test_no_rate_no_line(self):
 		self.assertIsNone(vc.compute(None, vc.CREDITED, 901.50, 0, 0, exiting=False))
 
+	def test_the_opening_credit_counts_only_before_the_first_slip(self):
+		from unittest.mock import MagicMock, patch
+
+		slip = frappe._dict(employee="E-1", company="C", start_date="2026-04-01")
+		for last_slip, expected in ((None, 205.15), ('{"balance": 118.35}', 118.35)):
+			db = MagicMock()
+			db.has_column.return_value = True
+			db.get_value.side_effect = lambda doctype, *a, _last=last_slip, **k: (
+				_last if doctype == "Salary Slip" else 205.15
+			)
+			with patch.object(frappe, "db", db):
+				self.assertEqual(vc.previous_balance(slip), expected)
+
 
 class TestTheSlip(SwissPayrollHookCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		if not frappe.db.has_column("Salary Slip", vc.SLIP_FIELD) or not frappe.db.has_column(
-			"Employee", vc.EMPLOYEE_PERCENT
+		if not all(
+			frappe.db.has_column(doctype, field)
+			for doctype, field in (
+				("Salary Slip", vc.SLIP_FIELD),
+				("Employee", vc.EMPLOYEE_PERCENT),
+				("Employee", vc.OPENING_FIELD),
+			)
 		):
 			from hrms.regional.switzerland.setup import make_custom_fields
 
@@ -129,6 +147,15 @@ class TestTheSlip(SwissPayrollHookCase):
 		self.assertEqual(flt(slip.gross_pay, 2), 1105.50)
 		self.assertEqual(self._amount(slip, "AVS/AI/APG Employee"), 54.00)
 		self.assertEqual(vc.stored(slip)["balance"], -86.80)
+
+	def test_the_first_slip_starts_from_the_balance_of_the_previous_payroll(self):
+		# The company moves its payroll to Neoffice in April: the old software's slip of March left 205.15.
+		frappe.db.set_value("Employee", self.employee, vc.OPENING_FIELD, 205.15, update_modified=False)
+		try:
+			slip = self._slip([(HOURLY_COMPONENT, 901.50)], vacation_taken=204.00)
+			self.assertEqual(vc.stored(slip)["balance"], 118.35)
+		finally:
+			frappe.db.set_value("Employee", self.employee, vc.OPENING_FIELD, 0, update_modified=False)
 
 	def test_a_monthly_salary_gets_no_credit(self):
 		slip = self._slip([(MONTHLY_COMPONENT, 5000)])

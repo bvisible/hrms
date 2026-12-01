@@ -579,6 +579,20 @@ def get_custom_fields():
 					"each salary, as the labour agreement says). Empty: the rate of the labour agreement for his age."
 				),
 			},
+			# //// Neoffice — 2026-12-01: the vacation credit the previous payroll software left, read by the first
+			# //// payslip that credits vacation pay (vacation_credit.previous_balance): a company that moves its
+			# //// payroll here mid-year carries it over instead of starting its people at zero.
+			{
+				"fieldname": "ch_vacation_credit_opening",
+				"label": "Opening Vacation Pay Credit (CHF)",
+				"fieldtype": "Currency",
+				"insert_after": "ch_vacation_pay_percent",
+				"description": (
+					"The vacation pay credited and not yet paid when the payroll moved to Neoffice (the balance on "
+					"the last payslip of the previous software). Only the first payslip that credits vacation pay "
+					"reads it; each later one carries its own balance."
+				),
+			},
 			{
 				"fieldname": "ch_entry_date",
 				"label": "Entry Date (Swiss)",
