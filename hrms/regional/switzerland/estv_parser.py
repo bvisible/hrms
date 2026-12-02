@@ -256,6 +256,31 @@ def extract_txt_from_zip(zip_bytes):
 	return result
 
 
+BRACKET_TABLE = "tabSwiss QST Tariff Bracket"
+
+
+def _bracket_name_sql():
+	"""What a raw INSERT must give the `name` of a bracket: "" when the column fills itself, else its sequence.
+
+	`Swiss QST Tariff Bracket` is an autoincrement doctype. Frappe 15 backs it with a MariaDB sequence and creates
+	`name` as BIGINT NOT NULL with no default and no AUTO_INCREMENT: an INSERT that leaves `name` out dies on error
+	1364. The import worked on the development instance only because its table had had AUTO_INCREMENT put back by
+	hand (August 2026); on an instance born from the image (30.11.2026) it died on the first batch of every canton,
+	and the same happens on every instance whose table is the standard one, by the button or by the daily
+	auto-fetch of December. A column that has AUTO_INCREMENT or a default (a sequence default, set by hand to
+	import there) fills itself: nothing is added there.
+	"""
+	row = frappe.db.sql(
+		"""SELECT EXTRA, COLUMN_DEFAULT FROM information_schema.columns
+		WHERE table_schema = DATABASE() AND table_name = %s AND column_name = 'name'""",
+		(BRACKET_TABLE,),
+	)
+	extra, default = row[0] if row else ("", None)
+	if "auto_increment" in (extra or "").lower() or default is not None:
+		return ""
+	return f"nextval(`{frappe.scrub('Swiss QST Tariff Bracket_id_seq')}`)"
+
+
 def bulk_import_tariff_brackets(parent_tariff_name, brackets, tariff_type):
 	"""Bulk-insert bracket rows into the database.
 
@@ -273,6 +298,7 @@ def bulk_import_tariff_brackets(parent_tariff_name, brackets, tariff_type):
 
 	batch_size = 5000
 	now = frappe.utils.now_datetime()
+	name_sql = _bracket_name_sql()
 
 	for i in range(0, len(brackets), batch_size):
 		batch = brackets[i : i + batch_size]
@@ -297,11 +323,12 @@ def bulk_import_tariff_brackets(parent_tariff_name, brackets, tariff_type):
 				)
 			)
 
-		placeholders = ", ".join(["(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"] * len(batch))
+		row_sql = "(" + (f"{name_sql}, " if name_sql else "") + ", ".join(["%s"] * 14) + ")"
+		placeholders = ", ".join([row_sql] * len(batch))
 
 		frappe.db.sql(
 			f"""INSERT INTO `tabSwiss QST Tariff Bracket`
-			(parent_tariff, canton, tariff_code, tariff_type, valid_from,
+			({"name, " if name_sql else ""}parent_tariff, canton, tariff_code, tariff_type, valid_from,
 			 income_from, income_step, num_children, tax_amount, tax_rate,
 			 creation, modified, owner, modified_by)
 			VALUES {placeholders}""",
