@@ -10927,3 +10927,679 @@ msgstr "ELM-Übermittlungseinstellungen"
 #: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json
 msgid "EMA Notifications"
 msgstr "EMA-Meldungen"
+
+#. Description of the Onboarding Step 'Set up the company's payroll:
+#. insurances, salary rules, holidays, accounting'
+#: hrms/payroll/onboarding_step/configure_the_company_payroll/configure_the_company_payroll.json:5
+msgid ""
+"<h3>Company Payroll Setup</h3>\n"
+"\n"
+"Short steps, prefilled with what the company already has: canton, UID and the person in charge of the payroll; the rates of the AVS fund, LAA, IJM, LAAC and family allowance policies; the salary rules of the contracts (13th, 14th and 15th salaries and their provision, the value of a vacation day paid at the exit, the flat-rate expenses); the canton's public holidays; how salaries and social charges are booked, on which accounts, and whether the salaries leave the bank as one debit; the salary certificate header. It creates the company's default social insurance configuration. Run it again any time to change a choice."
+msgstr ""
+"<h3>Lohneinrichtung des Unternehmens</h3>\n"
+"\n"
+"Kurze Schritte, vorausgefüllt mit dem, was das Unternehmen bereits hat: Kanton, UID und die verantwortliche Person für die Lohnabrechnung; die Sätze der AVS-Kasse sowie der LAA-, IJM-, LAAC- und Familienzulagen-Policen; die Lohnregeln der Verträge (13., 14. und 15. Monatslohn und deren Rückstellung, der Wert eines Ferientages bei der Auszahlung beim Austritt, die Pauschalspesen); die gesetzlichen Feiertage des Kantons; wie Löhne und Sozialabgaben verbucht werden, auf welche Konten, und ob die Löhne als ein einziger Lastschrifteinzug die Bank verlassen; der Kopf des Lohnausweises. Es legt die Standard-Konfiguration der Sozialversicherungen des Unternehmens an. Sie können sie jederzeit erneut ausführen, um eine Wahl zu ändern."
+
+#. Description of the Onboarding Step 'Run your first monthly payroll'
+#: hrms/payroll/onboarding_step/run_your_first_swiss_payroll_cycle/run_your_first_swiss_payroll_cycle.json:5
+msgid ""
+"<h3>Monthly Payroll</h3>\n"
+"\n"
+"Three steps a month: do the payroll (the checks list anything missing, then the slips are generated and submitted), pay the salaries (booked, then a payment proposal for the bank file or EBICS), and hand the payslips out: by e-mail, by post with a WebStamp, or printed."
+msgstr ""
+"<h3>Monatliche Lohnabrechnung</h3>\n"
+"\n"
+"Drei Schritte pro Monat: die Lohnabrechnung durchführen (die Prüfung zeigt alles Fehlende an, danach werden die Lohnabrechnungen erstellt und eingereicht), die Löhne bezahlen (verbucht, danach ein Zahlungsvorschlag für die Bankdatei oder EBICS) und die Lohnabrechnungen verteilen: per E-Mail, per Post mit WebStamp oder ausgedruckt."
+
+#. Description of the Onboarding Step 'Assign the salary structure to your
+#. employees'
+#: hrms/payroll/onboarding_step/assign_a_swiss_salary_structure/assign_a_swiss_salary_structure.json:4
+msgid ""
+"<h3>Salary Structure Assignment</h3>\n"
+"\n"
+"Link each employee to the salary structure with their base salary and start date. The monthly cycle only generates slips for employees with a submitted assignment."
+msgstr ""
+"<h3>Zuordnung der Gehaltsstruktur</h3>\n"
+"\n"
+"Verknüpfen Sie jeden Mitarbeiter mit der Gehaltsstruktur, mit seinem Grundlohn und dem Eintrittsdatum. Der monatliche Lohnlauf erstellt Lohnabrechnungen nur für Mitarbeiter mit einer eingereichten Zuordnung."
+
+#. Description of the Onboarding Step 'Create a salary structure with the Swiss
+#. components'
+#: hrms/payroll/onboarding_step/create_a_swiss_salary_structure/create_a_swiss_salary_structure.json:4
+msgid ""
+"<h3>Salary Structure</h3>\n"
+"\n"
+"Assemble the Swiss components — AVS, AC, LAA, LPP, IJM, source tax — into the structure your employees will be paid with. The Swiss components are created on install; the structure just puts them together."
+msgstr ""
+"<h3>Gehaltsstruktur</h3>\n"
+"\n"
+"Stellen Sie die Schweizer Komponenten — AVS, AC, LAA, LPP, IJM, Quellensteuer — zu der Gehaltsstruktur zusammen, mit der Ihre Mitarbeiter bezahlt werden. Die Schweizer Komponenten werden bei der Installation angelegt; die Gehaltsstruktur fügt sie nur zusammen."
+
+#. Description of the Onboarding Step 'Import the source tax tariffs (ESTV)'
+#: hrms/payroll/onboarding_step/import_swiss_source_tax_tariffs/import_swiss_source_tax_tariffs.json:5
+msgid ""
+"<h3>Source Tax Tariffs (ESTV)</h3>\n"
+"\n"
+"The official federal tariff files, per canton. Open a tariff of a canton where employees are taxed at source and use Fetch from ESTV to import its brackets. The payroll cycle checks they are present."
+msgstr ""
+"<h3>Quellensteuertarife (ESTV)</h3>\n"
+"\n"
+"Die offiziellen Bundestarifdateien, pro Kanton. Öffnen Sie einen Tarif eines Kantons, in dem Mitarbeiter an der Quelle besteuert werden, und verwenden Sie „Von ESTV abrufen“, um seine Stufen zu importieren. Der Lohnlauf prüft, ob sie vorhanden sind."
+
+#. Description of the Onboarding Step 'Add your first employee (AVS number,
+#. permit, source tax)'
+#: hrms/payroll/onboarding_step/add_your_first_swiss_employee/add_your_first_swiss_employee.json:5
+msgid ""
+"<h3>Swiss Employee Wizard</h3>\n"
+"\n"
+"Five steps: identity, contract, permit, source tax, review. The AVS number is checked as you type, and the source-tax code is suggested from the permit and canton."
+msgstr ""
+"<h3>Assistent für Schweizer Mitarbeiter</h3>\n"
+"\n"
+"Fünf Schritte: Identität, Vertrag, Bewilligung, Quellensteuer, Prüfung. Die AVS-Nummer wird beim Tippen geprüft, und der Quellensteuercode wird aus Bewilligung und Kanton vorgeschlagen."
+
+#. Description of the Onboarding Step 'Configure the Swiss social insurances
+#. (AVS, AC, LAA, LPP)'
+#: hrms/payroll/onboarding_step/configure_swiss_social_insurances/configure_swiss_social_insurances.json:4
+msgid ""
+"<h3>Swiss Social Insurances</h3>\n"
+"\n"
+"AVS, AC, LAA, LPP, IJM and family allowance rates for your company (per canton when needed) — plus the employer IBAN/BIC used to build the salary payment file. One config per company is enough to start."
+msgstr ""
+"<h3>Schweizer Sozialversicherungen</h3>\n"
+"\n"
+"Beitragssätze für AVS, AC, LAA, LPP, IJM und Familienzulagen für Ihr Unternehmen (bei Bedarf pro Kanton) — dazu die IBAN/BIC des Arbeitgebers, mit der die Lohnzahlungsdatei erstellt wird. Eine Konfiguration pro Unternehmen genügt für den Start."
+
+#. Header text in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:3
+msgid "<span class=\"h4\"><b>Actions</b></span>"
+msgstr "<span class=\"h4\"><b>Aktionen</b></span>"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/add_your_first_swiss_employee/add_your_first_swiss_employee.json:19
+msgid "Add your first employee (AVS number, permit, source tax)"
+msgstr "Ersten Mitarbeiter erfassen (AVS-Nummer, Bewilligung, Quellensteuer)"
+
+#. Label of a Attach field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:343
+msgid "Answer XML"
+msgstr "Antwort-XML"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:143
+msgid "Are you sure you want to re-transmit this rejected declaration?"
+msgstr "Möchten Sie diese abgelehnte Lohnmeldung wirklich erneut übermitteln?"
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.js:39
+msgid "Are you sure you want to transmit this EMA notification?"
+msgstr "Möchten Sie diese EMA-Meldung wirklich übermitteln?"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/assign_a_swiss_salary_structure/assign_a_swiss_salary_structure.json:18
+msgid "Assign the salary structure to your employees"
+msgstr "Gehaltsstruktur Ihren Mitarbeitern zuweisen"
+
+#. Description of the 'Change Details' (Small Text) field in DocType 'Swissdec
+#. EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:107
+msgid "Auto-populated summary of what changed."
+msgstr "Automatisch erstellte Zusammenfassung der Änderungen."
+
+#. Description of the 'Projection Base Month' (Int) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:107
+msgid "Base month for salary projection (1-12). Typically January."
+msgstr "Basismonat für die Gehaltsprojektion (1-12). In der Regel Januar."
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:521
+msgid "BVG response import is only available for BVG-Projection declarations."
+msgstr "Der Import der BVG-Antwort ist nur für BVG-Projektions-Lohnmeldungen verfügbar."
+
+#. Option for the 'Declaration Type' (Select) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:86
+msgid "BVG-Projection"
+msgstr "BVG-Projektion"
+
+#. Label of a Check field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:130
+msgid "BVG/LPP (Pension Fund)"
+msgstr "BVG/LPP (Pensionskasse)"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:221
+msgid "BVG/LPP Data Complete"
+msgstr "BVG/LPP-Daten vollständig"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:437
+#: hrms/regional/switzerland/swissdec_transmitter.py:390
+#, python-brace-format
+msgid "Can only check status for 'Transmitted' declarations. Current status: {0}"
+msgstr "Der Status lässt sich nur für übermittelte Lohnmeldungen prüfen. Aktueller Status: {0}"
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:180
+#, python-brace-format
+msgid "Can only check status for 'Transmitted' notifications. Current: {0}"
+msgstr "Der Status lässt sich nur für übermittelte Meldungen prüfen. Aktuell: {0}"
+
+#. Label of a Card Break in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:127
+msgid "Certificates & Year-End"
+msgstr "Lohnausweise und Jahresabschluss"
+
+#. Label of a Small Text field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:105
+msgid "Change Details"
+msgstr "Details der Änderung"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:89
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.js:52
+msgid "Check Status"
+msgstr "Status prüfen"
+
+#. Label of a Data field in DocType 'Swissdec Declaration'
+#. Label of a Data field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:69
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:57
+msgid "Company Abbr"
+msgstr "Unternehmenskürzel"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:95
+msgid "Company and Fiscal Year are required."
+msgstr "Unternehmen und Geschäftsjahr sind erforderlich."
+
+#. Subtitle of the Module Onboarding 'Swiss Payroll'
+#: hrms/payroll/module_onboarding/swiss_payroll/swiss_payroll.json:44
+msgid "Company setup, source tax, wage types, first payroll run."
+msgstr "Unternehmenseinrichtung, Quellensteuer, Lohnarten, erster Lohnlauf."
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/configure_swiss_social_insurances/configure_swiss_social_insurances.json:18
+msgid "Configure the Swiss social insurances (AVS, AC, LAA, LPP)"
+msgstr "Schweizer Sozialversicherungen konfigurieren (AVS, AC, LAA, LPP)"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/create_a_swiss_salary_structure/create_a_swiss_salary_structure.json:18
+msgid "Create a salary structure with the Swiss components"
+msgstr "Gehaltsstruktur mit den Schweizer Komponenten erstellen"
+
+#. Label of a Section Break field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:197
+msgid "Data Completeness"
+msgstr "Vollständigkeit der Daten"
+
+#. Label of a Int field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:93
+msgid "Declaration Month"
+msgstr "Monat der Lohnmeldung"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:65
+msgid "Declaration month (1-12) is required for monthly declarations."
+msgstr "Der Monat der Lohnmeldung (1-12) ist für monatliche Lohnmeldungen erforderlich."
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:381
+#: hrms/regional/switzerland/swissdec_transmitter.py:297
+#, python-brace-format
+msgid "Declaration must be in 'Exported' status to transmit. Current status: {0}"
+msgstr "Die Lohnmeldung muss zum Übermitteln den Status „Exportiert“ haben. Aktueller Status: {0}"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:271
+#, python-brace-format
+msgid "Declaration must be validated before export. Current status: {0}"
+msgstr "Die Lohnmeldung muss vor dem Export geprüft sein. Aktueller Status: {0}"
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:154
+#, python-brace-format
+msgid "EMA accepted. ID: {0}"
+msgstr "EMA akzeptiert. ID: {0}"
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:132
+#, python-brace-format
+msgid "EMA must be in 'Exported' status to transmit. Current status: {0}"
+msgstr "Die EMA-Meldung muss zum Übermitteln den Status „Exportiert“ haben. Aktueller Status: {0}"
+
+#: hrms/regional/switzerland/ema_hooks.py:163
+#, python-brace-format
+msgid "EMA notification ({0}) created for {1}."
+msgstr "EMA-Meldung ({0}) für {1} erstellt."
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:165
+#, python-brace-format
+msgid "EMA rejected: {0}"
+msgstr "EMA abgelehnt: {0}"
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:159
+#, python-brace-format
+msgid "EMA sent. Awaiting response. TX ID: {0}"
+msgstr "EMA gesendet. Antwort ausstehend. TX-ID: {0}"
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:117
+#, python-brace-format
+msgid "EMA XML exported: {0}"
+msgstr "EMA-XML exportiert: {0}"
+
+#. Label of a Int field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:230
+msgid "Employee Count"
+msgstr "Anzahl Mitarbeiter"
+
+#. Label of a Section Break field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:136
+msgid "Employee Snapshot"
+msgstr "Momentaufnahme der Mitarbeiter"
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:55
+msgid "Employee snapshot updated."
+msgstr "Momentaufnahme der Mitarbeiter aktualisiert."
+
+#. Label of a Card Break in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:19
+msgid "Employees & Source Tax"
+msgstr "Mitarbeiter und Quellensteuer"
+
+#. Label of a Date field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:163
+#: hrms/payroll/print_format/salary_slip_swiss/salary_slip_swiss.html:14
+msgid "Entry Date"
+msgstr "Eintrittsdatum"
+
+#. Label of a Date field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:99
+msgid "Event Date"
+msgstr "Ereignisdatum"
+
+#. Label of a Date field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:169
+#: hrms/payroll/print_format/salary_slip_swiss/salary_slip_swiss.html:15
+msgid "Exit Date"
+msgstr "Austrittsdatum"
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.js:25
+msgid "Export XML"
+msgstr "XML exportieren"
+
+#. Option for the 'Status' (Select) field in DocType 'Swissdec Declaration'
+#. Option for the 'Status' (Select) field in DocType 'Swissdec EMA
+#. Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:131
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:189
+msgid "Exported"
+msgstr "Exportiert"
+
+#. Label of a Datetime field in DocType 'Swissdec Declaration'
+#. Label of a Datetime field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:265
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:207
+msgid "Exported On"
+msgstr "Exportiert am"
+
+#. Label of a Check field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:124
+msgid "FAK (Family Allowances)"
+msgstr "FAK (Familienzulagen)"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:185
+msgid "Family Allowances (FAK)"
+msgstr "Familienzulagen (FAK)"
+
+#. Label of a Data field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:147
+msgid "Fiscal Canton"
+msgstr "Steuerkanton"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:129
+msgid "Import BVG Contributions"
+msgstr "BVG-Beiträge importieren"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:103
+msgid "Import BVG Response"
+msgstr "BVG-Antwort importieren"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/import_swiss_source_tax_tariffs/import_swiss_source_tax_tariffs.json:19
+msgid "Import the source tax tariffs (ESTV)"
+msgstr "Quellensteuertarife (ESTV) importieren"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:118
+msgid "Include 13th Month"
+msgstr "13. Monatslohn einbeziehen"
+
+#. Label of a Section Break field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:143
+msgid "Institutions"
+msgstr "Institutionen"
+
+#. Label of a Link in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:156
+msgid "Insurer Statements"
+msgstr "Abrechnungen der Versicherungen"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:62
+msgid "Internal XML preview"
+msgstr "Interne XML-Vorschau"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:213
+msgid "KTG/IJM Data Complete"
+msgstr "KTG/IJM-Daten vollständig"
+
+#. Title of the Module Onboarding 'Swiss Payroll'
+#: hrms/payroll/module_onboarding/swiss_payroll/swiss_payroll.json:46
+msgid "Let's set up Swiss payroll."
+msgstr "Lassen Sie uns die Schweizer Lohnabrechnung einrichten."
+
+#. Label of a Link in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:146
+msgid "Lohnausweis Mapping"
+msgstr "Lohnausweis-Zuordnung"
+
+#. Description of the 'Declaration Month' (Int) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:94
+msgid "Month number (1-12) for monthly declarations."
+msgstr "Monatsnummer (1–12) für monatliche Meldungen."
+
+#. Label of a shortcut in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:259
+msgid "New Employee (Wizard)"
+msgstr "Neuer Mitarbeiter (Assistent)"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:106
+msgid "No employees with submitted salary slips found."
+msgstr "Keine Mitarbeitenden mit gebuchten Lohnabrechnungen gefunden."
+
+#. Label of a Section Break field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:112
+msgid "Notify Institutions"
+msgstr "Institutionen benachrichtigen"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:191
+msgid "OFS/BFS Statistics"
+msgstr "OFS/BFS-Statistiken"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:484
+#, python-brace-format
+msgid "Only rejected declarations can be re-transmitted. Current status: {0}"
+msgstr "Nur abgelehnte Meldungen können erneut übermittelt werden. Aktueller Status: {0}"
+
+#. Label of a Link field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:100
+msgid "Original Declaration"
+msgstr "Ursprüngliche Meldung"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:109
+msgid "Paste CSV (employee,contribution)"
+msgstr "CSV einfügen (employee,contribution)"
+
+#. Label of a Link in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:178
+msgid "Payroll Accruals"
+msgstr "Lohnabgrenzungen"
+
+#. Label of a Data field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:175
+msgid "Permit Type"
+msgstr "Bewilligungsart"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:40
+msgid "Populate Employees"
+msgstr "Mitarbeitende übernehmen"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:139
+#, python-brace-format
+msgid "Populated {0} employees from salary slips."
+msgstr "{0} Mitarbeitende aus Lohnabrechnungen übernommen."
+
+#. Description of the 'Include 13th Month' (Check) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:115
+msgid "Project using 13 months (13th salary) instead of 12."
+msgstr "Hochrechnung über 13 Monate (13. Monatslohn) statt 12."
+
+#. Label of a Int field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:110
+msgid "Projection Base Month"
+msgstr "Basismonat der Hochrechnung"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:69
+msgid "Projection base month (1-12) is required for BVG projections."
+msgstr "Der Basismonat der Hochrechnung (1–12) ist für BVG-Hochrechnungen erforderlich."
+
+#. Label of a Link in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:48
+msgid "QST Tariffs (ESTV)"
+msgstr "QST-Tarife (ESTV)"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:140
+msgid "Re-transmit"
+msgstr "Erneut übermitteln"
+
+#. Description of the 'Original Declaration' (Link) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:102
+msgid "Reference to the original declaration being corrected."
+msgstr "Verweis auf die ursprüngliche Meldung, die korrigiert wird."
+
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.js:14
+msgid "Refresh Snapshot"
+msgstr "Momentaufnahme aktualisieren"
+
+#. Label of a Small Text field in DocType 'Swissdec Declaration'
+#. Label of a Small Text field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:324
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:248
+msgid "Response Message"
+msgstr "Antwortmeldung"
+
+#. Label of a Data field in DocType 'Swissdec Declaration'
+#. Label of a Data field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:318
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:242
+msgid "Response Status"
+msgstr "Antwortstatus"
+
+#. Label of a Attach field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:337
+msgid "Result XML"
+msgstr "XML-Ergebnis"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/review_swiss_wage_types/review_swiss_wage_types.json:19
+msgid "Review the Swiss wage types catalog"
+msgstr "Den Katalog der Schweizer Lohnarten prüfen"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/run_your_first_swiss_payroll_cycle/run_your_first_swiss_payroll_cycle.json:19
+msgid "Run your first monthly payroll"
+msgstr "Ihre erste monatliche Lohnabrechnung durchführen"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/configure_the_company_payroll/configure_the_company_payroll.json:19
+msgid "Set up the company's payroll: insurances, salary rules, holidays, accounting"
+msgstr "Lohnabrechnung des Unternehmens einrichten: Versicherungen, Lohnregeln, Feiertage, Buchhaltung"
+
+#. Label of a Link in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:217
+msgid "Social Insurance Config"
+msgstr "Konfiguration Sozialversicherungen"
+
+#. Label of a Link in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:167
+msgid "Social Insurance Reconciliation"
+msgstr "Abstimmung Sozialversicherungen"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:179
+msgid "Source Tax (QST)"
+msgstr "Quellensteuer (QST)"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:466
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:205
+#, python-brace-format
+msgid "Status updated to: {0}"
+msgstr "Status geändert auf: {0}"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:471
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:210
+#, python-brace-format
+msgid "Still processing: {0}"
+msgstr "Verarbeitung läuft noch: {0}"
+
+#. Label of a Card Break in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:208
+msgid "Swiss Configuration"
+msgstr "Schweizer Konfiguration"
+
+#. Success message of the Module Onboarding 'Swiss Payroll'
+#: hrms/payroll/module_onboarding/swiss_payroll/swiss_payroll.json:45
+msgid "Swiss payroll is ready — slips, source tax, certificates and payment files all run from here!"
+msgstr "Die Schweizer Lohnabrechnung ist bereit: Lohnabrechnungen, Quellensteuer, Lohnausweise und Zahlungsdateien laufen alle von hier aus!"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:242
+msgid "Total AC Salary"
+msgstr "Total AC-Lohn"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:236
+msgid "Total AVS Salary"
+msgstr "Total AVS-Lohn"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:248
+msgid "Total LPP Salary"
+msgstr "Total LPP-Lohn"
+
+#. Label of a Section Break field in DocType 'Swissdec Declaration'
+#. Label of a Section Break field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:291
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:215
+msgid "Transmission"
+msgstr "Übermittlung"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:409
+#, python-brace-format
+msgid "Transmission accepted. Declaration ID: {0}"
+msgstr "Übermittlung angenommen. Meldungs-ID: {0}"
+
+#. Label of a Section Break field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:332
+msgid "Transmission Files"
+msgstr "Übermittlungsdateien"
+
+#. Label of a Data field in DocType 'Swissdec Declaration'
+#. Label of a Data field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:296
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:220
+msgid "Transmission ID"
+msgstr "Übermittlungs-ID"
+
+#. Label of a Long Text field in DocType 'Swissdec Declaration'
+#. Label of a Long Text field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:349
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:254
+msgid "Transmission Log"
+msgstr "Übermittlungsprotokoll"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:422
+#, python-brace-format
+msgid "Transmission rejected: {0}"
+msgstr "Übermittlung abgelehnt: {0}"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:414
+#, python-brace-format
+msgid "Transmission sent. Awaiting response. Transmission ID: {0}"
+msgstr "Übermittlung gesendet. Antwort ausstehend. Übermittlungs-ID: {0}"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:73
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.js:36
+msgid "Transmit"
+msgstr "Übermitteln"
+
+#. Option for the 'Status' (Select) field in DocType 'Swissdec Declaration'
+#. Option for the 'Status' (Select) field in DocType 'Swissdec EMA
+#. Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:131
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:189
+msgid "Transmitted"
+msgstr "Übermittelt"
+
+#. Label of a Datetime field in DocType 'Swissdec Declaration'
+#. Label of a Datetime field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:302
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:226
+msgid "Transmitted On"
+msgstr "Übermittelt am"
+
+#. Description of the 'BVG/LPP Data Complete' (Check) field in DocType
+#. 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:218
+msgid "Uncheck if BVG/LPP data is still incomplete."
+msgstr "Deaktivieren, solange die BVG/LPP-Daten noch unvollständig sind."
+
+#. Description of the 'KTG/IJM Data Complete' (Check) field in DocType
+#. 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:210
+msgid "Uncheck if KTG/IJM data is still incomplete."
+msgstr "Deaktivieren, solange die KTG/IJM-Daten noch unvollständig sind."
+
+#. Description of the 'UVG/LAA Data Complete' (Check) field in DocType
+#. 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:202
+msgid "Uncheck if LAA/UVG data is still incomplete."
+msgstr "Deaktivieren, solange die LAA/UVG-Daten noch unvollständig sind."
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:537
+#, python-brace-format
+msgid "Updated BVG contributions for {0} employees."
+msgstr "BVG-Beiträge für {0} Mitarbeitende aktualisiert."
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:205
+msgid "UVG/LAA Data Complete"
+msgstr "UVG/LAA-Daten vollständig"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:51
+msgid "Validate"
+msgstr "Validieren"
+
+#. Option for the 'Status' (Select) field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:131
+msgid "Validated"
+msgstr "Validiert"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:246
+#, python-brace-format
+msgid "Validation complete: {0} errors, {1} warnings."
+msgstr "Prüfung abgeschlossen: {0} Fehler, {1} Warnungen."
+
+#. Label of a Long Text field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:137
+msgid "Validation Log"
+msgstr "Prüfprotokoll"
+
+#. Label of a Percent field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:153
+#: hrms/payroll/print_format/salary_slip_swiss/salary_slip_swiss.html:16
+msgid "Work Percentage"
+msgstr "Beschäftigungsgrad"
+
+#. Label of a Attach field in DocType 'Swissdec Declaration'
+#. Label of a Attach field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:259
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json:201
+msgid "XML File"
+msgstr "XML-Datei"
+
+#. Option for the 'Declaration Type' (Select) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json:86
+msgid "Year-End"
+msgstr "Jahresende"
+
+#. Label of a shortcut in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:271
+msgid "Year-End & Certificates"
+msgstr "Jahresende & Lohnausweise"
