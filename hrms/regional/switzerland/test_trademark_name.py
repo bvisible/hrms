@@ -26,12 +26,14 @@ DOCTYPES = (
 )
 LANGUAGES = ("fr", "de", "it", "en")
 
-# SQL table names, URLs, desk slugs and snake_case identifiers.
+# SQL table names, URLs, desk addresses of the DocTypes and snake_case identifiers. No other hyphenated
+# form is one: « Swissdec-certified » is a wording.
+SLUGS = "|".join(name.lower().replace(" ", "-") for name in DOCTYPES)
 IDENTIFIERS = re.compile(
 	r"tab(?:" + "|".join(DOCTYPES) + r")"
 	r"|https?://\S*"
 	r"|urn:\S*"
-	r"|[\w./-]*(?:swissdec[_-]|[_.]swissdec)[\w./-]*",
+	r"|[\w./-]*(?:swissdec_|[_.]swissdec|(?:" + SLUGS + r")(?![\w]))[\w./-]*",
 	re.IGNORECASE,
 )
 
@@ -116,6 +118,12 @@ def js_strings(source):
 class TestTheNameIsNotShown(unittest.TestCase):
 	def report(self, found):
 		self.assertEqual(found, [], "\n" + "\n".join(found))
+
+	def test_the_guard_tells_a_wording_from_an_identifier(self):
+		for wording in ("Swissdec-certified", "Swissdec-zertifiziert", "the Swissdec model", "(Swissdec)"):
+			self.assertTrue(says_the_name(wording), wording)
+		for identifier in ("/app/swissdec-ema-notification", "swissdec_enabled", "Swissdec EMA Notification"):
+			self.assertFalse(says_the_name(identifier), identifier)
 
 	def test_json_labels_and_help_texts(self):
 		found = []
