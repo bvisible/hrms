@@ -557,6 +557,9 @@ def get_custom_fields():
 				"fieldtype": "Link",
 				"options": "Country",
 				"insert_after": "ch_avs_number",
+				# //// Neoffice — dropped "Swissdec" from this description, kept "ELM salary declarations":
+				# //// Swissdec is a registered name only a certified vendor may use (e31854d "fix(swiss): no
+				# //// certification trademark in what a user reads, and nothing claims a transmission")
 				"description": "Employee nationality (for ELM salary declarations).",
 			},
 			{
@@ -565,6 +568,8 @@ def get_custom_fields():
 				"fieldtype": "Percent",
 				"insert_after": "ch_nationality",
 				"default": "100",
+				# //// Neoffice — dropped "Swissdec" from this description, same reason as above (e31854d
+				# //// "fix(swiss): no certification trademark in what a user reads, and nothing claims a transmission")
 				"description": "Employment percentage (e.g., 80 for 80%). Used for ELM salary declarations.",
 			},
 			# //// Neoffice — 2026-12-01: the vacation pay of this person when paid by the hour, when it is not his
@@ -598,6 +603,8 @@ def get_custom_fields():
 				"label": "Entry Date (Swiss)",
 				"fieldtype": "Date",
 				"insert_after": "ch_work_percentage",
+				# //// Neoffice — dropped "Swissdec" from this description, same reason as above (e31854d
+				# //// "fix(swiss): no certification trademark in what a user reads, and nothing claims a transmission")
 				"description": "Start of employment for ELM reporting.",
 			},
 			{
@@ -605,6 +612,8 @@ def get_custom_fields():
 				"label": "Exit Date (Swiss)",
 				"fieldtype": "Date",
 				"insert_after": "ch_entry_date",
+				# //// Neoffice — dropped "Swissdec" from this description, same reason as above (e31854d
+				# //// "fix(swiss): no certification trademark in what a user reads, and nothing claims a transmission")
 				"description": "End of employment for ELM reporting.",
 			},
 			# //// Neoffice — added 2026-09-24: how the monthly payslip reaches the employee, remembered
@@ -827,6 +836,9 @@ def get_custom_fields():
 				"fieldtype": "Section Break",
 				"insert_after": "ch_permit_expiry_date",
 				"collapsible": 1,
+				# //// Neoffice — see the block marker above: Swissdec wording dropped here too, same
+				# //// reason (e31854d "fix(swiss): no certification trademark in what a user reads,
+				# //// and nothing claims a transmission")
 				"description": (
 					"The codes the insurers assigned. Leave empty when the company has a single "
 					"flat rate per insurance. They are given as is in the declaration."
@@ -842,6 +854,9 @@ def get_custom_fields():
 					"Business unit letter + scope, e.g. A1. Scope: 0 not insured, 1 with the "
 					"non-occupational premium deducted, 2 insured but the employer pays it, "
 					"3 occupational only (under 8 hours a week). Chosen, never derived from the "
+					# //// Neoffice — see the block marker above: Swissdec wording dropped here too,
+					# //// same reason (e31854d "fix(swiss): no certification trademark in what a
+					# //// user reads, and nothing claims a transmission")
 					"activity rate."
 				),
 			},
@@ -1033,6 +1048,10 @@ def get_custom_fields():
 			# --- Swissdec / ELM fields ---
 			{
 				"fieldname": "ch_swissdec_section",
+				# //// Neoffice — label changed from "Swissdec / ELM" to "ELM Declarations": Swissdec is
+				# //// a registered name only a certified vendor may use; the fieldname is an identifier
+				# //// and keeps it (e31854d "fix(swiss): no certification trademark in what a user reads,
+				# //// and nothing claims a transmission")
 				"label": "ELM Declarations",
 				"fieldtype": "Section Break",
 				# //// Neoffice — after the payroll accounting choices, which now close the section above.
@@ -1044,11 +1063,16 @@ def get_custom_fields():
 				"label": "UID-BFS Number",
 				"fieldtype": "Data",
 				"insert_after": "ch_swissdec_section",
+				# //// Neoffice — dropped "Swissdec" from this description, same reason as above (e31854d
+				# //// "fix(swiss): no certification trademark in what a user reads, and nothing claims a transmission")
 				"description": "Company identification number (CHE-XXX.XXX.XXX) for ELM salary declarations.",
 				"translatable": 0,
 			},
 			{
 				"fieldname": "ch_contact_person",
+				# //// Neoffice — label changed from "Swissdec Contact Person" to "Salary Contact Person":
+				# //// same reason as above (e31854d "fix(swiss): no certification trademark in what a
+				# //// user reads, and nothing claims a transmission")
 				"label": "Salary Contact Person",
 				"fieldtype": "Data",
 				"insert_after": "ch_uid_bfs",
