@@ -32,7 +32,7 @@ WHAT YOU NEED TO COLLECT:
 3. **UID-BFS** — The company's unique identifier (format: CHE-XXX.XXX.XXX)
 
 CONTEXT:
-- The UID-BFS (Unternehmens-Identifikationsnummer) is mandatory for Swissdec declarations
+- The UID-BFS (Unternehmens-Identifikationsnummer) is mandatory for salary declarations (ELM)
 - It can be found on the Federal Register of Enterprises (zefix.ch)
 - The canton determines default family allowance rates and QST jurisdiction
 
@@ -70,7 +70,6 @@ For family allowances, suggest the typical rate for the selected canton.
 Features to enable:
 - QST (source tax) — if they have foreign employees
 - Cross-border — if they have frontalier workers
-- Swissdec — if they want electronic declarations
 """,
 	"employee_setup": """You are configuring employees for Swiss payroll.
 

@@ -31,10 +31,10 @@ def get_transmitter_settings():
 	settings = frappe.get_single("Swissdec Transmitter Settings")
 
 	if not settings.enabled:
-		frappe.throw(_("Swissdec transmission is not enabled. Configure it in Swissdec Transmitter Settings."))
+		frappe.throw(_("Neoffice does not transmit salary declarations: transmission is not switched on."))
 
 	if not settings.gateway_url or not settings.api_key:
-		frappe.throw(_("Swissdec Gateway URL and API Key are required. Configure them in Swissdec Transmitter Settings."))
+		frappe.throw(_("The gateway URL and API key of the transmission are required."))
 
 	return {
 		"gateway_url": settings.gateway_url,
@@ -87,7 +87,7 @@ def call_gateway(endpoint, method="GET", files=None, data=None):
 		frappe.throw(_("Unsupported HTTP method: {0}").format(method))
 
 	if response.status_code == 401:
-		frappe.throw(_("Gateway authentication failed. Check your API key in Swissdec Transmitter Settings."))
+		frappe.throw(_("Gateway authentication failed. Check the API key of the transmission."))
 
 	if response.status_code >= 500:
 		error_data = {}
@@ -294,7 +294,7 @@ def transmit_declaration(declaration_name, doctype="Swissdec Declaration"):
 		f"Exit Code: {response.get('exit_code')}",
 		f"Timestamp: {now_datetime()}",
 		"",
-		"--- SwissDecTX Output ---",
+		"--- Transmission output ---",
 		response.get("output", ""),
 	]
 	if response.get("error"):
@@ -433,7 +433,7 @@ def poll_pending_transmissions():
 					frappe.db.commit()
 			except Exception:
 				frappe.log_error(
-					"Swissdec poll failed",
+					"Salary declaration status poll failed",
 					f"Failed to check status for {decl.name}: {frappe.get_traceback()}",
 				)
 

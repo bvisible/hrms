@@ -54,7 +54,8 @@ def create_insurance_config(data):
 			doc.set(field, data[field])
 
 	# Feature toggles
-	toggle_fields = ["qst_enabled", "cb_enabled", "swissdec_enabled"]
+	# //// Neoffice — the ELM export toggle is hidden while nothing transmits (neoffice-maintenance#3755).
+	toggle_fields = ["qst_enabled", "cb_enabled"]
 	for field in toggle_fields:
 		if field in data:
 			doc.set(field, 1 if data[field] else 0)

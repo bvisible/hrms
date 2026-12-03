@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"swiss_onboarding\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Swiss Payroll\", \"col\": 12}}, {\"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Actions</b></span>\", \"col\": 12}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Employee (Wizard)\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Monthly Payroll\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Year-End & Certificates\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Company Payroll Setup\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Employees\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Salary Slips\", \"col\": 3}}, {\"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Menu</b></span>\", \"col\": 12}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Employees & Source Tax\", \"col\": 4}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Monthly Payroll\", \"col\": 4}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Certificates & Year-End\", \"col\": 4}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Swissdec\", \"col\": 4}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Swiss Configuration\", \"col\": 4}}]",
+ "content": "[{\"id\": \"swiss_onboarding\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Swiss Payroll\", \"col\": 12}}, {\"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Actions</b></span>\", \"col\": 12}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Employee (Wizard)\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Monthly Payroll\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Year-End & Certificates\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Company Payroll Setup\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Employees\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Salary Slips\", \"col\": 3}}, {\"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Menu</b></span>\", \"col\": 12}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Employees & Source Tax\", \"col\": 4}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Monthly Payroll\", \"col\": 4}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Certificates & Year-End\", \"col\": 4}}, {\"type\": \"card\", \"data\": {\"card_name\": \"ELM Declarations\", \"col\": 4}}, {\"type\": \"card\", \"data\": {\"card_name\": \"Swiss Configuration\", \"col\": 4}}]",
  "creation": "2026-08-21 16:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -186,7 +186,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Swissdec",
+   "label": "ELM Declarations",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -195,19 +195,9 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Swissdec Declaration",
+   "label": "ELM Declaration",
    "link_count": 0,
    "link_to": "Swissdec Declaration",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Transmitter Settings",
-   "link_count": 0,
-   "link_to": "Swissdec Transmitter Settings",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -252,7 +242,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-09-24 16:00:00.000000",
+ "modified": "2026-12-03 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Swiss Payroll",

@@ -1,0 +1,25 @@
+# //// Neoffice — added file (no upstream equivalent): English titles of the four DocTypes whose
+# //// technical name is a registered trademark (neoffice-maintenance#3755).
+msgid ""
+msgstr ""
+"Project-Id-Version: hrms\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: neoffice-maintenance#3755
+msgid "Swissdec Declaration"
+msgstr "ELM Declaration"
+
+#: neoffice-maintenance#3755
+msgid "Swissdec Declaration Employee"
+msgstr "ELM Declaration Employee"
+
+#: neoffice-maintenance#3755
+msgid "Swissdec EMA Notification"
+msgstr "EMA Notification"
+
+#: neoffice-maintenance#3755
+msgid "Swissdec Transmitter Settings"
+msgstr "ELM Transmission Settings"

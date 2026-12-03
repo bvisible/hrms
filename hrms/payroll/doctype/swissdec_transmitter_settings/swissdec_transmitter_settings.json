@@ -29,7 +29,7 @@
 			"label": "Gateway Connection"
 		},
 		{
-			"description": "URL of the Swissdec Gateway service (e.g., http://192.168.8.240:8745)",
+			"description": "URL of the transmission gateway (e.g., http://192.168.8.240:8745)",
 			"fieldname": "gateway_url",
 			"fieldtype": "Data",
 			"label": "Gateway URL",
@@ -86,7 +86,7 @@
 	],
 	"issingle": 1,
 	"links": [],
-	"modified": "2026-09-04 12:00:00.000000",
+	"modified": "2026-12-03 15:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Payroll",
 	"name": "Swissdec Transmitter Settings",

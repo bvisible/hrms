@@ -10684,3 +10684,217 @@ msgstr "{} è uno stato di partecipazione non valido."
 msgid "{} {} open for this position."
 msgstr "{} {} aperti per questa posizione."
 
+#: neoffice-maintenance#3755
+msgid "Certificate Identification"
+msgstr "Identificazione del certificato di salario"
+
+#: neoffice-maintenance#3755
+msgid ""
+"Unique identifier given when the certificate is validated. A draft prints"
+" as a draft."
+msgstr ""
+"Identificativo unico attribuito al momento della convalida del "
+"certificato. Una bozza viene stampata come bozza."
+
+#: neoffice-maintenance#3755
+msgid "ELM Declarations"
+msgstr "Dichiarazioni ELM"
+
+#: neoffice-maintenance#3755
+msgid "Enable the ELM XML export of salary declarations."
+msgstr "Attivare l'esportazione XML ELM delle dichiarazioni dei salari."
+
+#: neoffice-maintenance#3755
+msgid "Enable ELM Export"
+msgstr "Attivare l'esportazione ELM"
+
+#: neoffice-maintenance#3755
+msgid ""
+"Street, ZIP and city: printed in box I with the contact person and phone "
+"of the company (ELM Declarations section), and read by the barcode."
+msgstr ""
+"Via, NPA e località: stampati nella casella I con la persona di contatto "
+"e il telefono dell'azienda (sezione Dichiarazioni ELM), e letti dal "
+"codice a barre."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Wage type marked '–': the amount reduces the gross salary and every base "
+"it is subject to (e.g. 2050, 2060)."
+msgstr ""
+"Genere di salario contrassegnato '–': l'importo riduce il salario lordo e"
+" ogni base cui è soggetto (ad es. 2050, 2060)."
+
+#: neoffice-maintenance#3755
+msgid ""
+"The wage type of the payroll that carries it. The model catalogue of the "
+"Swiss payroll standard offers, for the hours over, 1060 « Travail "
+"supplémentaire », 1061 « Heures supplémentaires à 125% » and 1065 « "
+"Heures supplémentaires »; for the time ranges, among others, 1073 (Sunday"
+" work), 1075 (night service) and 1076 (night work). The choice is yours, "
+"with your payroll's own chart."
+msgstr ""
+"Il genere di salario della busta paga che lo riporta. Il catalogo modello"
+" dello standard salariale svizzero (Lohnstandard-CH 6.0) propone, per le "
+"ore in più, 1060 « Travail supplémentaire », 1061 « Heures "
+"supplémentaires à 125% » e 1065 « Heures supplémentaires »; per le fasce "
+"orarie, tra l'altro, 1073 (lavoro domenicale), 1075 (servizio notturno) e"
+" 1076 (lavoro notturno). La scelta spetta a Lei, con il piano dei salari "
+"della sua azienda."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Neoffice does not transmit salary declarations: you file them yourself. "
+"The XML made here is an internal preview, not a valid ELM declaration: do"
+" not send it."
+msgstr ""
+"Neoffice non trasmette le dichiarazioni dei salari: le inoltra Lei "
+"stesso. L'XML prodotto qui è un'anteprima interna, non una dichiarazione "
+"ELM valida: non inviarlo."
+
+#: neoffice-maintenance#3755
+msgid "Are you sure you want to transmit this declaration?"
+msgstr "È sicuro di voler trasmettere questa dichiarazione?"
+
+#: neoffice-maintenance#3755
+msgid "Declaration ID"
+msgstr "ID della dichiarazione"
+
+#: neoffice-maintenance#3755
+msgid ""
+"Internal XML preview created: {0}. It is not a valid ELM declaration and "
+"must not be sent: Neoffice does not transmit salary declarations, you "
+"file them yourself."
+msgstr ""
+"Anteprima XML interna creata: {0}. Non è una dichiarazione ELM valida e "
+"non deve essere inviata: Neoffice non trasmette le dichiarazioni dei "
+"salari, le inoltra Lei stesso."
+
+#: neoffice-maintenance#3755
+msgid "URL of the transmission gateway (e.g., http://192.168.8.240:8745)"
+msgstr "URL del gateway di trasmissione (ad es. http://192.168.8.240:8745)"
+
+#: neoffice-maintenance#3755
+msgid "Connection test successful."
+msgstr "Test di connessione riuscito."
+
+#: neoffice-maintenance#3755
+msgid ""
+"<h3>Swiss Wage Types</h3>\n"
+"\n"
+"The Swiss catalogue of wage types (base salary, 13th month, source tax…) "
+"is seeded on install and drives how each salary component is treated. "
+"Review it once — you rarely need to change it."
+msgstr ""
+"<h3>Generi di salario svizzeri</h3>\n"
+"\n"
+"Il catalogo svizzero dei generi di salario (salario di base, tredicesima "
+"mensilità, imposta alla fonte…) viene installato con l'installazione e "
+"determina il trattamento di ogni componente salariale. Lo verifichi una "
+"volta — raramente è necessario modificarlo."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Printed in box I of the salary certificate with the phone number, and "
+"given in the salary declarations (ELM)."
+msgstr ""
+"Stampato nella casella I del certificato di salario con il numero di "
+"telefono, e trasmesso nelle dichiarazioni ELM."
+
+#: neoffice-maintenance#3755
+msgid "ELM Declaration"
+msgstr "Dichiarazione ELM"
+
+#: neoffice-maintenance#3755
+msgid "Employee nationality (for ELM salary declarations)."
+msgstr "Nazionalità del dipendente (per le dichiarazioni dei salari ELM)."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Employment percentage (e.g., 80 for 80%). Used for ELM salary "
+"declarations."
+msgstr ""
+"Grado di occupazione (ad es. 80 per 80%). Utilizzato per le dichiarazioni"
+" dei salari ELM."
+
+#: neoffice-maintenance#3755
+msgid "Start of employment for ELM reporting."
+msgstr "Inizio del rapporto di lavoro per la dichiarazione ELM."
+
+#: neoffice-maintenance#3755
+msgid "End of employment for ELM reporting."
+msgstr "Fine del rapporto di lavoro per la dichiarazione ELM."
+
+#: neoffice-maintenance#3755
+msgid ""
+"The codes the insurers assigned. Leave empty when the company has a "
+"single flat rate per insurance. They are given as is in the declaration."
+msgstr ""
+"I codici assegnati dagli assicuratori. Lasciare vuoto quando l'azienda ha"
+" un'unica aliquota forfettaria per assicurazione. Sono trasmessi così "
+"come sono nella dichiarazione."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Business unit letter + scope, e.g. A1. Scope: 0 not insured, 1 with the "
+"non-occupational premium deducted, 2 insured but the employer pays it, 3 "
+"occupational only (under 8 hours a week). Chosen, never derived from the "
+"activity rate."
+msgstr ""
+"Lettera dell'unità aziendale + campo di applicazione, ad es. A1. Campo di"
+" applicazione: 0 non assicurato, 1 con il premio non professionale "
+"dedotto, 2 assicurato, ma il premio è pagato dal datore di lavoro, 3 solo"
+" professionale (meno di 8 ore a settimana). Scelto, mai derivato dal "
+"grado di occupazione."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Company identification number (CHE-XXX.XXX.XXX) for ELM salary "
+"declarations."
+msgstr ""
+"Numero di identificazione dell'azienda (CHE-XXX.XXX.XXX) per le "
+"dichiarazioni dei salari ELM."
+
+#: neoffice-maintenance#3755
+msgid "Salary Contact Person"
+msgstr "Persona di contatto per i salari"
+
+#: neoffice-maintenance#3755
+msgid ""
+"Neoffice does not transmit salary declarations: transmission is not "
+"switched on."
+msgstr ""
+"Neoffice non trasmette le dichiarazioni dei salari: la trasmissione non è"
+" attivata."
+
+#: neoffice-maintenance#3755
+msgid "The gateway URL and API key of the transmission are required."
+msgstr "L'URL del gateway di trasmissione e la chiave API sono obbligatori."
+
+#: neoffice-maintenance#3755
+msgid "Gateway authentication failed. Check the API key of the transmission."
+msgstr ""
+"Autenticazione al gateway non riuscita. Verifichi la chiave API della "
+"trasmissione."
+
+#: neoffice-maintenance#3755
+msgid "Company UID-BFS number is missing. Required for salary declarations (ELM)."
+msgstr ""
+"Il numero UID-BFS dell'azienda manca. È richiesto per le dichiarazioni "
+"dei salari (ELM)."
+
+#: neoffice-maintenance#3755
+msgid "Swissdec Declaration"
+msgstr "Dichiarazione ELM"
+
+#: neoffice-maintenance#3755
+msgid "Swissdec Declaration Employee"
+msgstr "Dipendente della dichiarazione ELM"
+
+#: neoffice-maintenance#3755
+msgid "Swissdec EMA Notification"
+msgstr "Notifica EMA"
+
+#: neoffice-maintenance#3755
+msgid "Swissdec Transmitter Settings"
+msgstr "Impostazioni di trasmissione ELM"

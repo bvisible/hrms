@@ -42,7 +42,7 @@ class SwissdecTransmitterSettings(Document):
 
 			if self.last_ping_status == "Success":
 				frappe.msgprint(
-					_("Connection successful: SwissDecTX PING returned OK."),
+					_("Connection test successful."),
 					indicator="green",
 				)
 			else:

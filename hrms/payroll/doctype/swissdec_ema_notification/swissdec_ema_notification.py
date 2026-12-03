@@ -6,7 +6,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import now_datetime
+from frappe.utils import cint, now_datetime
 
 
 class SwissdecEMANotification(frappe.model.document.Document):
@@ -18,6 +18,14 @@ class SwissdecEMANotification(frappe.model.document.Document):
 		# event_date may be a datetime.date (hook path) or a str (API path)
 		date_str = str(self.event_date or "").replace("-", "")[2:]  # YYMMDD
 		self.name = f"EMA-{abbr}-{emp_id}-{event_code}-{date_str}"
+
+	def onload(self):
+		# //// Neoffice — the form offers transmission only where the gateway is switched on, as the
+		# //// declaration does (neoffice-maintenance#3755): read here, where HR staff need no right on the settings.
+		self.set_onload(
+			"transmission_enabled",
+			cint(frappe.db.get_single_value("Swissdec Transmitter Settings", "enabled")),
+		)
 
 	def validate(self):
 		self._snapshot_employee()

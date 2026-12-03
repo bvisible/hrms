@@ -129,7 +129,7 @@ def _validate_company(company_data):
 			ValidationResult(
 				level="warning",
 				field_name="ch_uid_bfs",
-				message=_("Company UID-BFS number is missing. Required for Swissdec declarations."),
+				message=_("Company UID-BFS number is missing. Required for salary declarations (ELM)."),
 			)
 		)
 	elif not validate_uid_bfs(uid_bfs):

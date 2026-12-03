@@ -133,7 +133,7 @@ class SwissCompanyPayrollSetup {
 					fieldtype: "Section Break",
 					label: __("Person in charge of the payroll"),
 					description: __(
-						"Printed in box I of the salary certificate with the phone number, and given in the Swissdec declarations.",
+						"Printed in box I of the salary certificate with the phone number, and given in the salary declarations (ELM).",
 					),
 				},
 				{ fieldname: "ch_contact_person", label: __("Name"), fieldtype: "Data" },

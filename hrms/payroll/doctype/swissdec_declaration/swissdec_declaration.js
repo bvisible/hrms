@@ -1,5 +1,5 @@
 //// Neoffice — added file (no upstream equivalent): desk form of the Swissdec declaration
-//// (generate the ELM XML — an internal preview since the certified software transmits —,
+//// (generate the ELM XML — an internal preview, Neoffice transmits nothing —,
 //// transmit where a gateway is switched on, follow the status).
 // Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 // License: GNU General Public License v3. See license.txt
@@ -21,14 +21,14 @@ frappe.ui.form.on("Swissdec Declaration", {
 	},
 
 	refresh(frm) {
-		// The ELM declaration is transmitted by the certified payroll software (2026-09-23): the XML
+		// //// Neoffice — Neoffice does not transmit salary declarations (#3755): the XML
 		// made here is an internal preview, and the gateway buttons show only where the gateway is
 		// switched on (neoffice-maintenance#653).
 		const can_transmit = !!(frm.doc.__onload && frm.doc.__onload.transmission_enabled);
 		if (!can_transmit && !frm.is_new()) {
 			frm.set_intro(
 				__(
-					"The ELM declaration is transmitted by the certified payroll software. The XML made here is an internal preview, not valid against the Swissdec schema: do not send it."
+					"Neoffice does not transmit salary declarations: you file them yourself. The XML made here is an internal preview, not a valid ELM declaration: do not send it."
 				),
 				"orange"
 			);
@@ -73,7 +73,7 @@ frappe.ui.form.on("Swissdec Declaration", {
 				__("Transmit"),
 				() => {
 					frappe.confirm(
-						__("Are you sure you want to transmit this declaration to Swissdec?"),
+						__("Are you sure you want to transmit this declaration?"),
 						() => {
 							frm.call("transmit").then(() => frm.refresh_fields());
 						}

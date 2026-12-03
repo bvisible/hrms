@@ -11111,14 +11111,6 @@ msgid ""
 "AVS, AC, LAA, LPP, IJM and family allowance rates for your company (per canton when needed) — plus the employer IBAN/BIC used to build the salary payment file. One config per company is enough to start."
 msgstr "<h3>Assurances sociales suisses</h3>\n\nLes taux AVS, AC, LAA, LPP, IJM et allocations familiales de votre société (par canton si besoin) — plus l'IBAN/BIC employeur utilisé pour le fichier de paiement des salaires. Une configuration par société suffit pour démarrer."
 
-#. Description of the Onboarding Step 'Review the Swiss wage types catalog'
-#: hrms/payroll/onboarding_step/review_swiss_wage_types/review_swiss_wage_types.json
-msgid ""
-"<h3>Swiss Wage Types</h3>\n"
-"\n"
-"The catalog of Swissdec wage kinds (base salary, 13th month, source tax…) is seeded on install and drives how each salary component is treated. Review it once — you rarely need to change it."
-msgstr "<h3>Types de salaire suisses</h3>\n\nLe catalogue des genres de salaire Swissdec (salaire de base, 13e, impôt à la source…) est installé d'office et détermine le traitement de chaque composant. Passez-le en revue une fois — il change rarement."
-
 #. Header text in the Swiss Payroll Workspace
 #: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json
 msgid "<span class=\"h4\"><b>Actions</b></span>"
@@ -12139,10 +12131,6 @@ msgstr "Êtes-vous sûr de vouloir retransmettre cette déclaration rejetée ?"
 msgid "Are you sure you want to transmit this EMA notification?"
 msgstr "Voulez-vous vraiment transmettre cette notification EMA ?"
 
-#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:76
-msgid "Are you sure you want to transmit this declaration to Swissdec?"
-msgstr "Êtes-vous sûr de vouloir transmettre cette déclaration ELM ?"
-
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:396
 msgid "As a receivable from the insurer (1180)"
 msgstr "En tant que créance envers l'assureur (1180)"
@@ -13116,10 +13104,6 @@ msgstr "Détail de la société"
 msgid "Company Payroll Setup"
 msgstr "Configuration de la paie de la société"
 
-#: hrms/regional/switzerland/swissdec_validation.py:132
-msgid "Company UID-BFS number is missing. Required for Swissdec declarations."
-msgstr "Le numéro UID-BFS de la société est manquant. Requis pour les déclarations ELM."
-
 #: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:95
 msgid "Company and Fiscal Year are required."
 msgstr "La société et l'exercice fiscal sont requis."
@@ -13301,10 +13285,6 @@ msgstr "Statut de connexion"
 #: hrms/payroll/doctype/swissdec_transmitter_settings/swissdec_transmitter_settings.py:60
 msgid "Connection failed: {0}"
 msgstr "Échec de la connexion : {0}"
-
-#: hrms/payroll/doctype/swissdec_transmitter_settings/swissdec_transmitter_settings.py:45
-msgid "Connection successful: SwissDecTX PING returned OK."
-msgstr "Connexion réussie : le PING SwissDecTX a retourné OK."
 
 #. Label of a Tab Break field in DocType 'Job Requisition'
 #. Label of a Tab Break field in DocType 'Payroll Entry'
@@ -13793,13 +13773,6 @@ msgstr "Jours avec des indemnités pour perte de gain qu'un assureur a versées 
 #: hrms/payroll/doctype/cross_border_telework_log/cross_border_telework_log.json
 msgid "Days worked remotely from the country of residence."
 msgstr "Jours travaillés à distance depuis le pays de résidence."
-
-#. Label of a Data field in DocType 'Swissdec Declaration'
-#. Label of a Data field in DocType 'Swissdec EMA Notification'
-#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
-#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
-msgid "Declaration ID (Swissdec)"
-msgstr "ID de déclaration (ELM)"
 
 #. Label of a Int field in DocType 'Swissdec Declaration'
 #: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
@@ -15034,17 +15007,6 @@ msgstr "Activer les règles transfrontalières"
 msgid "Enable Source Tax"
 msgstr "Activer l'impôt à la source"
 
-#. Description of the 'Enable Swissdec Export' (Check) field in DocType 'Swiss
-#. Social Insurance Config'
-#: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json
-msgid "Enable Swissdec ELM XML export for salary declarations."
-msgstr "Activer l'export XML ELM pour les déclarations de salaire."
-
-#. Label of a Check field in DocType 'Swiss Social Insurance Config'
-#: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json
-msgid "Enable Swissdec Export"
-msgstr "Activer l'export ELM"
-
 #. Label of a Check field in DocType 'Swissdec Transmitter Settings'
 #: hrms/payroll/doctype/swissdec_transmitter_settings/swissdec_transmitter_settings.json
 msgid "Enable Transmission"
@@ -15859,10 +15821,6 @@ msgstr "URL de la passerelle"
 msgid "Gateway URL must start with http:// or https://"
 msgstr "L'URL de la passerelle doit commencer par http:// ou https://"
 
-#: hrms/regional/switzerland/swissdec_transmitter.py:90
-msgid "Gateway authentication failed. Check your API key in Swissdec Transmitter Settings."
-msgstr "Échec de l'authentification à la passerelle. Vérifiez votre clé API dans les paramètres de transmission ELM."
-
 #: hrms/regional/switzerland/swissdec_transmitter.py:99
 msgid "Gateway error ({0}): {1}"
 msgstr "Erreur de la passerelle ({0}) : {1}"
@@ -16621,10 +16579,6 @@ msgstr "Intermédiaire"
 #: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:62
 msgid "Internal XML preview"
 msgstr "Aperçu XML interne"
-
-#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:364
-msgid "Internal XML preview created: {0}. It is not a Swissdec ELM declaration and must not be sent: the declaration is transmitted by the certified payroll software."
-msgstr "Aperçu XML interne créé : {0}. Ce n'est pas une déclaration ELM et il ne doit pas être envoyé : la déclaration est transmise par le logiciel de paie certifié."
 
 #: hrms/public/js/careers_job_applicant.js:242
 msgid "Interview questions"
@@ -19054,10 +19008,6 @@ msgstr "Imprimer {0} à nouveau"
 msgid "Printed in box 15 after the remarks built from the salary slips."
 msgstr "Imprimé au chiffre 15 après les remarques construites à partir des fiches de salaire."
 
-#: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:135
-msgid "Printed in box I of the salary certificate with the phone number, and given in the Swissdec declarations."
-msgstr "Imprimé à la lettre I du certificat de salaire avec le numéro de téléphone, et transmis dans les déclarations ELM."
-
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:141
 msgid "Printed on the salary certificate and sent with the salary payment."
 msgstr "Imprimée sur le certificat de salaire et envoyée avec le versement du salaire."
@@ -20811,12 +20761,6 @@ msgstr "Traitement en cours : {0}"
 msgid "Street and number"
 msgstr "Rue et numéro"
 
-#. Description of the 'Employer Address (Certificate)' (Small Text) field in
-#. DocType 'Swiss Social Insurance Config'
-#: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json
-msgid "Street, ZIP and city: printed in box I with the contact person and phone of the company (Swissdec section), and read by the barcode."
-msgstr "Rue, NPA et localité : imprimés à la lettre I avec la personne de contact et le téléphone de la société (rubrique Déclarations ELM), et lus par le code-barres."
-
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:129
 msgid "Street, then ZIP and city. Printed in box I."
 msgstr "Rue, puis NPA et localité. Imprimé à la lettre I."
@@ -21096,17 +21040,6 @@ msgstr "La paie suisse est prête — fiches de salaire, impôt à la source, ce
 msgid "Swissdec"
 msgstr "Déclarations ELM"
 
-#. Description of the 'Negative Wage Type' (Check) field in DocType 'Swiss Wage
-#. Type'
-#: hrms/payroll/doctype/swiss_wage_type/swiss_wage_type.json
-msgid "Swissdec '–' wage type: the amount reduces the gross salary and every base it is subject to (e.g. 2050, 2060)."
-msgstr "Genre de salaire marqué « – » : le montant réduit le salaire brut et chaque base à laquelle il est soumis (p. ex. 2050, 2060)."
-
-#. Label of a Section Break field in DocType 'Swiss Social Insurance Config'
-#: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json
-msgid "Swissdec / ELM"
-msgstr "Déclarations ELM"
-
 #. Name of a DocType
 #. Label of a Link in the Payroll Workspace
 #. Label of a Link in the Swiss Payroll Workspace
@@ -21126,25 +21059,12 @@ msgstr "Employé de la déclaration ELM"
 msgid "Swissdec EMA Notification"
 msgstr "Annonce EMA"
 
-#: hrms/regional/switzerland/swissdec_transmitter.py:37
-msgid "Swissdec Gateway URL and API Key are required. Configure them in Swissdec Transmitter Settings."
-msgstr "L'URL de la passerelle de transmission et la clé API sont requises. Configurez-les dans les paramètres de transmission ELM."
-
-#. Label of a Section Break field in DocType 'Swiss Salary Certificate'
-#: hrms/payroll/doctype/swiss_salary_certificate/swiss_salary_certificate.json
-msgid "Swissdec Identification"
-msgstr "Identification ELM"
-
 #. Name of a DocType
 #. Label of a Link in the Payroll Workspace
 #: hrms/payroll/doctype/swissdec_transmitter_settings/swissdec_transmitter_settings.json
 #: hrms/payroll/workspace/payroll/payroll.json
 msgid "Swissdec Transmitter Settings"
 msgstr "Paramètres de transmission ELM"
-
-#: hrms/regional/switzerland/swissdec_transmitter.py:34
-msgid "Swissdec transmission is not enabled. Configure it in Swissdec Transmitter Settings."
-msgstr "La transmission ELM n'est pas activée. Configurez-la dans les paramètres de transmission ELM."
 
 #: hrms/hr/doctype/careers_settings/careers_settings.js:46
 msgid "Switch the jobs page off? Visitors get “page not found” on it, and the site's menu loses its entry. The openings stay as they are."
@@ -21404,10 +21324,6 @@ msgstr "Merci"
 #: hrms/www/careers/index.html:15 hrms/www/careers/opening.html:16
 msgid "Thank you, your application has been sent."
 msgstr "Merci, votre candidature a bien été envoyée."
-
-#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:30
-msgid "The ELM declaration is transmitted by the certified payroll software. The XML made here is an internal preview, not valid against the Swissdec schema: do not send it."
-msgstr "La déclaration ELM est transmise par le logiciel de paie certifié. Le XML produit ici est un aperçu interne, non conforme au schéma officiel ELM : ne pas l'envoyer."
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:453
 msgid "The ESTV tariffs of this canton are not imported yet: import them before the first payroll."
@@ -22117,12 +22033,6 @@ msgstr "L'UID-BFS doit commencer par CHE"
 msgid "UR"
 msgstr "UR"
 
-#. Description of the 'Gateway URL' (Data) field in DocType 'Swissdec
-#. Transmitter Settings'
-#: hrms/payroll/doctype/swissdec_transmitter_settings/swissdec_transmitter_settings.json
-msgid "URL of the Swissdec Gateway service (e.g., http://192.168.8.240:8745)"
-msgstr "URL du service passerelle de transmission (ex. http://192.168.8.240:8745)"
-
 #. Label of a Check field in DocType 'Swissdec Declaration'
 #: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
 msgid "UVG/LAA Data Complete"
@@ -22151,12 +22061,6 @@ msgstr "Décochez si les données LAA/UVG sont encore incomplètes."
 #: hrms/payroll/doctype/swissdec_transmitter_settings/swissdec_transmitter_settings.json
 msgid "Unique identifier for this HRMS instance (e.g., prod, staging, test)"
 msgstr "Identifiant unique pour cette instance HRMS (ex. prod, staging, test)"
-
-#. Description of the 'DocID' (Data) field in DocType 'Swiss Salary
-#. Certificate'
-#: hrms/payroll/doctype/swiss_salary_certificate/swiss_salary_certificate.json
-msgid "Unique identifier given when the certificate is validated (Swissdec guidelines 6.0, 9.1.5). A draft prints as a draft."
-msgstr "Identifiant unique attribué lors de la validation du certificat (directives Swissdec 6.0, 9.1.5). Un brouillon s'imprime comme un brouillon."
 
 #: hrms/regional/switzerland/year_end.py:662
 msgid "Unknown export kind: {0}"
@@ -23503,14 +23407,6 @@ msgid "UID-BFS Number"
 msgstr "Numéro IDE-OFS"
 
 #: hrms/regional/switzerland/setup.py
-msgid "Company identification number (CHE-XXX.XXX.XXX) for Swissdec ELM."
-msgstr "Numéro d'identification de l'entreprise (CHE-XXX.XXX.XXX) pour Swissdec ELM."
-
-#: hrms/regional/switzerland/setup.py
-msgid "Swissdec Contact Person"
-msgstr "Personne de contact Swissdec"
-
-#: hrms/regional/switzerland/setup.py
 msgid "Contact person name for ELM declarations."
 msgstr "Nom de la personne de contact pour les déclarations ELM."
 
@@ -23587,28 +23483,12 @@ msgid "Source Tax Predefined Category"
 msgstr "Catégorie prédéfinie de l'impôt à la source"
 
 #: hrms/regional/switzerland/setup.py
-msgid "Employee nationality (for Swissdec ELM declarations)."
-msgstr "Nationalité de l'employé (pour les déclarations Swissdec ELM)."
-
-#: hrms/regional/switzerland/setup.py
-msgid "Employment percentage (e.g., 80 for 80%). Used for Swissdec ELM."
-msgstr "Taux d'activité (p. ex. 80 pour 80 %). Utilisé pour Swissdec ELM."
-
-#: hrms/regional/switzerland/setup.py
 msgid "Entry Date (Swiss)"
 msgstr "Date d'entrée (Suisse)"
 
 #: hrms/regional/switzerland/setup.py
-msgid "Start of employment for Swissdec ELM reporting."
-msgstr "Début des rapports de travail pour les déclarations Swissdec ELM."
-
-#: hrms/regional/switzerland/setup.py
 msgid "Exit Date (Swiss)"
 msgstr "Date de sortie (Suisse)"
-
-#: hrms/regional/switzerland/setup.py
-msgid "End of employment for Swissdec ELM reporting."
-msgstr "Fin des rapports de travail pour les déclarations Swissdec ELM."
 
 #: hrms/regional/switzerland/setup.py
 msgid "Check if this employee is subject to withholding tax."
@@ -23719,16 +23599,8 @@ msgid "Insurance Codes (LAA / LAAC / IJM)"
 msgstr "Codes d'assurance (LAA / LAAC / IJM)"
 
 #: hrms/regional/switzerland/setup.py
-msgid "The codes the insurers assigned. Leave empty when the company has a single flat rate per insurance. They are declared as-is to Swissdec."
-msgstr "Les codes attribués par les assureurs. À laisser vide lorsque la société a un taux unique par assurance. Ils sont déclarés tels quels à Swissdec."
-
-#: hrms/regional/switzerland/setup.py
 msgid "LAA Code"
 msgstr "Code LAA"
-
-#: hrms/regional/switzerland/setup.py
-msgid "Business unit letter + scope, e.g. A1. Scope: 0 not insured, 1 with the non-occupational premium deducted, 2 insured but the employer pays it, 3 occupational only (under 8 hours a week). Chosen, never derived from the activity rate (Swissdec guidelines 7.4.2)."
-msgstr "Lettre de l'unité d'entreprise + étendue, p. ex. A1. Étendue : 0 non assuré, 1 avec déduction de la prime non professionnelle, 2 assuré mais la prime est payée par l'employeur, 3 assurance professionnelle seulement (moins de 8 heures par semaine). Choisie, jamais déduite du taux d'activité (directives Swissdec 7.4.2)."
 
 #: hrms/regional/switzerland/setup.py
 msgid "LAAC Code"
@@ -24930,12 +24802,6 @@ msgstr "Le nom de la plage horaire dans la convention (nuit, dimanche...). Laiss
 #: hrms/regional/switzerland/variable_pay.py:173
 msgid "The payroll date of a line must be a day of the month."
 msgstr "La date de paie d'une ligne doit être un jour du mois."
-
-#. Description of the 'Wage Type' (Link) field in DocType 'Swiss Working Time
-#. Wage Type'
-#: hrms/payroll/doctype/swiss_working_time_wage_type/swiss_working_time_wage_type.json
-msgid "The wage type of the payroll that carries it. The model catalogue of the Swiss payroll standard (Swissdec, Lohnstandard-CH 6.0) offers, for the hours over, 1060 « Travail supplémentaire », 1061 « Heures supplémentaires à 125% » and 1065 « Heures supplémentaires »; for the time ranges, among others, 1073 (Sunday work), 1075 (night service) and 1076 (night work). The choice is yours, with your payroll's own chart."
-msgstr "Le type de salaire de la paie qui le porte. Le catalogue modèle de la norme de paie suisse (Swissdec, Lohnstandard-CH 6.0) propose, pour les heures en plus, 1060 « Travail supplémentaire », 1061 « Heures supplémentaires à 125% » et 1065 « Heures supplémentaires » ; pour les plages horaires, entre autres, 1073 (travail du dimanche), 1075 (service de nuit) et 1076 (travail de nuit). Le choix vous appartient, avec le plan de paie de votre entreprise."
 
 #. Description of the 'Working Time Pay' (Section Break) field in DocType
 #. 'Swiss Social Insurance Config'
@@ -26339,3 +26205,199 @@ msgstr "Indemnité de vacances créditée, solde repris (CHF)"
 #. Neoffice: label or text of a Swiss payroll custom field (setup.py)
 msgid "The vacation pay credited and not yet paid when the payroll moved to Neoffice (the balance on the last payslip of the previous software). Only the first payslip that credits vacation pay reads it; each later one carries its own balance."
 msgstr "L'indemnité de vacances créditée et pas encore versée au moment où la paie a été reprise dans Neoffice (le solde de la dernière fiche de salaire de l'ancien logiciel). Seule la première fiche de salaire qui crédite de l'indemnité de vacances le lit ; chacune des suivantes porte son propre solde."
+
+#: neoffice-maintenance#3755
+msgid "Certificate Identification"
+msgstr "Identification du certificat"
+
+#: neoffice-maintenance#3755
+msgid ""
+"Unique identifier given when the certificate is validated. A draft prints"
+" as a draft."
+msgstr ""
+"Identifiant unique attribué lors de la validation du certificat. Un "
+"brouillon s'imprime comme un brouillon."
+
+#: neoffice-maintenance#3755
+msgid "ELM Declarations"
+msgstr "Déclarations ELM"
+
+#: neoffice-maintenance#3755
+msgid "Enable the ELM XML export of salary declarations."
+msgstr "Activer l'export XML ELM pour les déclarations de salaire."
+
+#: neoffice-maintenance#3755
+msgid "Enable ELM Export"
+msgstr "Activer l'export ELM"
+
+#: neoffice-maintenance#3755
+msgid ""
+"Street, ZIP and city: printed in box I with the contact person and phone "
+"of the company (ELM Declarations section), and read by the barcode."
+msgstr ""
+"Rue, NPA et localité : imprimés à la lettre I avec la personne de contact"
+" et le téléphone de la société (rubrique Déclarations ELM), et lus par le"
+" code-barres."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Wage type marked '–': the amount reduces the gross salary and every base "
+"it is subject to (e.g. 2050, 2060)."
+msgstr ""
+"Genre de salaire marqué « – » : le montant réduit le salaire brut et "
+"chaque base à laquelle il est soumis (p. ex. 2050, 2060)."
+
+#: neoffice-maintenance#3755
+msgid ""
+"The wage type of the payroll that carries it. The model catalogue of the "
+"Swiss payroll standard offers, for the hours over, 1060 « Travail "
+"supplémentaire », 1061 « Heures supplémentaires à 125% » and 1065 « "
+"Heures supplémentaires »; for the time ranges, among others, 1073 (Sunday"
+" work), 1075 (night service) and 1076 (night work). The choice is yours, "
+"with your payroll's own chart."
+msgstr ""
+"Le type de salaire de la paie qui le porte. Le catalogue modèle de la "
+"norme de paie suisse (Lohnstandard-CH 6.0) propose, pour les heures en "
+"plus, 1060 « Travail supplémentaire », 1061 « Heures supplémentaires à "
+"125% » et 1065 « Heures supplémentaires » ; pour les plages horaires, "
+"entre autres, 1073 (travail du dimanche), 1075 (service de nuit) et 1076 "
+"(travail de nuit). Le choix vous appartient, avec le plan de paie de "
+"votre entreprise."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Neoffice does not transmit salary declarations: you file them yourself. "
+"The XML made here is an internal preview, not a valid ELM declaration: do"
+" not send it."
+msgstr ""
+"Neoffice ne transmet pas les déclarations de salaire : vous les déposez "
+"vous-même. Le XML produit ici est un aperçu interne, non une déclaration "
+"ELM valide : ne pas l'envoyer."
+
+#: neoffice-maintenance#3755
+msgid "Are you sure you want to transmit this declaration?"
+msgstr "Êtes-vous sûr de vouloir transmettre cette déclaration ?"
+
+#: neoffice-maintenance#3755
+msgid "Declaration ID"
+msgstr "ID de déclaration"
+
+#: neoffice-maintenance#3755
+msgid ""
+"Internal XML preview created: {0}. It is not a valid ELM declaration and "
+"must not be sent: Neoffice does not transmit salary declarations, you "
+"file them yourself."
+msgstr ""
+"Aperçu XML interne créé : {0}. Ce n'est pas une déclaration ELM valide et"
+" il ne doit pas être envoyé : Neoffice ne transmet pas les déclarations "
+"de salaire, vous les déposez vous-même."
+
+#: neoffice-maintenance#3755
+msgid "URL of the transmission gateway (e.g., http://192.168.8.240:8745)"
+msgstr "URL du service passerelle de transmission (ex. http://192.168.8.240:8745)"
+
+#: neoffice-maintenance#3755
+msgid "Connection test successful."
+msgstr "Test de connexion réussi."
+
+#: neoffice-maintenance#3755
+msgid ""
+"<h3>Swiss Wage Types</h3>\n"
+"\n"
+"The Swiss catalogue of wage types (base salary, 13th month, source tax…) "
+"is seeded on install and drives how each salary component is treated. "
+"Review it once — you rarely need to change it."
+msgstr ""
+"<h3>Types de salaire suisses</h3>\n"
+"\n"
+"Le catalogue suisse des genres de salaire (salaire de base, 13e, impôt à "
+"la source…) est installé d'office et détermine le traitement de chaque "
+"composant. Passez-le en revue une fois — il change rarement."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Printed in box I of the salary certificate with the phone number, and "
+"given in the salary declarations (ELM)."
+msgstr ""
+"Imprimé à la lettre I du certificat de salaire avec le numéro de "
+"téléphone, et transmis dans les déclarations ELM."
+
+#: neoffice-maintenance#3755
+msgid "ELM Declaration"
+msgstr "Déclaration ELM"
+
+#: neoffice-maintenance#3755
+msgid "Employee nationality (for ELM salary declarations)."
+msgstr "Nationalité de l'employé (pour les déclarations ELM)."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Employment percentage (e.g., 80 for 80%). Used for ELM salary "
+"declarations."
+msgstr "Taux d'activité (p. ex. 80 pour 80 %). Utilisé pour les déclarations ELM."
+
+#: neoffice-maintenance#3755
+msgid "Start of employment for ELM reporting."
+msgstr "Début des rapports de travail pour les déclarations ELM."
+
+#: neoffice-maintenance#3755
+msgid "End of employment for ELM reporting."
+msgstr "Fin des rapports de travail pour les déclarations ELM."
+
+#: neoffice-maintenance#3755
+msgid ""
+"The codes the insurers assigned. Leave empty when the company has a "
+"single flat rate per insurance. They are given as is in the declaration."
+msgstr ""
+"Les codes attribués par les assureurs. À laisser vide lorsque la société "
+"a un taux unique par assurance. Ils sont transmis tels quels dans la "
+"déclaration."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Business unit letter + scope, e.g. A1. Scope: 0 not insured, 1 with the "
+"non-occupational premium deducted, 2 insured but the employer pays it, 3 "
+"occupational only (under 8 hours a week). Chosen, never derived from the "
+"activity rate."
+msgstr ""
+"Lettre de l'unité d'entreprise + étendue, p. ex. A1. Étendue : 0 non "
+"assuré, 1 avec déduction de la prime non professionnelle, 2 assuré mais "
+"la prime est payée par l'employeur, 3 assurance professionnelle seulement"
+" (moins de 8 heures par semaine). Choisie, jamais déduite du taux "
+"d'activité."
+
+#: neoffice-maintenance#3755
+msgid ""
+"Company identification number (CHE-XXX.XXX.XXX) for ELM salary "
+"declarations."
+msgstr ""
+"Numéro d'identification de l'entreprise (CHE-XXX.XXX.XXX) pour les "
+"déclarations ELM."
+
+#: neoffice-maintenance#3755
+msgid "Salary Contact Person"
+msgstr "Personne de contact pour les salaires"
+
+#: neoffice-maintenance#3755
+msgid ""
+"Neoffice does not transmit salary declarations: transmission is not "
+"switched on."
+msgstr ""
+"Neoffice ne transmet pas les déclarations de salaire : la transmission "
+"n'est pas activée."
+
+#: neoffice-maintenance#3755
+msgid "The gateway URL and API key of the transmission are required."
+msgstr "L'URL de la passerelle de transmission et la clé API sont requises."
+
+#: neoffice-maintenance#3755
+msgid "Gateway authentication failed. Check the API key of the transmission."
+msgstr ""
+"Échec de l'authentification à la passerelle. Vérifiez la clé API de la "
+"transmission."
+
+#: neoffice-maintenance#3755
+msgid "Company UID-BFS number is missing. Required for salary declarations (ELM)."
+msgstr ""
+"Le numéro UID-BFS de la société est manquant. Requis pour les "
+"déclarations ELM."

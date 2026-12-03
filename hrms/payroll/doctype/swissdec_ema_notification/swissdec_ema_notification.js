@@ -5,6 +5,9 @@
 
 frappe.ui.form.on("Swissdec EMA Notification", {
 	refresh(frm) {
+		// //// Neoffice — as for the declaration: transmission shows only where it is switched on (#3755).
+		const can_transmit = !!(frm.doc.__onload && frm.doc.__onload.transmission_enabled);
+
 		// Refresh snapshot button
 		if (frm.doc.employee && frm.doc.status === "Draft") {
 			frm.add_custom_button(
@@ -28,7 +31,7 @@ frappe.ui.form.on("Swissdec EMA Notification", {
 		}
 
 		// Transmit button
-		if (frm.doc.status === "Exported") {
+		if (can_transmit && frm.doc.status === "Exported") {
 			frm.add_custom_button(
 				__("Transmit"),
 				() => {
@@ -44,7 +47,7 @@ frappe.ui.form.on("Swissdec EMA Notification", {
 		}
 
 		// Check Status button
-		if (frm.doc.status === "Transmitted") {
+		if (can_transmit && frm.doc.status === "Transmitted") {
 			frm.add_custom_button(
 				__("Check Status"),
 				() => {

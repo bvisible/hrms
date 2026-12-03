@@ -305,7 +305,7 @@
 		{
 			"fieldname": "declaration_id",
 			"fieldtype": "Data",
-			"label": "Declaration ID (Swissdec)",
+			"label": "Declaration ID",
 			"read_only": 1
 		},
 		{
@@ -351,7 +351,7 @@
 		}
 	],
 	"links": [],
-	"modified": "2026-02-22 00:00:00.000000",
+	"modified": "2026-12-03 15:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Payroll",
 	"name": "Swissdec Declaration",

@@ -557,7 +557,7 @@ def get_custom_fields():
 				"fieldtype": "Link",
 				"options": "Country",
 				"insert_after": "ch_avs_number",
-				"description": "Employee nationality (for Swissdec ELM declarations).",
+				"description": "Employee nationality (for ELM salary declarations).",
 			},
 			{
 				"fieldname": "ch_work_percentage",
@@ -565,7 +565,7 @@ def get_custom_fields():
 				"fieldtype": "Percent",
 				"insert_after": "ch_nationality",
 				"default": "100",
-				"description": "Employment percentage (e.g., 80 for 80%). Used for Swissdec ELM.",
+				"description": "Employment percentage (e.g., 80 for 80%). Used for ELM salary declarations.",
 			},
 			# //// Neoffice — 2026-12-01: the vacation pay of this person when paid by the hour, when it is not his
 			# //// labour agreement's (an apprentice's year, a contract above the agreement): vacation_credit.py.
@@ -598,14 +598,14 @@ def get_custom_fields():
 				"label": "Entry Date (Swiss)",
 				"fieldtype": "Date",
 				"insert_after": "ch_work_percentage",
-				"description": "Start of employment for Swissdec ELM reporting.",
+				"description": "Start of employment for ELM reporting.",
 			},
 			{
 				"fieldname": "ch_exit_date",
 				"label": "Exit Date (Swiss)",
 				"fieldtype": "Date",
 				"insert_after": "ch_entry_date",
-				"description": "End of employment for Swissdec ELM reporting.",
+				"description": "End of employment for ELM reporting.",
 			},
 			# //// Neoffice — added 2026-09-24: how the monthly payslip reaches the employee, remembered
 			# //// from one month to the next by the payroll cycle's distribution step (distribution.py).
@@ -829,7 +829,7 @@ def get_custom_fields():
 				"collapsible": 1,
 				"description": (
 					"The codes the insurers assigned. Leave empty when the company has a single "
-					"flat rate per insurance. They are declared as-is to Swissdec."
+					"flat rate per insurance. They are given as is in the declaration."
 				),
 			},
 			{
@@ -842,7 +842,7 @@ def get_custom_fields():
 					"Business unit letter + scope, e.g. A1. Scope: 0 not insured, 1 with the "
 					"non-occupational premium deducted, 2 insured but the employer pays it, "
 					"3 occupational only (under 8 hours a week). Chosen, never derived from the "
-					"activity rate (Swissdec guidelines 7.4.2)."
+					"activity rate."
 				),
 			},
 			{
@@ -1033,7 +1033,7 @@ def get_custom_fields():
 			# --- Swissdec / ELM fields ---
 			{
 				"fieldname": "ch_swissdec_section",
-				"label": "Swissdec / ELM",
+				"label": "ELM Declarations",
 				"fieldtype": "Section Break",
 				# //// Neoffice — after the payroll accounting choices, which now close the section above.
 				"insert_after": "ch_source_tax_commission_account",
@@ -1044,12 +1044,12 @@ def get_custom_fields():
 				"label": "UID-BFS Number",
 				"fieldtype": "Data",
 				"insert_after": "ch_swissdec_section",
-				"description": "Company identification number (CHE-XXX.XXX.XXX) for Swissdec ELM.",
+				"description": "Company identification number (CHE-XXX.XXX.XXX) for ELM salary declarations.",
 				"translatable": 0,
 			},
 			{
 				"fieldname": "ch_contact_person",
-				"label": "Swissdec Contact Person",
+				"label": "Salary Contact Person",
 				"fieldtype": "Data",
 				"insert_after": "ch_uid_bfs",
 				"description": "Contact person name for ELM declarations.",

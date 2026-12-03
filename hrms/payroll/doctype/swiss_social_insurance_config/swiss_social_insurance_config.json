@@ -549,20 +549,22 @@
   {
    "fieldname": "section_swissdec",
    "fieldtype": "Section Break",
-   "label": "Swissdec / ELM"
+   "label": "ELM Declarations"
   },
   {
    "default": "0",
-   "description": "Enable Swissdec ELM XML export for salary declarations.",
+   "description": "Enable the ELM XML export of salary declarations.",
    "fieldname": "swissdec_enabled",
    "fieldtype": "Check",
-   "label": "Enable Swissdec Export"
+   "hidden": 1,
+   "label": "Enable ELM Export"
   },
   {
    "default": "5.0",
    "depends_on": "eval:doc.swissdec_enabled",
    "fieldname": "elm_version",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "ELM Version",
    "options": "5.0"
   },
@@ -629,7 +631,7 @@
    "label": "Employer Name (Certificate)"
   },
   {
-   "description": "Street, ZIP and city: printed in box I with the contact person and phone of the company (Swissdec section), and read by the barcode.",
+   "description": "Street, ZIP and city: printed in box I with the contact person and phone of the company (ELM Declarations section), and read by the barcode.",
    "fieldname": "lohnausweis_employer_address",
    "fieldtype": "Small Text",
    "label": "Employer Address (Certificate)"
@@ -760,7 +762,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-01 10:00:00.000000",
+ "modified": "2026-12-03 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Swiss Social Insurance Config",

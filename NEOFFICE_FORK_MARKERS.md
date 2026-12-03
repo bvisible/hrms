@@ -391,3 +391,18 @@ compute (vault, HRMS-Suisse notes 51 and 52). What could not carry a comment:
 - `hrms/hr/working_time/templates/ch_construction_cn_2026_2031.json` — the rules `hourly_vacation_pay`,
   `hourly_vacation_pay_mode` (art. 31) and `daily_allowances` (art. 55), each with its article.
 - `hrms/locale/fr.po` — the French of the new strings, added at the end of the file.
+
+## No certification trademark in what a user reads (2026-12-03, neoffice-maintenance#3755)
+
+Swissdec is a registered name that only a certified vendor may use in what it shows. Labels, help texts,
+messages and catalogues no longer carry it; DocType names, field names, modules and the XML namespace keep it.
+`hrms/regional/switzerland/test_trademark_name.py` holds the rule: it fails on any new text that names it.
+
+- `hrms/payroll/workspace/payroll/payroll.json` — the link "Swissdec Declaration" is labelled "ELM Declaration";
+  the link to the transmitter settings is gone (nothing transmits).
+- `hrms/locale/fr.po`, `hrms/locale/main.pot` — the entries whose source named it are replaced by the new sources.
+- `hrms/locale/de.po`, `hrms/locale/it.po` — entries for the new sources, appended (German and Italian users
+  read the English technical names before).
+- `hrms/locale/en.po` — added file: neutral English titles for the four DocTypes.
+
+Keep these at an upstream merge: upstream has none of these strings.

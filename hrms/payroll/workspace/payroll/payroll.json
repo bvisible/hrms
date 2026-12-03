@@ -295,7 +295,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Swissdec Declaration",
+   "label": "ELM Declaration",
    "link_count": 0,
    "link_to": "Swissdec Declaration",
    "link_type": "DocType",
@@ -318,16 +318,6 @@
    "label": "Swiss Social Insurance Config",
    "link_count": 0,
    "link_to": "Swiss Social Insurance Config",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Swissdec Transmitter Settings",
-   "link_count": 0,
-   "link_to": "Swissdec Transmitter Settings",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -363,7 +353,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-08-20 11:55:39.587022",
+ "modified": "2026-12-03 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Payroll",

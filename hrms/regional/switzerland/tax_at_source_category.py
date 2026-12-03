@@ -57,7 +57,7 @@ def resolve_tax_at_source_category(employee_doc, canton=None, tariff_code=None):
 	if declared:
 		if declared not in QST_PREDEFINED_CATEGORIES:
 			raise ValueError(
-				f"{declared!r} is not a Swissdec predefined source-tax category "
+				f"{declared!r} is not a predefined source-tax category "
 				f"(expected one of {', '.join(QST_PREDEFINED_CATEGORIES)})"
 			)
 		# SFN and the NON/NOY correction categories withhold nothing.
