@@ -11053,10 +11053,7 @@ msgid ""
 "<h3>Monthly Payroll</h3>\n"
 "\n"
 "Three steps a month: do the payroll (the checks list anything missing, then the slips are generated and submitted), pay the salaries (booked, then a payment proposal for the bank file or EBICS), and hand the payslips out: by e-mail, by post with a WebStamp, or printed."
-msgstr ""
-"<h3>Paie mensuelle</h3>\n"
-"\n"
-"Trois étapes par mois : faire la paie (les contrôles listent ce qui manque, puis les fiches sont générées et validées), payer les salaires (comptabilisés, puis une proposition de paiement pour le fichier bancaire ou EBICS), et remettre les fiches de salaire : par e-mail, par la poste avec un WebStamp, ou imprimées."
+msgstr "<h3>Paie mensuelle</h3>\n\nTrois étapes par mois : faire la paie (les contrôles listent ce qui manque, puis les fiches sont générées et validées), payer les salaires (comptabilisés, puis une préparation de paiements pour le fichier bancaire ou EBICS), et remettre les fiches de salaire : par e-mail, par la poste avec un WebStamp, ou imprimées."
 
 #. Description of the Onboarding Step 'Assign the salary structure to your
 #. employees'
@@ -18671,11 +18668,11 @@ msgstr "Paiement de {0} fiche(s) de salaire"
 
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:202
 msgid "Payment proposal"
-msgstr "Proposition de paiement"
+msgstr "Préparation de paiements"
 
 #: hrms/regional/switzerland/monthly_cycle.py:428
 msgid "Payment proposals need the ERPNextSwiss app."
-msgstr "Les propositions de paiement nécessitent l'application ERPNextSwiss."
+msgstr "Les préparations de paiements nécessitent l'application ERPNextSwiss."
 
 #. Label of a Link in the Swiss Payroll Workspace
 #: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json
@@ -19925,7 +19922,7 @@ msgstr "Salaires comptabilisés"
 
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:434
 msgid "Salaries booked and payment proposal {0} created: open it to send the payments to the bank."
-msgstr "Salaires comptabilisés et proposition de paiement {0} créée : ouvrez-la pour envoyer les paiements à la banque."
+msgstr "Salaires comptabilisés et préparation de paiements {0} créée : ouvrez-la pour envoyer les paiements à la banque."
 
 #: hrms/regional/switzerland/accounting.py:667
 msgid "Salaries not booked"
@@ -21577,7 +21574,7 @@ msgstr "L'extourne du {0} sera comptabilisée une fois cet exercice fiscal cré�
 
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:397
 msgid "The salaries are booked in the ledger, then a payment proposal is created: send it to the bank from there (file or EBICS)."
-msgstr "Les salaires sont comptabilisés, puis une proposition de paiement est créée : envoyez-la à la banque depuis celle-ci (fichier ou EBICS)."
+msgstr "Les salaires sont comptabilisés, puis une préparation de paiements est créée : envoyez-la à la banque depuis celle-ci (fichier ou EBICS)."
 
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:400
 msgid "The salaries are booked in the ledger, then the payment file is offered."
@@ -23383,7 +23380,7 @@ msgstr "{0} : aucune adresse sur l'employé (recommandée dans le fichier de pai
 
 #: hrms/regional/switzerland/monthly_cycle.py:475
 msgid "{0}: no address on the employee — the payment proposal requires it"
-msgstr "{0} : aucune adresse sur l'employé — la proposition de paiement en a besoin"
+msgstr "{0} : aucune adresse sur l'employé — la préparation de paiements en a besoin"
 
 #: hrms/regional/switzerland/accounting.py:255
 msgid "{0}: no social charge account for this company"
