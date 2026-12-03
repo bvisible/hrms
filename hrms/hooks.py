@@ -116,6 +116,10 @@ sitemap_index_entries = ["hrms.hr.careers.seo.sitemap_index_entries"]
 # //// the agreements, the weeks and balances, the monthly statements. Neoffice's theme reads this hook to build a
 # //// space's tab bar; without the theme nothing calls it.
 neoffice_workspace_tabs = ["hrms.hr.working_time.menu.tabs"]
+# //// Neoffice — added: where each step of the Swiss Payroll getting-started band leads
+# //// (regional/switzerland/module_home.py, neoffice-maintenance#3759). Neoffice's theme reads this hook; without an
+# //// address from the app every pill of the band opened /app. Without the theme nothing calls it.
+neoffice_module_home = "hrms.regional.switzerland.module_home.config"
 # Jinja
 # ----------
 

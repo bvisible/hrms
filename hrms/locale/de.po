@@ -10922,3 +10922,8 @@ msgstr "EMA-Meldung"
 #: neoffice-maintenance#3755
 msgid "Swissdec Transmitter Settings"
 msgstr "ELM-Übermittlungseinstellungen"
+
+#. Label of a Link in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json
+msgid "EMA Notifications"
+msgstr "EMA-Meldungen"

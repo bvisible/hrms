@@ -406,3 +406,14 @@ messages and catalogues no longer carry it; DocType names, field names, modules 
 - `hrms/locale/en.po` — added file: neutral English titles for the four DocTypes.
 
 Keep these at an upstream merge: upstream has none of these strings.
+
+## The Swiss payroll's getting-started band, and its declaration form in Italian (2026-12-03, neoffice-maintenance#3759)
+
+What a screen test found. The code is marked in place (`hrms/hooks.py`, `regional/switzerland/module_home.py`,
+`ema_hooks.py`): every pill of the Swiss Payroll band opened `/app`, and the message of a new EMA notification showed
+the stored event (« Eintritt ») instead of its translation. The catalogues cannot carry a comment:
+
+- `hrms/locale/it.po` — the Italian of the salary declaration form (labels, help texts, option values, its table of
+  employees) and of the workspace link « EMA Notifications », appended.
+- `hrms/locale/de.po` — the German of that link, appended.
+- `hrms/locale/fr.po` — the new-notification message says « Annonce EMA », the word of the screens.

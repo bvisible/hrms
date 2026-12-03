@@ -157,8 +157,12 @@ def _create_ema_notification(doc, event_type, change_details, event_date=None):
 			}
 		)
 		ema.insert(ignore_permissions=True)
+		# //// Neoffice — the event is stored as « Eintritt » / « Mutation » / « Austritt »: the reader gets its
+		# //// translation, as on the form, never the stored value (neoffice-maintenance#3759).
 		frappe.msgprint(
-			frappe._("EMA notification ({0}) created for {1}.").format(event_type, doc.employee_name),
+			frappe._("EMA notification ({0}) created for {1}.").format(
+				frappe._(event_type), doc.employee_name
+			),
 			indicator="blue",
 			alert=True,
 		)

@@ -10898,3 +10898,376 @@ msgstr "Notifica EMA"
 #: neoffice-maintenance#3755
 msgid "Swissdec Transmitter Settings"
 msgstr "Impostazioni di trasmissione ELM"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "AC Salary"
+msgstr "Salario AD"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "AC/ALV"
+msgstr "AD"
+
+#. Option for the 'Status' (Select) field in DocType 'Employee Referral'
+#. Option for the 'Status' (Select) field in DocType 'Job Applicant'
+#. Option for the 'Status' (Select) field in DocType 'Job Offer'
+#. Option for the 'Status' (Select) field in DocType 'Swissdec Declaration'
+#. Option for the 'Status' (Select) field in DocType 'Swissdec EMA
+#. Notification'
+#: hrms/hr/doctype/employee_referral/employee_referral.json
+#: hrms/hr/doctype/job_applicant/job_applicant.json
+#: hrms/hr/doctype/job_offer/job_offer.json
+#: hrms/overrides/employee_master.py:64 hrms/overrides/employee_master.py:80
+#: hrms/payroll/doctype/additional_salary/additional_salary.py:154
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Accepted"
+msgstr "Accettata"
+
+#. Description of the 'BVG Contribution (Response)' (Currency) field in DocType
+#. 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "Annual contribution returned by the pension fund."
+msgstr "Contributo annuo comunicato dalla cassa pensione."
+
+#. Label of a Attach field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Answer XML"
+msgstr "XML della risposta"
+
+#. Label of a Data field in DocType 'Swiss Salary Certificate'
+#. Label of a Data field in DocType 'Swissdec Declaration Employee'
+#. Label of a Data field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swiss_salary_certificate/swiss_salary_certificate.json
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+#: hrms/regional/switzerland/year_end.py:592
+#: hrms/regional/switzerland/year_end.py:619
+msgid "AVS Number"
+msgstr "Numero AVS"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "AVS Salary"
+msgstr "Salario AVS"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "AVS/AHV"
+msgstr "AVS"
+
+#. Description of the 'Projection Base Month' (Int) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Base month for salary projection (1-12). Typically January."
+msgstr "Mese di base per la proiezione salariale (1-12). Di norma gennaio."
+
+#. Label of a Currency field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "BVG Basis Override"
+msgstr "Base LPP sostitutiva"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "BVG Contribution (Response)"
+msgstr "Contributo LPP (risposta)"
+
+#. Option for the 'Declaration Type' (Select) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "BVG-Projection"
+msgstr "Proiezione LPP"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "BVG/LPP Data Complete"
+msgstr "Dati LPP completi"
+
+#. Option for the 'Declaration Type' (Select) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Correction"
+msgstr "Correzione"
+
+#. Label of a Section Break field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Data Completeness"
+msgstr "Completezza dei dati"
+
+#. Label of a Int field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Declaration Month"
+msgstr "Mese della dichiarazione"
+
+#. Label of a Select field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Declaration Type"
+msgstr "Tipo di dichiarazione"
+
+#. Label of a Select field in DocType 'Swiss Social Insurance Config'
+#. Label of a Data field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "ELM Version"
+msgstr "Versione ELM"
+
+#. Label of a Link in the Swiss Payroll Workspace
+#: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json
+msgid "EMA Notifications"
+msgstr "Notifiche EMA"
+
+#. Label of a Int field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Employee Count"
+msgstr "Numero di dipendenti"
+
+#. Option for the 'Status' (Select) field in DocType 'Swissdec Declaration'
+#. Option for the 'Status' (Select) field in DocType 'Swissdec EMA
+#. Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Exported"
+msgstr "Esportata"
+
+#. Label of a Datetime field in DocType 'Swissdec Declaration'
+#. Label of a Datetime field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Exported On"
+msgstr "Esportata il"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Family Allowances (FAK)"
+msgstr "Assegni familiari (CAF)"
+
+#. Description of the 'BVG Basis Override' (Currency) field in DocType
+#. 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "If set, replaces the automatic projection for this employee."
+msgstr "Se compilato, sostituisce la proiezione automatica per questo dipendente."
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "IJM/KTG"
+msgstr "IGM"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Include 13th Month"
+msgstr "Includere la 13a mensilità"
+
+#. Label of a Check field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "Included"
+msgstr "Incluso"
+
+#. Label of a Section Break field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Institutions"
+msgstr "Istituti"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "KTG/IJM Data Complete"
+msgstr "Dati IGM completi"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "LAA/UVG"
+msgstr "LAINF"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "LPP Salary"
+msgstr "Salario LPP"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "LPP/BVG"
+msgstr "LPP"
+
+#. Description of the 'Declaration Month' (Int) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Month number (1-12) for monthly declarations."
+msgstr "Numero del mese (1-12) per le dichiarazioni mensili."
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "OFS/BFS Statistics"
+msgstr "Statistiche UST"
+
+#. Label of a Link field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Original Declaration"
+msgstr "Dichiarazione originale"
+
+#. Description of the 'Include 13th Month' (Check) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Project using 13 months (13th salary) instead of 12."
+msgstr "Proiettare su 13 mensilità (con la 13a) invece di 12."
+
+#. Label of a Currency field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "Projected Annual Salary (BVG)"
+msgstr "Salario annuo proiettato (LPP)"
+
+#. Label of a Int field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Projection Base Month"
+msgstr "Mese di base della proiezione"
+
+#. Description of the 'Original Declaration' (Link) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Reference to the original declaration being corrected."
+msgstr "Riferimento alla dichiarazione originale da correggere."
+
+#. Label of a Small Text field in DocType 'Swissdec Declaration'
+#. Label of a Small Text field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Response Message"
+msgstr "Messaggio di risposta"
+
+#. Label of a Data field in DocType 'Swissdec Declaration'
+#. Label of a Data field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Response Status"
+msgstr "Stato della risposta"
+
+#. Label of a Attach field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Result XML"
+msgstr "XML del risultato"
+
+#. Option for the 'Insurance' (Select) field in DocType 'Swiss Insurer
+#. Statement Line'
+#. Label of a Currency field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swiss_insurer_statement_line/swiss_insurer_statement_line.json
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+#: hrms/payroll/page/swiss_payroll_setup/swiss_payroll_setup.js:50
+#: hrms/payroll/print_format/salary_slip_swiss/salary_slip_swiss.html:18
+msgid "Source Tax"
+msgstr "Imposta alla fonte"
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Source Tax (QST)"
+msgstr "Imposta alla fonte"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Total AC Salary"
+msgstr "Totale salari AD"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Total AVS Salary"
+msgstr "Totale salari AVS"
+
+#. Label of a Currency field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Total LPP Salary"
+msgstr "Totale salari LPP"
+
+#. Label of a Section Break field in DocType 'Swissdec Declaration'
+#. Label of a Section Break field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Transmission"
+msgstr "Trasmissione"
+
+#. Label of a Section Break field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Transmission Files"
+msgstr "File di trasmissione"
+
+#. Label of a Data field in DocType 'Swissdec Declaration'
+#. Label of a Data field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Transmission ID"
+msgstr "ID di trasmissione"
+
+#. Label of a Long Text field in DocType 'Swissdec Declaration'
+#. Label of a Long Text field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Transmission Log"
+msgstr "Registro di trasmissione"
+
+#. Option for the 'Status' (Select) field in DocType 'Swissdec Declaration'
+#. Option for the 'Status' (Select) field in DocType 'Swissdec EMA
+#. Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Transmitted"
+msgstr "Trasmessa"
+
+#. Label of a Datetime field in DocType 'Swissdec Declaration'
+#. Label of a Datetime field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "Transmitted On"
+msgstr "Trasmessa il"
+
+#. Description of the 'BVG/LPP Data Complete' (Check) field in DocType
+#. 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Uncheck if BVG/LPP data is still incomplete."
+msgstr "Deselezionare se i dati LPP sono ancora incompleti."
+
+#. Description of the 'KTG/IJM Data Complete' (Check) field in DocType
+#. 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Uncheck if KTG/IJM data is still incomplete."
+msgstr "Deselezionare se i dati IGM sono ancora incompleti."
+
+#. Description of the 'UVG/LAA Data Complete' (Check) field in DocType
+#. 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Uncheck if LAA/UVG data is still incomplete."
+msgstr "Deselezionare se i dati LAINF sono ancora incompleti."
+
+#. Label of a Check field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "UVG/LAA Data Complete"
+msgstr "Dati LAINF completi"
+
+#. Option for the 'Status' (Select) field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Validated"
+msgstr "Convalidata"
+
+#. Label of a Select field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "Validation"
+msgstr "Convalida"
+
+#. Label of a Long Text field in DocType 'Swissdec Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Validation Log"
+msgstr "Registro di convalida"
+
+#. Label of a Small Text field in DocType 'Swissdec Declaration Employee'
+#: hrms/payroll/doctype/swissdec_declaration_employee/swissdec_declaration_employee.json
+msgid "Validation Notes"
+msgstr "Note di convalida"
+
+#. Label of a Attach field in DocType 'Swissdec Declaration'
+#. Label of a Attach field in DocType 'Swissdec EMA Notification'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+#: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
+msgid "XML File"
+msgstr "File XML"
+
+#. Option for the 'Declaration Type' (Select) field in DocType 'Swissdec
+#. Declaration'
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.json
+msgid "Year-End"
+msgstr "Chiusura annuale"

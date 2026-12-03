@@ -14385,7 +14385,7 @@ msgstr "L'EMA doit être au statut « Exported » pour être transmis. Statut ac
 #: hrms/regional/switzerland/ema_hooks.py:149
 #, python-brace-format
 msgid "EMA notification ({0}) created for {1}."
-msgstr "Notification EMA ({0}) créée pour {1}."
+msgstr "Annonce EMA ({0}) créée pour {1}."
 
 #: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.py:157
 #, python-brace-format
