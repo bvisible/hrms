@@ -19,6 +19,30 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
+# //// Neoffice — the transmitter tool opens what it prints with its own banner: its name, which
+# //// carries a certification trademark, then a copyright line. The desk shows that text in the
+# //// transmission log and in the response message, so the banner is dropped and any other mention
+# //// of the tool is renamed (neoffice-maintenance#3759).
+_TOOL_NAME = re.compile(r"swiss\s?dec\s?tx", re.IGNORECASE)
+_TOOL_TITLE = re.compile(r"^\s*swiss\s?dec\s?tx\b.*command-line interface", re.IGNORECASE)
+
+
+def strip_tool_banner(text):
+	"""Return the transmitter tool's output without its banner and without its name."""
+	if not text:
+		return text
+	kept = []
+	in_banner = False
+	for line in str(text).splitlines():
+		if _TOOL_TITLE.match(line):
+			in_banner = True
+			continue
+		if in_banner and (not line.strip() or line.lstrip().lower().startswith("copyright")):
+			continue
+		in_banner = False
+		kept.append(_TOOL_NAME.sub("transmitter", line))
+	return "\n".join(kept)
+
 
 def get_transmitter_settings():
 	"""Load and return Swissdec Transmitter Settings.
@@ -98,7 +122,7 @@ def call_gateway(endpoint, method="GET", files=None, data=None):
 		frappe.throw(
 			_("Gateway error ({0}): {1}").format(
 				response.status_code,
-				error_data.get("error", response.text[:200]),
+				strip_tool_banner(error_data.get("error", response.text[:200])),
 			)
 		)
 
@@ -111,11 +135,17 @@ def call_gateway(endpoint, method="GET", files=None, data=None):
 		frappe.throw(
 			_("Gateway request failed ({0}): {1}").format(
 				response.status_code,
-				error_data.get("error", response.text[:200]),
+				strip_tool_banner(error_data.get("error", response.text[:200])),
 			)
 		)
 
-	return response.json()
+	# //// Neoffice — the tool's banner is removed here, before anything stores or shows the answer.
+	payload = response.json()
+	if isinstance(payload, dict):
+		for key in ("output", "error", "message"):
+			if isinstance(payload.get(key), str):
+				payload[key] = strip_tool_banner(payload[key])
+	return payload
 
 
 def parse_tx_result(result_xml_content):
@@ -156,7 +186,7 @@ def parse_tx_result(result_xml_content):
 		root = ElementTree.fromstring(result_xml_content)
 	except ElementTree.ParseError:
 		# Not valid XML — try to extract info from raw text
-		result["status_message"] = _extract_status_from_text(result_xml_content)
+		result["status_message"] = _extract_status_from_text(strip_tool_banner(result_xml_content))
 		# //// Neoffice — was `"success" in content.lower()`, which "unsuccessful" satisfies: a
 		# //// rejected transmission whose result was not valid XML came back success=True and
 		# //// transmit_declaration filed it as Accepted — a declaration nobody would ever resend.
@@ -196,7 +226,9 @@ def parse_tx_result(result_xml_content):
 		result["success"] = False
 		# Try to extract error message
 		error_match = re.search(r"<(?:\w+:)?(?:Error|Fault)[^>]*>([^<]*)</", search_text)
-		result["status_message"] = error_match.group(1).strip() if error_match else "Transmission rejected"
+		result["status_message"] = (
+			strip_tool_banner(error_match.group(1).strip()) if error_match else "Transmission rejected"
+		)
 	else:
 		# If we have a DeclarationID, consider it successful
 		if result["declaration_id"]:
