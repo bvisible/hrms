@@ -26320,7 +26320,7 @@ msgid ""
 "given in the salary declarations (ELM)."
 msgstr ""
 "Imprimé à la lettre I du certificat de salaire avec le numéro de "
-"téléphone, et transmis dans les déclarations ELM."
+"téléphone, et repris dans les déclarations ELM."
 
 #: neoffice-maintenance#3755
 msgid "ELM Declaration"

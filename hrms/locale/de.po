@@ -10821,7 +10821,7 @@ msgid ""
 "given in the salary declarations (ELM)."
 msgstr ""
 "Wird in Ziffer I des Lohnausweises zusammen mit der Telefonnummer "
-"gedruckt und in den ELM-Deklarationen übermittelt."
+"gedruckt und in den ELM-Deklarationen aufgeführt."
 
 #: neoffice-maintenance#3755
 msgid "ELM Declaration"

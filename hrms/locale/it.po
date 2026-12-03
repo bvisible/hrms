@@ -10799,7 +10799,7 @@ msgid ""
 "given in the salary declarations (ELM)."
 msgstr ""
 "Stampato nella casella I del certificato di salario con il numero di "
-"telefono, e trasmesso nelle dichiarazioni ELM."
+"telefono, e riportato nelle dichiarazioni ELM."
 
 #: neoffice-maintenance#3755
 msgid "ELM Declaration"
