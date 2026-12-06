@@ -256,6 +256,11 @@ class SwissdecDeclaration(Document):
 			"transmission_enabled",
 			cint(frappe.db.get_single_value("Swissdec Transmitter Settings", "enabled")),
 		)
+		# //// Neoffice — the declaration can also leave through the certified payroll the hub relays to
+		# //// (odoo_relay.py): the form then offers it from "Validated" on, as a test unless the hub allows more.
+		from hrms.regional.switzerland.odoo_relay import relay_enabled
+
+		self.set_onload("certified_relay", cint(relay_enabled()))
 
 	@frappe.whitelist()
 	def export_xml(self):
@@ -368,13 +373,18 @@ class SwissdecDeclaration(Document):
 		)
 
 	@frappe.whitelist()
-	def transmit(self):
-		"""Transmit the exported XML via the Swissdec Gateway."""
+	def transmit(self, test=1):
+		"""Transmit through the certified payroll relay where it is on, else the exported XML via the Swissdec Gateway."""
 		# //// Neoffice — write permission check added. frappe.handler.run_doc_method asserts read and
 		# //// nothing else before calling a whitelisted document method, so this one was open to
 		# //// any account holding read: it FILES the salary declaration with the authorities and saves the transmission id.
 		self.check_permission("write")
+		from hrms.regional.switzerland.odoo_relay import relay_enabled
 		from hrms.regional.switzerland.swissdec_transmitter import transmit_declaration
+
+		# //// Neoffice — the certified payroll's own declaration needs no XML of ours: it is sent from "Validated".
+		if relay_enabled():
+			return self._transmit_through_relay(cint(test))
 
 		if self.status != "Exported":
 			frappe.throw(
@@ -423,6 +433,32 @@ class SwissdecDeclaration(Document):
 				indicator="red",
 			)
 
+	def _transmit_through_relay(self, test):
+		"""Push the people and amounts of the year to the certified payroll and have it declare (test mode by default)."""
+		from hrms.regional.switzerland.odoo_relay import transmit_through_relay
+
+		if self.status not in ("Validated", "Exported"):
+			frappe.throw(
+				_("Declaration must be validated to transmit. Current status: {0}").format(self.status)
+			)
+		year = frappe.get_cached_doc("Fiscal Year", self.fiscal_year).year_start_date.year
+		result = transmit_through_relay(
+			self.company, year, self.declaration_type, self.declaration_month, test=bool(test)
+		)
+		self.transmission_id = result["transmission_id"]
+		self.transmitted_on = now_datetime()
+		self.response_status = result["response_status"]
+		self.response_message = result["response_message"]
+		self.transmission_log = result["transmission_log"]
+		self.status = result["final_status"]
+		self.save()
+		frappe.msgprint(
+			_("Sent to the certified payroll ({0}). Check the status in a few minutes.").format(
+				_("test") if test else _("real")
+			),
+			indicator="blue",
+		)
+
 	@frappe.whitelist()
 	def check_status(self):
 		"""Check the status of a pending (async) transmission."""
@@ -430,6 +466,7 @@ class SwissdecDeclaration(Document):
 		# //// nothing else before calling a whitelisted document method, so this one was open to
 		# //// any account holding read: it saves the status the gateway reports.
 		self.check_permission("write")
+		from hrms.regional.switzerland.odoo_relay import check_relay_status, is_relay_transmission
 		from hrms.regional.switzerland.swissdec_transmitter import check_transmission_status
 
 		if self.status != "Transmitted":
@@ -439,7 +476,11 @@ class SwissdecDeclaration(Document):
 				)
 			)
 
-		result = check_transmission_status(self.name)
+		# //// Neoffice — a declaration that left through the certified payroll is followed there, not at the gateway.
+		if is_relay_transmission(self.transmission_id):
+			result = check_relay_status(self.transmission_id)
+		else:
+			result = check_transmission_status(self.name)
 
 		new_status = result.get("status")
 		if new_status in ("Accepted", "Rejected"):

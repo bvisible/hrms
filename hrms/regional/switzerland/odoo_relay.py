@@ -1,0 +1,392 @@
+# //// Neoffice — added file (no upstream equivalent): HRMS-side client of the hub's relay to the certified
+# //// Odoo that transmits the Swissdec declarations (people and gross amounts up, computed lines and answers back).
+# Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
+# License: GNU General Public License v3. See license.txt
+
+"""How an instance gets its salary declaration transmitted by the certified payroll the hub relays to.
+
+The instance never talks to that payroll and never holds its key. It sends the hub the people of a month and their
+gross amounts under their Swissdec wage type codes (odoo_wage_type_map), the hub puts them in the company that belongs to
+this instance, the certified payroll recomputes the contributions with its own parameters, and the instance reads the lines
+back: the declaration that leaves is the one THAT payroll computed, so a difference with our own payslip is shown, never
+hidden.
+
+Off by default: nothing here runs until site_config `swissdec_odoo_relay` is on AND the update wrote this instance's
+credential (`instance_credential_swissdec_odoo`). A declaration leaves in the Swissdec TEST mode unless the hub's owner
+allowed a real one for this instance.
+
+A person is never pushed half-known: one whose data the certified payroll cannot be given faithfully (a wage type without a
+Swissdec code, no AVS number, a source-tax person until their municipality is carried over) is listed as blocked, and the
+declaration is not sent while anyone is.
+"""
+
+import requests
+
+import frappe
+from frappe import _
+from frappe.utils import cint, flt, get_last_day, getdate
+
+from hrms.regional.switzerland.constants import ANNUAL_MODEL_CANTONS
+from hrms.regional.switzerland.insurance_solutions import SEX_FEMALE, SEX_MALE, normalize_sex
+from hrms.regional.switzerland.odoo_employee_map import activity_fields
+from hrms.regional.switzerland.odoo_wage_type_map import translate_earnings
+from hrms.regional.switzerland.payment_file import split_swiss_address
+
+RELAY_FLAG = "swissdec_odoo_relay"
+CREDENTIAL_KEY = "instance_credential_swissdec_odoo"
+HUB_URL_KEY = "swissdec_relay_url"
+DEFAULT_HUB_URL = "https://neoservice.neoffice.me"
+RELAY_PATH = "/api/method/neoffice_devops.api.swissdec_relay."
+CREDENTIAL_HEADER = "X-Instance-Credential"
+TRANSMISSION_PREFIX = "odoo:"
+TIMEOUT_SEC = 300
+# Our difference with the certified payroll's net that is shown as a difference (rounding of one contribution is not one).
+NET_TOLERANCE = 0.05
+
+PERMIT_TO_CATEGORY = {
+	"Permit C (Settlement)": "settled-C",
+	"Permit B (Residence)": "annual-B",
+	"Permit G (Cross-border)": "crossBorder-G",
+	"Permit L (Short-term)": "shortTerm-L",
+}
+MARITAL_STATUS = {"Single": "single", "Married": "married", "Divorced": "divorced", "Widowed": "widower"}
+
+
+# --- the switch and the call ------------------------------------------------------------------------------------------
+
+
+def _credential() -> str:
+	value = frappe.conf.get(CREDENTIAL_KEY)
+	return value.strip() if isinstance(value, str) else ""
+
+
+def relay_enabled() -> bool:
+	"""True when the instance's switch is on and the update gave it its credential for the hub's relay."""
+	return bool(cint(frappe.conf.get(RELAY_FLAG))) and bool(_credential())
+
+
+def _hub_url() -> str:
+	url = str(frappe.conf.get(HUB_URL_KEY) or DEFAULT_HUB_URL).strip().rstrip("/")
+	if not url.startswith("https://"):
+		frappe.throw(_("The hub's address must be an https address"))
+	return url
+
+
+def _hub_message(response) -> str:
+	"""What the hub said, as text: a Frappe error carries its messages in `_server_messages`."""
+	try:
+		body = response.json()
+	except ValueError:
+		return str(response.status_code)
+	messages = []
+	for raw in frappe.parse_json(body.get("_server_messages") or "[]"):
+		try:
+			messages.append(frappe.parse_json(raw).get("message") or "")
+		except Exception:  # - a message that is not JSON is shown as it is
+			messages.append(str(raw))
+	text = " ".join(m for m in messages if m) or str(body.get("exception") or response.status_code)
+	return frappe.utils.strip_html_tags(text)[:300]
+
+
+def call_relay(method: str, payload: dict | None = None):
+	"""One call to the hub's relay; the answer's `message`. The credential goes in the header and nowhere else."""
+	if not relay_enabled():
+		frappe.throw(_("The certified payroll relay is not switched on for this instance"))
+	try:
+		response = requests.post(
+			f"{_hub_url()}{RELAY_PATH}{method}",
+			json=payload or {},
+			headers={CREDENTIAL_HEADER: _credential()},
+			timeout=TIMEOUT_SEC,
+		)
+	except requests.RequestException:
+		frappe.throw(_("The hub could not be reached. Nothing was sent to the certified payroll."))
+	if response.status_code in (401, 403):
+		frappe.throw(
+			_(
+				"The hub does not serve this instance's declarations yet: ask Neoservice to switch the relay on for it. ({0})"
+			).format(_hub_message(response))
+		)
+	if response.status_code >= 400:
+		frappe.throw(_("The certified payroll answered: {0}").format(_hub_message(response)))
+	return response.json().get("message")
+
+
+# --- what we send ---------------------------------------------------------------------------------------------------------
+
+
+def month_bounds(year: int, month: int):
+	first = getdate(f"{int(year)}-{int(month):02d}-01")
+	return first, get_last_day(first)
+
+
+def earnings_of_month(employee: str, company: str, start, end) -> list:
+	"""[{"code", "amount", "component"}] of the earnings of the submitted slips of the month, by Swissdec wage type code.
+
+	The code is the one of the Salary Component's Swiss Wage Type: a component without one comes back with an empty code,
+	and the caller blocks the person (an amount the certified payroll is not told the type of cannot be declared).
+	"""
+	rows = frappe.db.sql(
+		"""SELECT sd.salary_component AS component, sc.ch_wage_type_code AS code, SUM(sd.amount) AS amount
+		FROM `tabSalary Detail` sd
+		JOIN `tabSalary Slip` ss ON ss.name = sd.parent
+		JOIN `tabSalary Component` sc ON sc.name = sd.salary_component
+		WHERE ss.employee = %s AND ss.company = %s AND ss.docstatus = 1
+			AND ss.start_date >= %s AND ss.end_date <= %s AND sd.parentfield = 'earnings'
+		GROUP BY sd.salary_component, sc.ch_wage_type_code""",
+		(employee, company, start, end),
+		as_dict=True,
+	)
+	return [{"code": row.code or "", "amount": flt(row.amount), "component": row.component} for row in rows]
+
+
+def _contract_of(employee_doc, wage: float, period_start) -> dict:
+	"""The contract (and identity) fields of the person, in the certified payroll's names."""
+	address = split_swiss_address(employee_doc.get("permanent_address"))
+	canton = employee_doc.get("ch_fiscal_canton") or ""
+	permit = employee_doc.get("ch_permit_type") or ""
+	entry = employee_doc.get("ch_entry_date") or employee_doc.get("date_of_joining")
+	exit_date = employee_doc.get("ch_exit_date") or employee_doc.get("relieving_date")
+	cross_border = permit == "Permit G (Cross-border)" or cint(employee_doc.get("ch_is_cross_border"))
+	contract = {
+		"wage": flt(wage),
+		"wage_type": "monthly",
+		"contract_date_start": str(getdate(entry)) if entry else str(period_start),
+		"private_street": " ".join(part for part in (address["street"], address["building"]) if part),
+		"private_zip": address["pincode"],
+		"private_city": address["city"],
+		"l10n_ch_canton": "EX" if cross_border else canton,
+		**activity_fields(employee_doc),
+	}
+	if exit_date:
+		contract["contract_date_end"] = str(getdate(exit_date))
+	if permit in PERMIT_TO_CATEGORY:
+		contract["l10n_ch_residence_category"] = PERMIT_TO_CATEGORY[permit]
+	if cross_border:
+		contract["l10n_ch_cross_border_commuter"] = True
+		start = employee_doc.get("ch_cross_border_start_date")
+		if start:
+			contract["l10n_ch_cross_border_start"] = str(getdate(start))
+	return {key: value for key, value in contract.items() if value not in (None, "")}
+
+
+def _blocked_reason(employee_doc, earnings: list) -> str:
+	"""Why this person cannot be given to the certified payroll faithfully yet; "" when they can."""
+	if not (employee_doc.get("ch_avs_number") or "").strip():
+		return _("No AVS number")
+	if not employee_doc.get("date_of_birth"):
+		return _("No date of birth")
+	if normalize_sex(employee_doc.get("gender")) not in (SEX_MALE, SEX_FEMALE):
+		return _("No recognised gender")
+	if not employee_doc.get("permanent_address"):
+		return _("No private address")
+	if not employee_doc.get("ch_nationality"):
+		return _("No nationality")
+	if not employee_doc.get("ch_fiscal_canton"):
+		return _("No canton")
+	missing = sorted({row["component"] for row in earnings if not row["code"]})
+	if missing:
+		return _("Earnings without a Swiss wage type: {0}").format(", ".join(missing))
+	if cint(employee_doc.get("ch_qst_subject")):
+		# The tariff letter, children and church are carried over; the municipality the certified payroll declares the
+		# source tax under is not, and a source-tax person declared under the wrong one is accepted and wrong.
+		return _("Subject to source tax: their municipality is not carried to the certified payroll yet")
+	return ""
+
+
+def _base_wage(employee: str, company: str, on_date, fallback: float) -> float:
+	"""The base of the salary structure assignment in force, else the month's gross."""
+	base = frappe.db.get_value(
+		"Salary Structure Assignment",
+		{"employee": employee, "company": company, "docstatus": 1, "from_date": ["<=", on_date]},
+		"base",
+		order_by="from_date desc",
+	)
+	return flt(base) or flt(fallback)
+
+
+def build_people(company: str, year: int, month: int):
+	"""(people, blocked, nets): the people of the month for the relay, those that cannot go, and our net by AVS number."""
+	start, end = month_bounds(year, month)
+	slips = frappe.get_all(
+		"Salary Slip",
+		filters={"company": company, "docstatus": 1, "start_date": [">=", start], "end_date": ["<=", end]},
+		fields=["employee", "net_pay"],
+	)
+	net_by_employee = {}
+	for slip in slips:
+		net_by_employee[slip.employee] = net_by_employee.get(slip.employee, 0.0) + flt(slip.net_pay)
+
+	people, blocked, nets = [], [], {}
+	for employee, net in sorted(net_by_employee.items()):
+		employee_doc = frappe.get_doc("Employee", employee)
+		earnings = earnings_of_month(employee, company, start, end)
+		reason = _blocked_reason(employee_doc, earnings)
+		if reason:
+			blocked.append(
+				{"employee": employee, "employee_name": employee_doc.employee_name, "reason": reason}
+			)
+			continue
+		translated = translate_earnings(earnings, strict=False)
+		if not translated["inputs"]:
+			blocked.append(
+				{
+					"employee": employee,
+					"employee_name": employee_doc.employee_name,
+					"reason": _("Nothing to declare"),
+				}
+			)
+			continue
+		gross = sum(row["amount"] for row in earnings)
+		avs = employee_doc.ch_avs_number.strip()
+		country = frappe.db.get_value("Country", employee_doc.ch_nationality, "code") or ""
+		marital = MARITAL_STATUS.get(employee_doc.get("marital_status") or "")
+		person = {
+			"avs_number": avs,
+			"employee": {
+				"name": employee_doc.employee_name,
+				"birthday": str(getdate(employee_doc.date_of_birth)),
+				"sex": normalize_sex(employee_doc.gender),
+				**({"marital": marital} if marital else {}),
+			},
+			"nationality": country.upper(),
+			"residence_country": (employee_doc.get("ch_residence_country") or "CH")[:2].upper(),
+			"contract": _contract_of(employee_doc, _base_wage(employee, company, end, gross), start),
+			"inputs": [{"code": row["code"], "amount": row["amount"]} for row in translated["inputs"]],
+		}
+		person["_employee"] = employee  # stays on this side: stripped before the call
+		people.append(person)
+		nets[avs] = round(net, 2)
+	return people, blocked, nets
+
+
+# --- what we do with it ---------------------------------------------------------------------------------------------------
+
+
+def push_month(company: str, year: int, month: int) -> dict:
+	"""Put the people and amounts of one month in the certified payroll; compare each net with ours.
+
+	Returns {"period", "pushed": [...], "closed": [...], "failed": [...], "blocked": [...]}: `closed` are people whose
+	payslip of that month the certified payroll already holds and validated (pushed by an earlier run: never rebuilt),
+	`failed` those it refused, `blocked` those that were not sent at all.
+	"""
+	people, blocked, nets = build_people(company, year, month)
+	period = f"{int(year)}-{int(month):02d}"
+	answer = {"period": period, "pushed": [], "closed": [], "failed": [], "blocked": blocked}
+	if not people:
+		return answer
+	employee_of = {person["avs_number"]: person.pop("_employee") for person in people}
+	reply = call_relay("push_payroll", {"period": period, "people": people, "validate": 1})
+	for result in reply["results"]:
+		avs = result.get("avs_number")
+		label = {"avs_number": avs, "employee": employee_of.get(avs)}
+		if result.get("ok"):
+			odoo_net = next((line["total"] for line in result["lines"] if line["code"] == "NET"), None)
+			our_net = nets.get(avs)
+			difference = None if odoo_net is None or our_net is None else round(odoo_net - our_net, 2)
+			answer["pushed"].append(
+				{
+					**label,
+					"our_net": our_net,
+					"certified_net": odoo_net,
+					"difference": difference,
+					"differs": difference is None or abs(difference) > NET_TOLERANCE,
+					"lines": result["lines"],
+				}
+			)
+		elif result.get("closed"):
+			answer["closed"].append(label)
+		else:
+			answer["failed"].append({**label, "reason": result.get("reason")})
+	return answer
+
+
+def months_of(declaration_type: str, year: int, declaration_month: int | None) -> list:
+	"""The months a declaration covers: the whole year up to its last month (the annual declaration holds them all)."""
+	last = 12 if declaration_type == "Year-End" else cint(declaration_month) or 12
+	return list(range(1, min(last, 12) + 1))
+
+
+def transmit_through_relay(
+	company: str, year: int, declaration_type: str, declaration_month, test: bool = True
+) -> dict:
+	"""Push every month of the declaration, then declare; the fields to store on the Swissdec Declaration.
+
+	Nothing is declared while a person is blocked or refused, and the reasons are returned in the log: a declaration sent
+	without somebody is wrong in a way nobody sees until the institution does.
+	"""
+	log, problems = [], []
+	months = months_of(declaration_type, year, declaration_month)
+	for month in months:
+		start, end = month_bounds(year, month)
+		if not frappe.db.exists(
+			"Salary Slip",
+			{"company": company, "docstatus": 1, "start_date": [">=", start], "end_date": ["<=", end]},
+		):
+			continue
+		pushed = push_month(company, year, month)
+		log.append(
+			f"{pushed['period']}: {len(pushed['pushed'])} pushed, {len(pushed['closed'])} already there, "
+			f"{len(pushed['failed'])} refused, {len(pushed['blocked'])} blocked"
+		)
+		problems += [
+			f"{pushed['period']} {row['employee_name']}: {row['reason']}" for row in pushed["blocked"]
+		]
+		problems += [f"{pushed['period']} {row['employee']}: {row['reason']}" for row in pushed["failed"]]
+		log += [
+			f"  {pushed['period']} {row['employee']}: our net {row['our_net']}, certified net {row['certified_net']} "
+			f"(difference {row['difference']})"
+			for row in pushed["pushed"]
+			if row["differs"]
+		]
+	if problems:
+		frappe.throw(
+			_("The declaration was not sent. Fix first:")
+			+ "<br>"
+			+ "<br>".join(frappe.utils.escape_html(p) for p in problems)
+		)
+	sent = call_relay("declare", {"year": int(year), "month": months[-1], "test": 1 if test else 0})
+	if not sent.get("sent"):
+		frappe.throw(
+			_("The certified payroll did not send the declaration: {0}").format(
+				frappe.utils.escape_html(str(sent.get("warnings") or ""))
+			)
+		)
+	log.append(f"declared up to month {months[-1]} ({'test' if test else 'real'}): report {sent['report']}")
+	return {
+		"transmission_id": f"{TRANSMISSION_PREFIX}{sent['declaration']}",
+		"final_status": "Transmitted",
+		"response_status": "Transmitted",
+		"response_message": _("Sent to the Swissdec test distributor") if test else _("Sent to Swissdec"),
+		"transmission_log": "\n".join(log),
+	}
+
+
+def check_relay_status(transmission_id: str) -> dict:
+	"""{"status": "Accepted" | "Rejected" | "Transmitted", "declaration_id", "message"} from what each institution answered."""
+	declaration = int(str(transmission_id)[len(TRANSMISSION_PREFIX) :])
+	state = call_relay("declaration_status", {"declaration": declaration})
+	results = state.get("results") or []
+	lines = [
+		f"{row.get('domain')}: {row.get('code') or row.get('result_state')} {row.get('message') or ''}".strip()
+		for row in results
+	]
+	if state.get("state") != "finished" or not results:
+		return {
+			"status": "Transmitted",
+			"declaration_id": state.get("swissdec_id"),
+			"message": _("Still processing"),
+		}
+	rejected = [
+		row for row in results if row.get("general_state") == "Error" or row.get("code") == "NOT_accepted"
+	]
+	return {
+		"status": "Rejected" if rejected else "Accepted",
+		"declaration_id": state.get("swissdec_id"),
+		"message": "\n".join(lines)[:1000],
+		"output": "\n".join(lines),
+	}
+
+
+def is_relay_transmission(transmission_id) -> bool:
+	return str(transmission_id or "").startswith(TRANSMISSION_PREFIX)

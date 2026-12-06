@@ -24,7 +24,9 @@ frappe.ui.form.on("Swissdec Declaration", {
 		// //// Neoffice — Neoffice does not transmit salary declarations (#3755): the XML
 		// made here is an internal preview, and the gateway buttons show only where the gateway is
 		// switched on (neoffice-maintenance#653).
-		const can_transmit = !!(frm.doc.__onload && frm.doc.__onload.transmission_enabled);
+		const certified_relay = !!(frm.doc.__onload && frm.doc.__onload.certified_relay);
+		const can_transmit =
+			!!(frm.doc.__onload && frm.doc.__onload.transmission_enabled) || certified_relay;
 		if (!can_transmit && !frm.is_new()) {
 			frm.set_intro(
 				__(
@@ -68,7 +70,7 @@ frappe.ui.form.on("Swissdec Declaration", {
 		}
 
 		// Transmit button
-		if (can_transmit && frm.doc.status === "Exported") {
+		if (can_transmit && frm.doc.status === "Exported" && !certified_relay) {
 			frm.add_custom_button(
 				__("Transmit"),
 				() => {
@@ -77,6 +79,30 @@ frappe.ui.form.on("Swissdec Declaration", {
 						() => {
 							frm.call("transmit").then(() => frm.refresh_fields());
 						}
+					);
+				},
+				__("Actions")
+			);
+		}
+
+		//// Neoffice — through the certified payroll the hub relays to: no XML of ours, so from "Validated" on,
+		//// and a test send unless the box is unticked (the hub refuses a real one it has not allowed).
+		if (certified_relay && ["Validated", "Exported"].includes(frm.doc.status)) {
+			frm.add_custom_button(
+				__("Send through the certified payroll"),
+				() => {
+					frappe.prompt(
+						{
+							fieldname: "test",
+							fieldtype: "Check",
+							label: __("Send as a test (Swissdec test mode)"),
+							default: 1,
+						},
+						(values) => {
+							frm.call("transmit", { test: values.test }).then(() => frm.reload_doc());
+						},
+						__("Send through the certified payroll"),
+						__("Send")
 					);
 				},
 				__("Actions")

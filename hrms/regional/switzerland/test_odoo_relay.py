@@ -1,0 +1,394 @@
+# //// Neoffice — added file (no upstream equivalent): unit tests of the HRMS-side client of the hub's
+# //// relay to the certified Odoo that transmits the Swissdec declarations.
+# Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
+# License: GNU General Public License v3. See license.txt
+
+"""What the relay client sends, refuses and reads back. No site and no network: the hub is a mock.
+
+python -m unittest hrms.regional.switzerland.test_odoo_relay
+"""
+
+import json
+import unittest
+from unittest import mock
+
+import frappe
+
+from hrms.regional.switzerland import odoo_relay as relay
+
+CREDENTIAL = "SRV-0001:" + "a" * 64
+
+
+def employee(**overrides):
+	values = {
+		"employee_name": "Test Person",
+		"ch_avs_number": "756.1234.5678.97",
+		"date_of_birth": "1990-03-10",
+		"gender": "Female",
+		"marital_status": "Single",
+		"permanent_address": "Rue du Relais 3\n1950 Sion",
+		"ch_nationality": "Switzerland",
+		"ch_fiscal_canton": "VS",
+		"ch_permit_type": "",
+		"date_of_joining": "2026-01-01",
+		"ch_work_percentage": 100,
+	}
+	values.update(overrides)
+	return frappe._dict(values)
+
+
+class _Case(unittest.TestCase):
+	def conf(self, **values):
+		patcher = mock.patch.object(relay.frappe, "conf", frappe._dict(values))
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def setUp(self):
+		# `frappe.db` is bound to a site, and there is none here: a stand-in the cases set up.
+		self.db = mock.MagicMock()
+		for patcher in (
+			mock.patch.object(relay, "_", lambda text: text),
+			mock.patch.object(relay.frappe, "throw", self._throw),
+			mock.patch.object(relay.frappe, "db", self.db),
+		):
+			patcher.start()
+			self.addCleanup(patcher.stop)
+
+	@staticmethod
+	def _throw(message, exc=Exception):
+		raise exc(message)
+
+
+class TestTheSwitch(_Case):
+	def test_it_is_off_by_default(self):
+		self.conf()
+		self.assertFalse(relay.relay_enabled())
+
+	def test_the_switch_alone_is_not_enough_without_the_credential_the_update_writes(self):
+		self.conf(swissdec_odoo_relay=1)
+		self.assertFalse(relay.relay_enabled())
+
+	def test_the_credential_alone_is_not_enough_without_the_switch(self):
+		self.conf(instance_credential_swissdec_odoo=CREDENTIAL)
+		self.assertFalse(relay.relay_enabled())
+
+	def test_both_turn_it_on(self):
+		self.conf(swissdec_odoo_relay=1, instance_credential_swissdec_odoo=CREDENTIAL)
+		self.assertTrue(relay.relay_enabled())
+
+
+class TestTheCall(_Case):
+	def setUp(self):
+		super().setUp()
+		self.conf(swissdec_odoo_relay=1, instance_credential_swissdec_odoo=CREDENTIAL)
+
+	def answer(self, status=200, body=None):
+		response = mock.Mock(status_code=status)
+		response.json.return_value = body if body is not None else {"message": {"ok": True}}
+		return response
+
+	def test_a_call_carries_the_credential_in_the_header_only(self):
+		with mock.patch.object(relay.requests, "post", return_value=self.answer()) as post:
+			self.assertEqual(relay.call_relay("status"), {"ok": True})
+		url = post.call_args.args[0]
+		self.assertEqual(
+			url, "https://neoservice.neoffice.me/api/method/neoffice_devops.api.swissdec_relay.status"
+		)
+		self.assertEqual(post.call_args.kwargs["headers"], {"X-Instance-Credential": CREDENTIAL})
+		self.assertNotIn(CREDENTIAL, json.dumps(post.call_args.kwargs["json"]))
+		self.assertNotIn(CREDENTIAL, url)
+
+	def test_nothing_is_sent_while_the_relay_is_off(self):
+		self.conf()
+		with mock.patch.object(relay.requests, "post") as post:
+			with self.assertRaises(Exception):
+				relay.call_relay("status")
+		post.assert_not_called()
+
+	def test_a_hub_address_that_is_not_https_is_refused_before_anything_is_sent(self):
+		self.conf(
+			swissdec_odoo_relay=1,
+			instance_credential_swissdec_odoo=CREDENTIAL,
+			swissdec_relay_url="http://hub.example",
+		)
+		with mock.patch.object(relay.requests, "post") as post:
+			with self.assertRaises(Exception):
+				relay.call_relay("status")
+		post.assert_not_called()
+
+	def test_a_refusal_of_the_credential_says_what_to_ask_and_never_shows_it(self):
+		body = {"_server_messages": json.dumps([json.dumps({"message": "Invalid instance credential"})])}
+		with mock.patch.object(relay.requests, "post", return_value=self.answer(401, body)):
+			with self.assertRaises(Exception) as raised:
+				relay.call_relay("status")
+		self.assertIn("Neoservice", str(raised.exception))
+		self.assertNotIn(CREDENTIAL, str(raised.exception))
+
+	def test_an_error_of_the_hub_is_shown_by_its_message(self):
+		body = {"_server_messages": json.dumps([json.dumps({"message": "A person needs a name"})])}
+		with mock.patch.object(relay.requests, "post", return_value=self.answer(417, body)):
+			with self.assertRaises(Exception) as raised:
+				relay.call_relay("push_payroll")
+		self.assertIn("A person needs a name", str(raised.exception))
+
+	def test_a_hub_that_cannot_be_reached_says_nothing_was_sent(self):
+		with mock.patch.object(relay.requests, "post", side_effect=relay.requests.ConnectionError("down")):
+			with self.assertRaises(Exception) as raised:
+				relay.call_relay("status")
+		self.assertIn("Nothing was sent", str(raised.exception))
+
+
+class TestWhoCanGo(_Case):
+	def test_a_complete_person_goes(self):
+		self.assertEqual(
+			relay._blocked_reason(employee(), [{"code": "1000", "amount": 5000, "component": "Basic"}]), ""
+		)
+
+	def test_each_missing_fact_blocks_the_person_with_its_reason(self):
+		earnings = [{"code": "1000", "amount": 5000, "component": "Basic"}]
+		for field, expected in (
+			("ch_avs_number", "AVS"),
+			("date_of_birth", "birth"),
+			("gender", "gender"),
+			("permanent_address", "address"),
+			("ch_nationality", "nationality"),
+			("ch_fiscal_canton", "canton"),
+		):
+			with self.subTest(field=field):
+				self.assertIn(expected, relay._blocked_reason(employee(**{field: ""}), earnings))
+
+	def test_an_earning_without_a_swiss_wage_type_blocks_the_person_and_names_it(self):
+		reason = relay._blocked_reason(employee(), [{"code": "", "amount": 10, "component": "Mystery bonus"}])
+		self.assertIn("Mystery bonus", reason)
+
+	def test_a_source_tax_person_is_blocked_until_their_municipality_is_carried_over(self):
+		earnings = [{"code": "1000", "amount": 5000, "component": "Basic"}]
+		self.assertIn("source tax", relay._blocked_reason(employee(ch_qst_subject=1), earnings))
+
+
+class TestWhatIsSent(_Case):
+	def build(self, person=None, earnings=None, slips=None):
+		earnings = (
+			earnings
+			if earnings is not None
+			else [
+				{"code": "1000", "amount": 4000.0, "component": "Basic"},
+				{"code": "1180", "amount": 300.0, "component": "13th"},
+				{"code": "1181", "amount": 200.0, "component": "13th paid"},
+				{"code": "6000", "amount": 50.0, "component": "Expenses"},
+			]
+		)
+		patches = (
+			mock.patch.object(
+				relay.frappe,
+				"get_all",
+				return_value=slips or [frappe._dict(employee="EMP-1", net_pay=3900.0)],
+			),
+			mock.patch.object(relay.frappe, "get_doc", return_value=person or employee()),
+			mock.patch.object(relay, "earnings_of_month", return_value=earnings),
+		)
+		self.db.get_value.side_effect = lambda dt, *a, **k: "ch" if dt == "Country" else 5000
+		for patcher in patches:
+			patcher.start()
+			self.addCleanup(patcher.stop)
+		return relay.build_people("Test Company", 2026, 11)
+
+	def test_the_amounts_go_under_their_swissdec_wage_type_and_the_ones_that_map_together_are_added(self):
+		people, blocked, nets = self.build()
+		self.assertEqual(blocked, [])
+		inputs = {row["code"]: row["amount"] for row in people[0]["inputs"]}
+		self.assertEqual(inputs["WT_1000"], 4000.0)
+		self.assertEqual(inputs["WT_1200"], 500.0)  # 1180 and 1181 are both the 13th month
+		self.assertNotIn("WT_6000", inputs)  # expenses are not wages
+
+	def test_the_identity_goes_with_the_amounts(self):
+		(person,), _blocked, nets = self.build()
+		self.assertEqual(person["avs_number"], "756.1234.5678.97")
+		self.assertEqual(
+			person["employee"],
+			{"name": "Test Person", "birthday": "1990-03-10", "sex": "female", "marital": "single"},
+		)
+		self.assertEqual(person["nationality"], "CH")
+		contract = person["contract"]
+		self.assertEqual(
+			(contract["private_street"], contract["private_zip"], contract["private_city"]),
+			("Rue du Relais 3", "1950", "Sion"),
+		)
+		self.assertEqual(contract["l10n_ch_canton"], "VS")
+		self.assertEqual(contract["wage_type"], "monthly")
+		self.assertEqual(nets, {"756.1234.5678.97": 3900.0})
+
+	def test_a_cross_border_commuter_is_declared_from_abroad(self):
+		(person,), _b, _n = self.build(person=employee(ch_permit_type="Permit G (Cross-border)"))
+		self.assertEqual(person["contract"]["l10n_ch_canton"], "EX")
+		self.assertEqual(person["contract"]["l10n_ch_residence_category"], "crossBorder-G")
+		self.assertIs(person["contract"]["l10n_ch_cross_border_commuter"], True)
+
+	def test_a_person_who_cannot_go_is_reported_and_not_sent(self):
+		people, blocked, _nets = self.build(person=employee(ch_avs_number=""))
+		self.assertEqual(people, [])
+		self.assertEqual(blocked[0]["employee"], "EMP-1")
+		self.assertIn("AVS", blocked[0]["reason"])
+
+	def test_no_secret_and_no_instance_name_is_in_what_a_person_carries_to_the_hub(self):
+		(person,), _b, _n = self.build()
+		self.assertNotIn("company_id", person["contract"])
+		self.assertNotIn(CREDENTIAL, json.dumps(person))
+
+
+PERSON = {"avs_number": "756.1234.5678.97", "_employee": "EMP-1", "inputs": []}
+
+
+class TestPushingAMonth(_Case):
+	def push(self, results):
+		sent = {}
+
+		def call(method, payload=None):
+			sent[method] = payload
+			return {"results": results}
+
+		with mock.patch.object(
+			relay, "build_people", return_value=([dict(PERSON)], [], {"756.1234.5678.97": 3900.0})
+		):
+			with mock.patch.object(relay, "call_relay", side_effect=call):
+				return relay.push_month("Test Company", 2026, 11), sent
+
+	def test_our_own_employee_name_never_leaves_the_instance(self):
+		_answer, sent = self.push([{"avs_number": "756.1234.5678.97", "ok": True, "lines": []}])
+		self.assertNotIn("_employee", json.dumps(sent["push_payroll"]))
+
+	def test_a_net_that_agrees_is_pushed_and_a_net_that_does_not_is_marked(self):
+		lines = [{"code": "NET", "name": "Net", "total": 3900.0}]
+		answer, _s = self.push([{"avs_number": "756.1234.5678.97", "ok": True, "lines": lines}])
+		self.assertFalse(answer["pushed"][0]["differs"])
+		lines = [{"code": "NET", "name": "Net", "total": 3871.5}]
+		answer, _s = self.push([{"avs_number": "756.1234.5678.97", "ok": True, "lines": lines}])
+		self.assertTrue(answer["pushed"][0]["differs"])
+		self.assertEqual(answer["pushed"][0]["difference"], -28.5)
+
+	def test_a_payslip_already_validated_there_is_counted_as_closed_not_as_a_failure(self):
+		answer, _s = self.push(
+			[{"avs_number": "756.1234.5678.97", "ok": False, "closed": True, "reason": "closed"}]
+		)
+		self.assertEqual((len(answer["closed"]), len(answer["failed"])), (1, 0))
+
+	def test_a_refusal_is_a_failure_with_its_reason(self):
+		answer, _s = self.push(
+			[{"avs_number": "756.1234.5678.97", "ok": False, "reason": "A person needs a name"}]
+		)
+		self.assertEqual(answer["failed"][0]["reason"], "A person needs a name")
+
+
+class TestDeclaring(_Case):
+	def month(self, **overrides):
+		base = {"period": "2026-11", "pushed": [], "closed": [], "failed": [], "blocked": []}
+		base.update(overrides)
+		return base
+
+	def run_transmit(self, pushed, sent=None, test=True):
+		calls = []
+
+		def call(method, payload=None):
+			calls.append((method, payload))
+			return sent or {"sent": True, "report": 4, "declaration": 9, "warnings": []}
+
+		self.db.exists.return_value = True
+		with (
+			mock.patch.object(relay, "push_month", return_value=pushed),
+			mock.patch.object(relay, "call_relay", side_effect=call),
+		):
+			return relay.transmit_through_relay("Test Company", 2026, "Monthly", 11, test=test), calls
+
+	def test_the_annual_declaration_covers_the_year_and_a_monthly_one_stops_at_its_month(self):
+		self.assertEqual(relay.months_of("Year-End", 2026, None), list(range(1, 13)))
+		self.assertEqual(relay.months_of("Monthly", 2026, 6), [1, 2, 3, 4, 5, 6])
+
+	def test_nothing_is_declared_while_somebody_is_blocked(self):
+		blocked = [{"employee": "EMP-1", "employee_name": "A Person", "reason": "No AVS number"}]
+		self.db.exists.return_value = True
+		with mock.patch.object(relay, "push_month", return_value=self.month(blocked=blocked)):
+			with mock.patch.object(relay, "call_relay") as call:
+				with self.assertRaises(Exception) as raised:
+					relay.transmit_through_relay("Test Company", 2026, "Monthly", 1, test=True)
+		self.assertIn("A Person", str(raised.exception))
+		call.assert_not_called()
+
+	def test_nothing_is_declared_while_the_certified_payroll_refused_somebody(self):
+		failed = [
+			{"employee": "EMP-1", "avs_number": "x", "reason": "The certified payroll refused this person"}
+		]
+		self.db.exists.return_value = True
+		with mock.patch.object(relay, "push_month", return_value=self.month(failed=failed)):
+			with mock.patch.object(relay, "call_relay") as call:
+				with self.assertRaises(Exception):
+					relay.transmit_through_relay("Test Company", 2026, "Monthly", 1, test=True)
+		call.assert_not_called()
+
+	def test_a_clean_push_is_declared_in_test_mode_by_default_and_the_declaration_is_followed_by_its_id(self):
+		result, calls = self.run_transmit(self.month())
+		declare = next(payload for method, payload in calls if method == "declare")
+		self.assertEqual(declare, {"year": 2026, "month": 11, "test": 1})
+		self.assertEqual(result["transmission_id"], "odoo:9")
+		self.assertEqual(result["final_status"], "Transmitted")
+
+	def test_a_real_send_is_asked_as_real_and_the_hub_decides(self):
+		_result, calls = self.run_transmit(self.month(), test=False)
+		self.assertEqual(next(payload for method, payload in calls if method == "declare")["test"], 0)
+
+	def test_a_declaration_the_certified_payroll_did_not_send_is_an_error_with_its_warnings(self):
+		with self.assertRaises(Exception) as raised:
+			self.run_transmit(
+				self.month(),
+				sent={"sent": False, "report": 4, "declaration": None, "warnings": "missing member number"},
+			)
+		self.assertIn("missing member number", str(raised.exception))
+
+	def test_a_difference_of_net_is_written_in_the_log(self):
+		differing = {
+			"employee": "EMP-1",
+			"our_net": 3900.0,
+			"certified_net": 3871.5,
+			"difference": -28.5,
+			"differs": True,
+		}
+		result, _c = self.run_transmit(self.month(pushed=[differing]))
+		self.assertIn("-28.5", result["transmission_log"])
+
+
+class TestReadingTheAnswer(_Case):
+	def status(self, state, results):
+		with mock.patch.object(
+			relay, "call_relay", return_value={"state": state, "swissdec_id": "abc", "results": results}
+		):
+			return relay.check_relay_status("odoo:9")
+
+	def test_a_declaration_still_running_stays_transmitted(self):
+		self.assertEqual(self.status("plausibility", [])["status"], "Transmitted")
+
+	def test_every_institution_accepting_makes_it_accepted(self):
+		results = [{"domain": "AHV-AVS", "general_state": "Success", "code": "", "message": ""}]
+		self.assertEqual(self.status("finished", results)["status"], "Accepted")
+
+	def test_one_institution_refusing_makes_it_rejected_with_its_sentence(self):
+		results = [
+			{"domain": "AHV-AVS", "general_state": "Success", "code": "", "message": ""},
+			{
+				"domain": "UVG-LAA",
+				"general_state": "Error",
+				"code": "NOT_accepted",
+				"message": "The partner number is not valid",
+			},
+		]
+		answer = self.status("finished", results)
+		self.assertEqual(answer["status"], "Rejected")
+		self.assertIn("The partner number is not valid", answer["message"])
+		self.assertEqual(answer["declaration_id"], "abc")
+
+	def test_only_a_transmission_id_made_by_the_relay_is_read_from_the_relay(self):
+		self.assertTrue(relay.is_relay_transmission("odoo:9"))
+		self.assertFalse(relay.is_relay_transmission("TX-123"))
+		self.assertFalse(relay.is_relay_transmission(None))
+
+
+if __name__ == "__main__":
+	unittest.main()
