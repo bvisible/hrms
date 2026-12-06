@@ -357,7 +357,8 @@ def transmit_through_relay(
 		"transmission_id": f"{TRANSMISSION_PREFIX}{sent['declaration']}",
 		"final_status": "Transmitted",
 		"response_status": "Transmitted",
-		"response_message": _("Sent to the Swissdec test distributor") if test else _("Sent to Swissdec"),
+		# The name of the certification label is not shown to a user (test_trademark_name).
+		"response_message": _("Sent as a test") if test else _("Sent to the institutions"),
 		"transmission_log": "\n".join(log),
 	}
 

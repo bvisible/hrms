@@ -95,7 +95,7 @@ frappe.ui.form.on("Swissdec Declaration", {
 						{
 							fieldname: "test",
 							fieldtype: "Check",
-							label: __("Send as a test (Swissdec test mode)"),
+							label: __("Send as a test (no real declaration)"),
 							default: 1,
 						},
 						(values) => {
