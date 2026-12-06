@@ -262,7 +262,22 @@ function relay_blockers_html(blocked) {
 		person.reasons.set(key, reason);
 		people.set(row.employee, person);
 	}
-	const month = (period) => moment(`${period}-01`).format("MMMM YYYY");
+	// The desk's own month names (moment keeps English on a French desk).
+	const names = [
+		"January",
+		"February",
+		"March",
+		"April",
+		"May",
+		"June",
+		"July",
+		"August",
+		"September",
+		"October",
+		"November",
+		"December",
+	];
+	const month = (period) => `${__(names[Number(period.slice(5, 7)) - 1])} ${period.slice(0, 4)}`;
 	const when = (periods) => {
 		const sorted = [...new Set(periods)].sort();
 		if (!sorted.length) return "";
@@ -271,22 +286,26 @@ function relay_blockers_html(blocked) {
 	};
 	const blocks = [...people.values()].map((person) => {
 		const lines = [...person.reasons.values()].map((reason) => {
-			const parts = [`<span>${esc(reason.reason)}</span>`];
+			// The reason on its line; under it, in grey, the months it holds and where it is fixed.
+			const details = [];
 			const period = when(reason.periods);
-			if (period) parts.push(`<span class="text-muted">· ${esc(period)}</span>`);
+			if (period) details.push(esc(period));
 			for (const component of reason.components || []) {
-				parts.push(
+				details.push(
 					link(frappe.utils.get_form_link("Salary Component", component), component),
 				);
 			}
 			if (reason.ours) {
-				parts.push(
+				details.push(
 					`<span class="indicator-pill gray">${__("To be done by Neoservice")}</span>`,
 				);
 			} else if (reason.help) {
-				parts.push(link(reason.help, __("How to fill it in")));
+				details.push(link(reason.help, __("How to fill it in")));
 			}
-			return `<li style="margin: 4px 0">${parts.join(" ")}</li>`;
+			return `<li style="margin: 6px 0">
+				<div>${esc(reason.reason)}</div>
+				<div class="text-muted small" style="margin-top: 2px">${details.join(" · ")}</div>
+			</li>`;
 		});
 		return `<div style="padding: 12px 0; border-top: 1px solid var(--border-color)">
 			<a href="${esc(
