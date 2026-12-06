@@ -124,6 +124,16 @@ class TestTheCall(_Case):
 		self.assertIn("Neoservice", str(raised.exception))
 		self.assertNotIn(CREDENTIAL, str(raised.exception))
 
+	def test_a_refusal_of_what_was_asked_says_the_hubs_reason_and_not_that_the_relay_is_off(self):
+		body = {
+			"_server_messages": json.dumps([json.dumps({"message": "A real transmission is not allowed"})])
+		}
+		with mock.patch.object(relay.requests, "post", return_value=self.answer(403, body)):
+			with self.assertRaises(Exception) as raised:
+				relay.call_relay("declare")
+		self.assertIn("A real transmission is not allowed", str(raised.exception))
+		self.assertNotIn("does not serve", str(raised.exception))
+
 	def test_an_error_of_the_hub_is_shown_by_its_message(self):
 		body = {"_server_messages": json.dumps([json.dumps({"message": "A person needs a name"})])}
 		with mock.patch.object(relay.requests, "post", return_value=self.answer(417, body)):

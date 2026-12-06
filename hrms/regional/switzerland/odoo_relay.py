@@ -115,12 +115,16 @@ def call_relay(method: str, payload: dict | None = None):
 		)
 	except requests.RequestException:
 		frappe.throw(_("The hub could not be reached. Nothing was sent to the certified payroll."))
-	if response.status_code in (401, 403):
+	if response.status_code == 401:
 		frappe.throw(
 			_(
 				"The hub does not serve this instance's declarations yet: ask Neoservice to switch the relay on for it. ({0})"
 			).format(_hub_message(response))
 		)
+	if response.status_code == 403:
+		# A refusal of what was asked (a real send not allowed, no company yet): the hub says which, and nothing else is
+		# implied; only a credential it does not know (401) means the relay does not serve this instance.
+		frappe.throw(_("The hub refused: {0}").format(_hub_message(response)))
 	if response.status_code >= 400:
 		frappe.throw(_("The certified payroll answered: {0}").format(_hub_message(response)))
 	return response.json().get("message")

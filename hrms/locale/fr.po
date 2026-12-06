@@ -26574,3 +26574,8 @@ msgstr "À faire par Neoservice"
 #, python-brace-format
 msgid "{0} people to complete before sending"
 msgstr "{0} personnes à compléter avant l'envoi"
+
+#: hrms/regional/switzerland/odoo_relay.py:127
+#, python-brace-format
+msgid "The hub refused: {0}"
+msgstr "Le hub a refusé l'envoi : {0}"
