@@ -1102,6 +1102,16 @@ def get_custom_fields():
 		# //// Neoffice — added (neoffice-maintenance#2793): HR Settings names the vacation leave type, so the payroll
 		# //// finds it whatever it is called (vacation_field, vacation_leave_type below).
 		"HR Settings": [vacation_field()],
+		# //// Neoffice — added (05.12.2026): a list somebody is planned against gets its next year by itself
+		# //// (public_holidays.extend_holiday_lists_in_use); this box leaves a list as it is.
+		"Holiday List": [
+			{
+				"fieldname": "ch_no_next_year",
+				"label": "Do not add the next year by itself",
+				"fieldtype": "Check",
+				"insert_after": "total_holidays",
+			}
+		],
 	}
 
 

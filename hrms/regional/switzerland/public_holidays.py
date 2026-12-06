@@ -22,18 +22,27 @@ The choice is kept on the company's social insurance configuration by holiday NA
 dates move, and a monthly job writes each new year before it starts. This list is the payroll's
 own: the webshop's holds the shop's closing days only, and would close the shop every weekend if
 the two were shared.
+
+Any other list somebody is planned against (a company's default, an employee's) gets its next year
+too, from a daily job, six months before it ends: its days of the week and the legal holidays it
+closes (extend_holiday_lists_in_use).
 """
 
 import datetime
 import json
+from collections import Counter
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, getdate, nowdate
+from frappe.utils import add_days, add_months, add_years, cint, formatdate, getdate, nowdate
 
 OPENHOLIDAYS_ENDPOINT = "https://openholidaysapi.org/PublicHolidays"
 TIMEOUT = 20
 WEEKEND = ((5, "Saturday"), (6, "Sunday"))
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+# How far ahead a list somebody is planned against must reach, and the Holiday List box that leaves one as it is.
+MONTHS_AHEAD = 6
+OPT_OUT = "ch_no_next_year"
 # The language python-holidays and the provider give the names in, by the site's language.
 LANGUAGES = {"fr": "fr", "de": "de", "it": "it", "en": "en_US"}
 
@@ -289,3 +298,212 @@ def top_up_holiday_lists():
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error("Public holidays: yearly top-up failed", frappe.get_traceback())
+
+
+# //// Neoffice — added (05.12.2026): every list somebody is planned against reaches ahead, not only the
+# //// payroll's. A list that stopped on 31.12 left January's Sundays and New Year proposed for appointments.
+def reach(today=None):
+	"""The day a list in use must reach: MONTHS_AHEAD from today."""
+	return getdate(add_months(today or nowdate(), MONTHS_AHEAD))
+
+
+def lists_to_extend(until):
+	"""The Holiday Lists somebody is planned against that stop before ``until``: a company's default
+	or an active employee's. The payroll's own lists are left to top_up_holiday_lists."""
+	used = set(
+		frappe.get_all(
+			"Company", filters={"default_holiday_list": ["is", "set"]}, pluck="default_holiday_list"
+		)
+	)
+	used.update(
+		frappe.get_all(
+			"Employee", filters={"status": "Active", "holiday_list": ["is", "set"]}, pluck="holiday_list"
+		)
+	)
+	if frappe.db.table_exists("Swiss Social Insurance Config"):
+		used.difference_update(
+			frappe.get_all(
+				"Swiss Social Insurance Config",
+				filters={"holiday_list": ["is", "set"], "canton": ["is", "set"]},
+				pluck="holiday_list",
+			)
+		)
+	if not used:
+		return []
+	filters = {"name": ["in", sorted(used)], "to_date": ["<", getdate(until)]}
+	if frappe.db.has_column("Holiday List", OPT_OUT):
+		filters[OPT_OUT] = 0
+	return frappe.get_all("Holiday List", filters=filters, pluck="name", order_by="name")
+
+
+def _last_year(doc):
+	"""(first, last) day of the last twelve months the list covers."""
+	end = getdate(doc.to_date)
+	return max(getdate(doc.from_date), getdate(add_days(add_years(end, -1), 1))), end
+
+
+def weekly_days(doc):
+	"""The days of the week a list closes, as numbers (Monday is 0), read from its last twelve months:
+	a day closed at least every other week. A single day closed once is not one of them."""
+	start, end = _last_year(doc)
+	weeks = ((end - start).days + 1) / 7
+	closed = Counter(
+		getdate(row.holiday_date).weekday()
+		for row in doc.holidays
+		if cint(row.weekly_off) and start <= getdate(row.holiday_date) <= end
+	)
+	return {weekday for weekday, count in closed.items() if count * 2 >= weeks}
+
+
+def _companies_using(list_name):
+	"""The companies whose default list it is, else those of the active employees who follow it."""
+	companies = frappe.get_all(
+		"Company", filters={"default_holiday_list": list_name}, pluck="name", order_by="name"
+	)
+	if companies:
+		return companies
+	followers = frappe.get_all(
+		"Employee", filters={"holiday_list": list_name, "status": "Active"}, pluck="company"
+	)
+	return [company for company, _people in Counter(followers).most_common()]
+
+
+def _payroll_canton(company):
+	if not frappe.db.table_exists("Swiss Social Insurance Config"):
+		return None
+	rows = frappe.get_all(
+		"Swiss Social Insurance Config",
+		filters={"company": company, "canton": ["is", "set"]},
+		pluck="canton",
+		order_by="is_default desc",
+		limit=1,
+	)
+	return rows[0] if rows else None
+
+
+def _address_canton(company):
+	"""The canton of the company's address, read from its postal code (the ERP's Swiss postal codes)."""
+	if not frappe.db.table_exists("Pincode"):
+		return None
+	rows = frappe.db.sql(
+		"""SELECT a.pincode FROM `tabAddress` a JOIN `tabDynamic Link` dl
+		ON dl.parent = a.name AND dl.parenttype = 'Address'
+		WHERE dl.link_doctype = 'Company' AND dl.link_name = %s AND COALESCE(a.disabled, 0) = 0
+		ORDER BY a.is_your_company_address DESC, a.is_primary_address DESC, a.modified DESC LIMIT 1""",
+		company,
+	)
+	pincode = (rows[0][0] or "").strip() if rows else ""
+	if not pincode:
+		return None
+	cantons = set(frappe.get_all("Pincode", filters={"pincode": pincode}, pluck="canton_code"))
+	cantons = {(canton or "").strip().upper() for canton in cantons} - {""}
+	# a postal code shared by two cantons says neither
+	return cantons.pop() if len(cantons) == 1 else None
+
+
+def canton_of(doc):
+	"""(country code, canton) whose public holidays a list follows: its own country and region, else
+	the payroll's canton or the postal code of a company that uses it. The country is None for a
+	company outside Switzerland whose list names none; the canton is None when nothing says it."""
+	country = (doc.get("country") or "").strip().upper()
+	if country and country != "CH":
+		return country, doc.get("subdivision") or None
+	if doc.get("subdivision"):
+		return "CH", doc.subdivision
+	companies = _companies_using(doc.name)
+	if not country and companies:
+		if (frappe.db.get_value("Company", companies[0], "country") or "Switzerland") != "Switzerland":
+			return None, None
+	for company in companies:
+		canton = _payroll_canton(company) or _address_canton(company)
+		if canton:
+			return "CH", canton
+	return "CH", None
+
+
+def _worked_holidays(doc, canton):
+	"""The names of the legal holidays the company works: those on a day the list's last twelve months
+	leave open. None of them for a list that closes no legal holiday at all: it never listed any."""
+	start, end = _last_year(doc)
+	listed = {getdate(row.holiday_date) for row in doc.holidays}
+	closed, worked = set(), set()
+	for year in range(start.year, end.year + 1):
+		for day, name in legal_holidays(canton, year).items():
+			if start <= day <= end:
+				(closed if day in listed else worked).add(name)
+	return worked - closed if closed else set()
+
+
+def _what_was_added(first, last, weekly, public, country, canton):
+	language = _language()
+	period = f"{formatdate(first)} – {formatdate(last)}"
+	if country != "CH":
+		said = _(
+			"Neoffice added the period {0} to this list, with its days of the week ({1} days). Add the public holidays by hand.",
+			lang=language,
+		).format(period, weekly)
+	elif canton:
+		said = _(
+			"Neoffice added the period {0} to this list: {1} weekly days off and {2} public holidays of the canton {3}. Check the dates and add your own closing days.",
+			lang=language,
+		).format(period, weekly, public, canton)
+	else:
+		said = _(
+			"Neoffice added the period {0} to this list: {1} weekly days off and {2} public holidays of the whole country, as no canton is set. Choose the region of the list and check the dates.",
+			lang=language,
+		).format(period, weekly, public)
+	return said + " " + _("Tick « Do not add the next year by itself » to stop this.", lang=language)
+
+
+def extend_holiday_list(list_name, until):
+	"""Add to a list the years it lacks to reach ``until``: its days of the week, and the legal public
+	holidays it closes. Days typed by hand are not copied: only the company knows next year's bridge."""
+	doc = frappe.get_doc("Holiday List", list_name)
+	until, end = getdate(until), getdate(doc.to_date)
+	if end >= until:
+		return None
+	january = datetime.date(getdate(nowdate()).year, 1, 1)
+	weekly = weekly_days(doc)
+	country, canton = canton_of(doc)
+	worked = _worked_holidays(doc, canton) if country == "CH" else set()
+	language = _language()
+	listed = {getdate(row.holiday_date) for row in doc.holidays}
+	first, added_weekly, added_public = None, 0, 0
+	while end < until:
+		start, end = getdate(add_days(end, 1)), getdate(add_years(end, 1))
+		if start < january:  # a list long out of date: the years gone are of no use to anybody
+			start, end = january, datetime.date(january.year, 12, 31)
+		first = first or start
+		public = {}
+		if country == "CH":
+			for year in range(start.year, end.year + 1):
+				public.update(
+					{day: name for day, name in legal_holidays(canton, year).items() if name not in worked}
+				)
+		day = start
+		while day <= end:
+			if day not in listed and day in public:
+				doc.append("holidays", {"holiday_date": day, "description": public[day], "weekly_off": 0})
+				added_public += 1
+			elif day not in listed and day.weekday() in weekly:
+				label = _(WEEKDAYS[day.weekday()], lang=language)
+				doc.append("holidays", {"holiday_date": day, "description": label, "weekly_off": 1})
+				added_weekly += 1
+			day += datetime.timedelta(days=1)
+	doc.to_date = end
+	doc.flags.ignore_permissions = True
+	doc.save()
+	doc.add_comment("Info", _what_was_added(first, end, added_weekly, added_public, country, canton))
+	return {"holiday_list": doc.name, "to_date": end, "weekly": added_weekly, "public": added_public}
+
+
+def extend_holiday_lists_in_use():
+	"""Daily: every Holiday List somebody is planned against reaches MONTHS_AHEAD (extend_holiday_list)."""
+	until = reach()
+	for name in lists_to_extend(until):
+		try:
+			extend_holiday_list(name, until)
+			frappe.db.commit()
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error("Holiday lists: next year not added", f"{name}\n{frappe.get_traceback()}")

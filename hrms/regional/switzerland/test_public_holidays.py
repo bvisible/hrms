@@ -8,6 +8,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import getdate
 
@@ -219,3 +220,137 @@ class TestTheLanguageOfTheNames(HolidaysCase):
 		self.assertEqual(rows[datetime.date(2027, 1, 1)].description, "Nouvel An")
 		self.assertIn(EASTER_MONDAY, rows)  # the local day chosen by its French name
 		self.assertNotIn(CORPUS_CHRISTI, rows)  # the legal day unticked by its French name
+
+
+# //// Neoffice — every list somebody is planned against reaches ahead (05.12.2026): a list that stopped on 31.12 left
+# //// January's Sundays and New Year proposed for appointments.
+class TestEveryListInUseReachesAhead(HolidaysCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		from hrms.regional.switzerland.setup import get_custom_fields
+
+		fields = get_custom_fields().get("Holiday List")
+		if fields:
+			create_custom_fields({"Holiday List": fields})
+
+	def ending_list(self, name, weekdays=(5, 6), public=(), **more):
+		"""A list of 2026 closing `weekdays` every week and the `public` (date, name) days."""
+		doc = frappe.get_doc(
+			{
+				"doctype": "Holiday List",
+				"holiday_list_name": name,
+				"from_date": "2026-01-01",
+				"to_date": "2026-12-31",
+				**more,
+			}
+		)
+		taken = {getdate(date) for date, _label in public}
+		for date, label in public:
+			doc.append("holidays", {"holiday_date": date, "description": label, "weekly_off": 0})
+		one = datetime.date(2026, 1, 1)
+		while one.year == 2026:
+			if one.weekday() in weekdays and one not in taken:
+				doc.append("holidays", {"holiday_date": one, "description": "weekly", "weekly_off": 1})
+			one += datetime.timedelta(days=1)
+		return doc.insert(ignore_permissions=True).name
+
+	def extended(self, name, today="2026-07-01"):
+		with patch.object(public_holidays, "nowdate", return_value=today):
+			public_holidays.extend_holiday_list(name, public_holidays.reach(today))
+		doc = frappe.get_doc("Holiday List", name)
+		return doc, {getdate(row.holiday_date): row.weekly_off for row in doc.holidays}
+
+	def vaud(self, left_open=()):
+		"""Vaud's legal holidays of 2026 as a company's list holds them, but those it works."""
+		return [
+			(date, label)
+			for date, label in public_holidays.legal_holidays("VD", 2026).items()
+			if label not in left_open
+		]
+
+	def test_a_year_is_added_with_the_weekly_days_and_the_cantons_holidays(self):
+		name = self.ending_list("_Test Ending Vaud", public=self.vaud(), country="CH", subdivision="VD")
+		doc, days = self.extended(name)
+		self.assertEqual(getdate(doc.to_date), datetime.date(2027, 12, 31))
+		self.assertEqual(days[datetime.date(2027, 1, 1)], 0)  # New Year, a Friday
+		self.assertEqual(days[datetime.date(2027, 3, 29)], 0)  # Easter Monday, on its new date
+		self.assertEqual(days[datetime.date(2027, 1, 17)], 1)  # a Sunday
+		self.assertEqual(days[datetime.date(2027, 1, 16)], 1)  # a Saturday
+		self.assertNotIn(datetime.date(2027, 1, 18), days)  # a Monday somebody works
+		said = frappe.get_all(
+			"Comment",
+			filters={"reference_doctype": "Holiday List", "reference_name": name, "comment_type": "Info"},
+			pluck="content",
+		)
+		self.assertTrue(any("VD" in text for text in said), said)
+
+	def test_what_the_company_works_stays_worked_and_its_own_days_are_not_repeated(self):
+		fast = public_holidays.legal_holidays("VD", 2026)[
+			datetime.date(2026, 9, 21)
+		]  # the Federal Fast Monday
+		public = [*self.vaud(left_open=(fast,)), (datetime.date(2026, 5, 15), "Pont")]
+		_doc, days = self.extended(
+			self.ending_list("_Test Ending Own Days", public=public, country="CH", subdivision="VD")
+		)
+		self.assertNotIn(datetime.date(2027, 9, 20), days)  # still worked
+		self.assertNotIn(datetime.date(2027, 5, 7), days)  # the bridge after Ascension is typed each year
+		self.assertEqual(days[datetime.date(2027, 5, 6)], 0)  # Ascension
+
+	def test_the_days_of_the_week_are_the_lists_own_and_no_canton_means_the_countrys_holidays(self):
+		name = self.ending_list("_Test Ending Garage", weekdays=(6, 0))
+		with patch.object(public_holidays, "canton_of", return_value=("CH", None)):
+			_doc, days = self.extended(name)
+		self.assertEqual(days[datetime.date(2027, 1, 18)], 1)  # a Monday
+		self.assertNotIn(datetime.date(2027, 1, 16), days)  # a Saturday, worked
+		self.assertEqual(days[datetime.date(2027, 5, 6)], 0)  # Ascension, the whole country
+		self.assertNotIn(datetime.date(2027, 3, 26), days)  # Good Friday is a canton's
+
+	def test_the_canton_is_the_payrolls_of_the_company_that_uses_the_list(self):
+		company = frappe.db.get_value("Company", {"country": "Switzerland"}, "name")
+		if not company:
+			self.skipTest("no Swiss company")
+		name = self.ending_list("_Test Ending Company")
+		frappe.db.set_value("Company", company, "default_holiday_list", name)
+		with patch.object(public_holidays, "_payroll_canton", return_value="VS"):
+			self.assertEqual(public_holidays.canton_of(frappe.get_doc("Holiday List", name)), ("CH", "VS"))
+
+	def test_only_the_lists_in_use_that_end_soon_are_taken_up(self):
+		company = frappe.db.get_value("Company", {}, "name")
+		soon = self.ending_list("_Test Ending Used")
+		frappe.db.set_value("Company", company, "default_holiday_list", soon)
+		unused = self.ending_list("_Test Ending Unused")
+		until = public_holidays.reach("2026-07-01")
+		self.assertIn(soon, public_holidays.lists_to_extend(until))
+		self.assertNotIn(unused, public_holidays.lists_to_extend(until))
+		# early in the year, December is further than the reach
+		self.assertNotIn(soon, public_holidays.lists_to_extend(public_holidays.reach("2026-02-01")))
+		frappe.db.set_value("Holiday List", soon, "ch_no_next_year", 1)
+		self.assertNotIn(soon, public_holidays.lists_to_extend(until))
+
+	def test_a_list_that_stopped_long_ago_is_written_from_this_year(self):
+		doc, days = self.extended(self.ending_list("_Test Ending Long Ago"), today="2028-03-01")
+		self.assertEqual(getdate(doc.to_date), datetime.date(2028, 12, 31))
+		self.assertNotIn(datetime.date(2027, 6, 6), days)  # a Sunday of the year gone
+		self.assertEqual(days[datetime.date(2028, 1, 2)], 1)  # a Sunday of this year
+
+	def test_the_daily_job_goes_on_past_a_list_it_cannot_write(self):
+		good = self.ending_list("_Test Ending Job")
+		with (
+			patch.object(public_holidays, "nowdate", return_value="2026-07-01"),
+			patch.object(public_holidays, "lists_to_extend", return_value=["_Test No Such List", good]),
+			patch.object(frappe.db, "commit"),
+			patch.object(frappe.db, "rollback"),
+			patch.object(frappe, "log_error") as logged,
+		):
+			public_holidays.extend_holiday_lists_in_use()
+		self.assertEqual(
+			getdate(frappe.db.get_value("Holiday List", good, "to_date")), datetime.date(2027, 12, 31)
+		)
+		logged.assert_called_once()
+
+	def test_the_job_runs_every_day(self):
+		self.assertIn(
+			"hrms.regional.switzerland.public_holidays.extend_holiday_lists_in_use",
+			frappe.get_hooks("scheduler_events", app_name="hrms")["daily"],
+		)

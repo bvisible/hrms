@@ -26401,3 +26401,24 @@ msgid "Company UID-BFS number is missing. Required for salary declarations (ELM)
 msgstr ""
 "Le numéro UID-BFS de la société est manquant. Requis pour les "
 "déclarations ELM."
+
+#. Label of the ch_no_next_year (Check) field in DocType 'Holiday List'
+#: hrms/regional/switzerland/setup.py
+msgid "Do not add the next year by itself"
+msgstr "Ne pas ajouter automatiquement l'année suivante"
+
+#: hrms/regional/switzerland/public_holidays.py
+msgid "Neoffice added the period {0} to this list, with its days of the week ({1} days). Add the public holidays by hand."
+msgstr "Neoffice a ajouté la période {0} à cette liste, avec ses jours de la semaine ({1} jours). Ajoutez vous-même les jours fériés."
+
+#: hrms/regional/switzerland/public_holidays.py
+msgid "Neoffice added the period {0} to this list: {1} weekly days off and {2} public holidays of the canton {3}. Check the dates and add your own closing days."
+msgstr "Neoffice a ajouté la période {0} à cette liste : {1} jours de repos hebdomadaires et {2} jours fériés du canton {3}. Vérifiez les dates et ajoutez vos propres jours de fermeture."
+
+#: hrms/regional/switzerland/public_holidays.py
+msgid "Neoffice added the period {0} to this list: {1} weekly days off and {2} public holidays of the whole country, as no canton is set. Choose the region of the list and check the dates."
+msgstr "Neoffice a ajouté la période {0} à cette liste : {1} jours de repos hebdomadaires et {2} jours fériés de toute la Suisse, car aucun canton n'est défini. Choisissez la région de la liste et vérifiez les dates."
+
+#: hrms/regional/switzerland/public_holidays.py
+msgid "Tick « Do not add the next year by itself » to stop this."
+msgstr "Cochez « Ne pas ajouter automatiquement l'année suivante » pour arrêter cela."

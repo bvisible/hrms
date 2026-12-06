@@ -408,6 +408,9 @@ scheduler_events = {
 		# //// Neoffice — added: fetches the new ESTV source-tax tariffs when the cantons publish
 		# //// them — a stale tariff silently withholds the wrong amount.
 		"hrms.regional.switzerland.source_tax.auto_fetch_new_tariffs",
+		# //// Neoffice — added (05.12.2026): a holiday list somebody is planned against gets its next year
+		# //// six months before it ends: its weekly days and the canton's public holidays.
+		"hrms.regional.switzerland.public_holidays.extend_holiday_lists_in_use",
 	],
 	"daily_long": [
 		"hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry.process_expired_allocation",
