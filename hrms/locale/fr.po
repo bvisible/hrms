@@ -26422,3 +26422,106 @@ msgstr "Neoffice a ajouté la période {0} à cette liste : {1} jours de repos h
 #: hrms/regional/switzerland/public_holidays.py
 msgid "Tick « Do not add the next year by itself » to stop this."
 msgstr "Cochez « Ne pas ajouter automatiquement l'année suivante » pour arrêter cela."
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:442
+#, python-brace-format
+msgid "Declaration must be validated to transmit. Current status: {0}"
+msgstr "La déclaration doit être validée pour être transmise. Statut actuel : {0}"
+
+#: hrms/regional/switzerland/odoo_relay.py:189
+#, python-brace-format
+msgid "Earnings without a Swiss wage type: {0}"
+msgstr "Gains sans type de salaire suisse : {0}"
+
+#: hrms/regional/switzerland/odoo_relay.py:176
+msgid "No AVS number"
+msgstr "Aucun numéro AVS"
+
+#: hrms/regional/switzerland/odoo_relay.py:186
+msgid "No canton"
+msgstr "Aucun canton"
+
+#: hrms/regional/switzerland/odoo_relay.py:178
+msgid "No date of birth"
+msgstr "Aucune date de naissance"
+
+#: hrms/regional/switzerland/odoo_relay.py:184
+msgid "No nationality"
+msgstr "Aucune nationalité"
+
+#: hrms/regional/switzerland/odoo_relay.py:182
+msgid "No private address"
+msgstr "Aucune adresse privée"
+
+#: hrms/regional/switzerland/odoo_relay.py:180
+msgid "No recognised gender"
+msgstr "Sexe non reconnu"
+
+#: hrms/regional/switzerland/odoo_relay.py:236
+msgid "Nothing to declare"
+msgstr "Rien à déclarer"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:457
+msgid "real"
+msgstr "réel"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:98
+msgid "Send as a test (no real declaration)"
+msgstr "Envoyer en essai (aucune déclaration réelle)"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:92
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:104
+msgid "Send through the certified payroll"
+msgstr "Transmettre par la paie certifiée"
+
+#: hrms/regional/switzerland/odoo_relay.py:361
+msgid "Sent as a test"
+msgstr "Envoyée à titre d'essai"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:456
+#, python-brace-format
+msgid "Sent to the certified payroll ({0}). Check the status in a few minutes."
+msgstr "Transmis à la paie certifiée ({0}). Vérifiez le statut dans quelques minutes."
+
+#: hrms/regional/switzerland/odoo_relay.py:361
+msgid "Sent to the institutions"
+msgstr "Envoyée aux institutions"
+
+#: hrms/regional/switzerland/odoo_relay.py:379
+msgid "Still processing"
+msgstr "Traitement en cours"
+
+#: hrms/regional/switzerland/odoo_relay.py:193
+msgid "Subject to source tax: their municipality is not carried to the certified payroll yet"
+msgstr "Soumis à l'impôt à la source : leur commune n'est pas encore transmise à la paie certifiée"
+
+#: hrms/regional/switzerland/odoo_relay.py:111
+#, python-brace-format
+msgid "The certified payroll answered: {0}"
+msgstr "La paie certifiée a répondu : {0}"
+
+#: hrms/regional/switzerland/odoo_relay.py:351
+#, python-brace-format
+msgid "The certified payroll did not send the declaration: {0}"
+msgstr "La paie certifiée n'a pas transmis la déclaration : {0}"
+
+#: hrms/regional/switzerland/odoo_relay.py:94
+msgid "The certified payroll relay is not switched on for this instance"
+msgstr "Le relais de la paie certifiée n'est pas activé pour cette instance"
+
+#: hrms/regional/switzerland/odoo_relay.py:344
+msgid "The declaration was not sent. Fix first:"
+msgstr "La déclaration n'a pas été transmise. Corrigez d'abord :"
+
+#: hrms/regional/switzerland/odoo_relay.py:103
+msgid "The hub could not be reached. Nothing was sent to the certified payroll."
+msgstr "Le serveur central de Neoservice est injoignable. Rien n'a été transmis à la paie certifiée."
+
+#: hrms/regional/switzerland/odoo_relay.py:107
+#, python-brace-format
+msgid "The hub does not serve this instance's declarations yet: ask Neoservice to switch the relay on for it. ({0})"
+msgstr "Le serveur central de Neoservice ne traite pas encore les déclarations de cette instance : demandez à Neoservice d'activer le relais pour elle. ({0})"
+
+#: hrms/regional/switzerland/odoo_relay.py:71
+msgid "The hub's address must be an https address"
+msgstr "L'adresse du serveur central de Neoservice doit être une adresse https"

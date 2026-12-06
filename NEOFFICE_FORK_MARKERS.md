@@ -417,3 +417,15 @@ the stored event (« Eintritt ») instead of its translation. The catalogues can
   employees) and of the workspace link « EMA Notifications », appended.
 - `hrms/locale/de.po` — the German of that link, appended.
 - `hrms/locale/fr.po` — the new-notification message says « Annonce EMA », the word of the screens.
+
+## The Swiss payroll sends its declaration through a certified payroll, behind a switch (2026-12-06)
+
+A declaration is transmitted by a certified payroll the hub relays to; the instance never holds that service's key.
+The new module `hrms/regional/switzerland/odoo_relay.py` carries its own header; the hunks in
+`hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py` and `.js` are marked in place. Both stay off
+until the site switch `swissdec_odoo_relay` is on AND the update has written the instance's credential. The catalogue
+cannot carry a comment:
+
+- `hrms/locale/fr.po` — the French of the relay's messages and of the new send button, added at the end of the file.
+
+Keep these at an upstream merge: upstream has none of these strings.
