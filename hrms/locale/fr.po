@@ -26525,3 +26525,52 @@ msgstr "Le serveur central de Neoservice ne traite pas encore les déclarations 
 #: hrms/regional/switzerland/odoo_relay.py:71
 msgid "The hub's address must be an https address"
 msgstr "L'adresse du serveur central de Neoservice doit être une adresse https"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:231
+msgid "1 person to complete before sending"
+msgstr "1 personne à compléter avant l'envoi"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:205
+msgid "Before sending"
+msgstr "Avant l'envoi"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:206
+msgid "Certified payroll"
+msgstr "Paie certifiée"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:215
+msgid "Everything is ready: you can send the declaration."
+msgstr "Tout est prêt : vous pouvez envoyer la déclaration."
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:237
+msgid "How to declare the salaries ↗"
+msgstr "Comment déclarer les salaires ↗"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:287
+msgid "How to fill it in"
+msgstr "Voir dans le manuel où le saisir"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:299
+msgid "No declaration was sent. Complete these records, then check again."
+msgstr "Aucune déclaration n'a été envoyée. Complétez ces fiches, puis vérifiez à nouveau."
+
+#: hrms/regional/switzerland/odoo_relay.py:387
+msgid "No submitted salary slip in the months of this declaration: there is nothing to send"
+msgstr "Aucune fiche de salaire validée pour les mois de cette déclaration : il n'y a rien à envoyer"
+
+#: hrms/regional/switzerland/odoo_relay.py:408
+msgid "The certified payroll refused this person"
+msgstr "La paie certifiée a refusé cette personne"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:229
+msgid "The declaration cannot leave yet"
+msgstr "La déclaration ne peut pas encore partir"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:284
+msgid "To be done by Neoservice"
+msgstr "À faire par Neoservice"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:232
+#, python-brace-format
+msgid "{0} people to complete before sending"
+msgstr "{0} personnes à compléter avant l'envoi"
