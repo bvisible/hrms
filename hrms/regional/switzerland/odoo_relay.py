@@ -102,6 +102,11 @@ def _hub_message(response) -> str:
 	return frappe.utils.strip_html_tags(text)[:300]
 
 
+def _language() -> str:
+	"""The language of this request's sentences (the user's, or the site's in a job)."""
+	return str(getattr(frappe.local, "lang", None) or "en")
+
+
 def call_relay(method: str, payload: dict | None = None):
 	"""One call to the hub's relay; the answer's `message`. The credential goes in the header and nowhere else."""
 	if not relay_enabled():
@@ -110,7 +115,9 @@ def call_relay(method: str, payload: dict | None = None):
 		response = requests.post(
 			f"{_hub_url()}{RELAY_PATH}{method}",
 			json=payload or {},
-			headers={CREDENTIAL_HEADER: _credential()},
+			# The hub says its refusals in the language asked here (Frappe reads Accept-Language for a guest): the one this
+			# request's own sentences are said in, so a French sentence that quotes the hub does not end in English.
+			headers={CREDENTIAL_HEADER: _credential(), "Accept-Language": _language()},
 			timeout=TIMEOUT_SEC,
 		)
 	except requests.RequestException:

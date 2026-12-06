@@ -94,9 +94,21 @@ class TestTheCall(_Case):
 		self.assertEqual(
 			url, "https://neoservice.neoffice.me/api/method/neoffice_devops.api.swissdec_relay.status"
 		)
-		self.assertEqual(post.call_args.kwargs["headers"], {"X-Instance-Credential": CREDENTIAL})
+		self.assertEqual(post.call_args.kwargs["headers"]["X-Instance-Credential"], CREDENTIAL)
+		self.assertEqual(set(post.call_args.kwargs["headers"]), {"X-Instance-Credential", "Accept-Language"})
 		self.assertNotIn(CREDENTIAL, json.dumps(post.call_args.kwargs["json"]))
 		self.assertNotIn(CREDENTIAL, url)
+
+	def test_the_hub_is_asked_to_answer_in_the_language_of_the_user(self):
+		# The hub's refusal lands inside a sentence of ours: both must be in the same language (06.12.2026, a French screen
+		# quoted the hub's refusal of a real send in English).
+		before = getattr(frappe.local, "lang", None)
+		self.addCleanup(setattr, frappe.local, "lang", before or "en")
+		for lang in ("fr", "de"):
+			frappe.local.lang = lang
+			with mock.patch.object(relay.requests, "post", return_value=self.answer()) as post:
+				relay.call_relay("status")
+			self.assertEqual(post.call_args.kwargs["headers"]["Accept-Language"], lang)
 
 	def test_nothing_is_sent_while_the_relay_is_off(self):
 		self.conf()
