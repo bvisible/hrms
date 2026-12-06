@@ -99,7 +99,12 @@ frappe.ui.form.on("Swissdec Declaration", {
 							default: 1,
 						},
 						(values) => {
-							frm.call("transmit", { test: values.test }).then(() => frm.reload_doc());
+							//// Neoffice — a send that waits for somebody comes back with who and why: shown in a window.
+							frm.call("transmit", { test: values.test }).then((r) => {
+								const answer = r.message || {};
+								if (answer.sent === false) show_relay_blockers(frm, answer);
+								else frm.reload_doc();
+							});
 						},
 						__("Send through the certified payroll"),
 						__("Send")
@@ -190,3 +195,108 @@ frappe.ui.form.on("Swissdec Declaration", {
 		}
 	},
 });
+
+//// Neoffice — the people a send through the certified payroll waits for, in one window of the desk's model (design
+//// system §6.18) instead of a message of bare lines (Jérémy, 06.12.2026: « plus joli, avec des liens »). Each person opens
+//// their record in a new tab, so the window stays; each reason links the page of the manual that says where it is filled
+//// in, or says that Neoservice has to do it; « Check again » reruns the check alone (relay_readiness), nothing is sent.
+function show_relay_blockers(frm, answer) {
+	const d = new frappe.ui.Dialog({
+		title: __("Before sending"),
+		eyebrow: __("Certified payroll"),
+		fields: [{ fieldtype: "HTML", fieldname: "people" }],
+		primary_action_label: __("Check again"),
+		primary_action: () => {
+			frm.call("relay_readiness").then((r) => {
+				const again = r.message || {};
+				if (!(again.blocked || []).length) {
+					d.hide();
+					frappe.show_alert({
+						message: __("Everything is ready: you can send the declaration."),
+						indicator: "green",
+					});
+					return;
+				}
+				render(again);
+			});
+		},
+	});
+	const render = (state) => {
+		const blocked = state.blocked || [];
+		const people = new Set(blocked.map((row) => row.employee)).size;
+		d.set_title(
+			blocked.every((row) => row.ours)
+				? __("The declaration cannot leave yet")
+				: people === 1
+				  ? __("1 person to complete before sending")
+				  : __("{0} people to complete before sending", [people]),
+		);
+		d.fields_dict.people.$wrapper.html(relay_blockers_html(blocked));
+	};
+	if (answer.manual && typeof d.add_footer_link === "function") {
+		d.add_footer_link(__("How to declare the salaries ↗"), () =>
+			window.open(answer.manual, "_blank", "noopener"),
+		);
+	}
+	render(answer);
+	d.show();
+}
+
+//// Neoffice — one block per person (a person blocked in several months is listed once, with the months), one line per reason.
+function relay_blockers_html(blocked) {
+	const esc = frappe.utils.escape_html;
+	const link = (href, text) =>
+		`<a href="${esc(
+			href,
+		)}" target="_blank" rel="noopener" style="text-decoration: underline">${esc(text)} ↗</a>`;
+	const people = new Map();
+	for (const row of blocked) {
+		const person = people.get(row.employee) || {
+			employee: row.employee,
+			name: row.employee_name || row.employee,
+			reasons: new Map(),
+		};
+		const key = `${row.code}|${row.reason}`;
+		const reason = person.reasons.get(key) || { ...row, periods: [] };
+		if (row.period) reason.periods.push(row.period);
+		person.reasons.set(key, reason);
+		people.set(row.employee, person);
+	}
+	const month = (period) => moment(`${period}-01`).format("MMMM YYYY");
+	const when = (periods) => {
+		const sorted = [...new Set(periods)].sort();
+		if (!sorted.length) return "";
+		if (sorted.length === 1) return month(sorted[0]);
+		return `${month(sorted[0])} – ${month(sorted[sorted.length - 1])}`;
+	};
+	const blocks = [...people.values()].map((person) => {
+		const lines = [...person.reasons.values()].map((reason) => {
+			const parts = [`<span>${esc(reason.reason)}</span>`];
+			const period = when(reason.periods);
+			if (period) parts.push(`<span class="text-muted">· ${esc(period)}</span>`);
+			for (const component of reason.components || []) {
+				parts.push(
+					link(frappe.utils.get_form_link("Salary Component", component), component),
+				);
+			}
+			if (reason.ours) {
+				parts.push(
+					`<span class="indicator-pill gray">${__("To be done by Neoservice")}</span>`,
+				);
+			} else if (reason.help) {
+				parts.push(link(reason.help, __("How to fill it in")));
+			}
+			return `<li style="margin: 4px 0">${parts.join(" ")}</li>`;
+		});
+		return `<div style="padding: 12px 0; border-top: 1px solid var(--border-color)">
+			<a href="${esc(
+				frappe.utils.get_form_link("Employee", person.employee),
+			)}" target="_blank" rel="noopener"
+				style="font-weight: 600; color: var(--text-color)">${esc(person.name)} ↗</a>
+			<ul style="margin: 4px 0 0; padding-left: 18px">${lines.join("")}</ul>
+		</div>`;
+	});
+	return `<p class="text-muted" style="margin-bottom: 8px">${__(
+		"No declaration was sent. Complete these records, then check again.",
+	)}</p>${blocks.join("")}`;
+}

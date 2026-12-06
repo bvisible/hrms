@@ -445,6 +445,9 @@ class SwissdecDeclaration(Document):
 		result = transmit_through_relay(
 			self.company, year, self.declaration_type, self.declaration_month, test=bool(test)
 		)
+		if not result.get("sent"):
+			# //// Neoffice — somebody cannot go yet: nothing left, and the form shows who and where to fix it.
+			return result
 		self.transmission_id = result["transmission_id"]
 		self.transmitted_on = now_datetime()
 		self.response_status = result["response_status"]
@@ -458,6 +461,20 @@ class SwissdecDeclaration(Document):
 			),
 			indicator="blue",
 		)
+		return {"sent": True}
+
+	@frappe.whitelist()
+	def relay_readiness(self):
+		"""Who cannot be given to the certified payroll yet, and where to fix it. Sends nothing."""
+		# //// Neoffice — the check a send through the certified payroll makes first, alone: the window that lists the
+		# //// people to complete reruns it after they were fixed (odoo_relay.readiness, no call to the hub).
+		self.check_permission("write")
+		from hrms.regional.switzerland.odoo_relay import readiness, relay_enabled
+
+		if not relay_enabled():
+			frappe.throw(_("The certified payroll relay is not switched on for this instance"))
+		year = frappe.get_cached_doc("Fiscal Year", self.fiscal_year).year_start_date.year
+		return readiness(self.company, year, self.declaration_type, self.declaration_month)
 
 	@frappe.whitelist()
 	def check_status(self):

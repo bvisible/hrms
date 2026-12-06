@@ -138,32 +138,42 @@ class TestTheCall(_Case):
 		self.assertIn("Nothing was sent", str(raised.exception))
 
 
+BASIC = ({"code": "1000", "amount": 5000, "component": "Basic"},)
+
+
 class TestWhoCanGo(_Case):
 	def test_a_complete_person_goes(self):
-		self.assertEqual(
-			relay._blocked_reason(employee(), [{"code": "1000", "amount": 5000, "component": "Basic"}]), ""
-		)
+		self.assertIsNone(relay._blocker(employee(), list(BASIC)))
 
-	def test_each_missing_fact_blocks_the_person_with_its_reason(self):
-		earnings = [{"code": "1000", "amount": 5000, "component": "Basic"}]
-		for field, expected in (
-			("ch_avs_number", "AVS"),
-			("date_of_birth", "birth"),
-			("gender", "gender"),
-			("permanent_address", "address"),
-			("ch_nationality", "nationality"),
-			("ch_fiscal_canton", "canton"),
+	def test_each_missing_fact_blocks_with_its_reason_and_the_manual_page_that_says_where(self):
+		for field, code, expected in (
+			("ch_avs_number", "avs", "AVS"),
+			("date_of_birth", "birth", "birth"),
+			("gender", "gender", "gender"),
+			("permanent_address", "address", "address"),
+			("ch_nationality", "nationality", "nationality"),
+			("ch_fiscal_canton", "canton", "canton"),
 		):
 			with self.subTest(field=field):
-				self.assertIn(expected, relay._blocked_reason(employee(**{field: ""}), earnings))
+				blocker = relay._blocker(employee(**{field: ""}), list(BASIC))
+				self.assertEqual(blocker["code"], code)
+				self.assertIn(expected, blocker["reason"])
+				self.assertTrue(blocker["help"].startswith(relay.MANUAL), blocker["help"])
+				self.assertFalse(blocker["ours"])
 
 	def test_an_earning_without_a_swiss_wage_type_blocks_the_person_and_names_it(self):
-		reason = relay._blocked_reason(employee(), [{"code": "", "amount": 10, "component": "Mystery bonus"}])
-		self.assertIn("Mystery bonus", reason)
+		blocker = relay._blocker(employee(), [{"code": "", "amount": 10, "component": "Mystery bonus"}])
+		self.assertEqual(blocker["code"], "wage_type")
+		self.assertIn("Mystery bonus", blocker["reason"])
+		self.assertEqual(blocker["components"], ["Mystery bonus"])
+		self.assertIn("catalogue-rubriques", blocker["help"])
 
-	def test_a_source_tax_person_is_blocked_until_their_municipality_is_carried_over(self):
-		earnings = [{"code": "1000", "amount": 5000, "component": "Basic"}]
-		self.assertIn("source tax", relay._blocked_reason(employee(ch_qst_subject=1), earnings))
+	def test_a_source_tax_person_waits_for_their_municipality_and_it_is_ours_to_do(self):
+		blocker = relay._blocker(employee(ch_qst_subject=1), list(BASIC))
+		self.assertIn("source tax", blocker["reason"])
+		# Nothing the customer fills in removes it: no page of the manual, the window says Neoservice does it.
+		self.assertTrue(blocker["ours"])
+		self.assertEqual(blocker["help"], "")
 
 
 class TestWhatIsSent(_Case):
@@ -228,6 +238,8 @@ class TestWhatIsSent(_Case):
 		people, blocked, _nets = self.build(person=employee(ch_avs_number=""))
 		self.assertEqual(people, [])
 		self.assertEqual(blocked[0]["employee"], "EMP-1")
+		self.assertEqual(blocked[0]["employee_name"], "Test Person")
+		self.assertEqual(blocked[0]["code"], "avs")
 		self.assertIn("AVS", blocked[0]["reason"])
 
 	def test_no_secret_and_no_instance_name_is_in_what_a_person_carries_to_the_hub(self):
@@ -279,6 +291,35 @@ class TestPushingAMonth(_Case):
 		self.assertEqual(answer["failed"][0]["reason"], "A person needs a name")
 
 
+READY = {"blocked": [], "people": 1, "manual": relay.MANUAL_DECLARATION}
+
+
+class TestReadiness(_Case):
+	def test_a_person_blocked_in_two_months_is_listed_in_each_and_the_others_count_as_ready(self):
+		blocked = {
+			"employee": "EMP-2",
+			"employee_name": "B Person",
+			**relay._blocking("avs", "No AVS number"),
+		}
+
+		def build(company, year, month):
+			return [dict(PERSON)], [dict(blocked)], {}
+
+		with mock.patch.object(relay, "build_people", side_effect=build):
+			answer = relay.readiness("Test Company", 2026, "Monthly", 2, months=[1, 2])
+		self.assertEqual([row["period"] for row in answer["blocked"]], ["2026-01", "2026-02"])
+		self.assertEqual(answer["people"], 1)
+		self.assertEqual(answer["manual"], relay.MANUAL_DECLARATION)
+
+	def test_it_reads_this_instance_only(self):
+		with (
+			mock.patch.object(relay, "build_people", return_value=([], [], {})),
+			mock.patch.object(relay, "call_relay") as call,
+		):
+			relay.readiness("Test Company", 2026, "Monthly", 1, months=[1])
+		call.assert_not_called()
+
+
 class TestDeclaring(_Case):
 	def month(self, **overrides):
 		base = {"period": "2026-11", "pushed": [], "closed": [], "failed": [], "blocked": []}
@@ -294,6 +335,7 @@ class TestDeclaring(_Case):
 
 		self.db.exists.return_value = True
 		with (
+			mock.patch.object(relay, "readiness", return_value=dict(READY)),
 			mock.patch.object(relay, "push_month", return_value=pushed),
 			mock.patch.object(relay, "call_relay", side_effect=call),
 		):
@@ -303,31 +345,55 @@ class TestDeclaring(_Case):
 		self.assertEqual(relay.months_of("Year-End", 2026, None), list(range(1, 13)))
 		self.assertEqual(relay.months_of("Monthly", 2026, 6), [1, 2, 3, 4, 5, 6])
 
-	def test_nothing_is_declared_while_somebody_is_blocked(self):
-		blocked = [{"employee": "EMP-1", "employee_name": "A Person", "reason": "No AVS number"}]
-		self.db.exists.return_value = True
-		with mock.patch.object(relay, "push_month", return_value=self.month(blocked=blocked)):
-			with mock.patch.object(relay, "call_relay") as call:
-				with self.assertRaises(Exception) as raised:
-					relay.transmit_through_relay("Test Company", 2026, "Monthly", 1, test=True)
-		self.assertIn("A Person", str(raised.exception))
+	def test_a_declaration_without_any_submitted_slip_says_there_is_nothing_to_send(self):
+		self.db.exists.return_value = False
+		with mock.patch.object(relay, "call_relay") as call:
+			with self.assertRaises(Exception) as raised:
+				relay.transmit_through_relay("Test Company", 2026, "Monthly", 3, test=True)
+		self.assertIn("nothing to send", str(raised.exception))
 		call.assert_not_called()
 
-	def test_nothing_is_declared_while_the_certified_payroll_refused_somebody(self):
-		failed = [
-			{"employee": "EMP-1", "avs_number": "x", "reason": "The certified payroll refused this person"}
-		]
+	def test_a_person_blocked_in_a_later_month_stops_everything_before_anything_leaves(self):
+		blocked = {
+			"employee": "EMP-1",
+			"employee_name": "A Person",
+			**relay._blocking("avs", "No AVS number"),
+		}
+
+		def build(company, year, month):
+			return ([dict(PERSON)], [], {}) if month < 3 else ([], [dict(blocked)], {})
+
 		self.db.exists.return_value = True
-		with mock.patch.object(relay, "push_month", return_value=self.month(failed=failed)):
-			with mock.patch.object(relay, "call_relay") as call:
-				with self.assertRaises(Exception):
-					relay.transmit_through_relay("Test Company", 2026, "Monthly", 1, test=True)
+		with (
+			mock.patch.object(relay, "build_people", side_effect=build),
+			mock.patch.object(relay, "push_month") as push,
+			mock.patch.object(relay, "call_relay") as call,
+		):
+			answer = relay.transmit_through_relay("Test Company", 2026, "Monthly", 3, test=True)
+		self.assertFalse(answer["sent"])
+		self.assertEqual(answer["blocked"][0]["employee_name"], "A Person")
+		self.assertEqual(answer["blocked"][0]["period"], "2026-03")
+		self.assertTrue(answer["blocked"][0]["help"])
+		# January and February were fine: they did not leave either.
+		push.assert_not_called()
 		call.assert_not_called()
+
+	def test_nothing_is_declared_while_the_certified_payroll_refused_somebody_and_the_refusal_is_listed(self):
+		failed = [{"employee": "EMP-1", "avs_number": "x", "reason": "The partner number is not valid"}]
+		self.db.get_value.return_value = "A Person"
+		result, calls = self.run_transmit(self.month(failed=failed))
+		self.assertFalse(result["sent"])
+		self.assertEqual(
+			(result["blocked"][0]["employee_name"], result["blocked"][0]["code"]), ("A Person", "refused")
+		)
+		self.assertIn("The partner number is not valid", result["blocked"][0]["reason"])
+		self.assertNotIn("declare", [method for method, _payload in calls])
 
 	def test_a_clean_push_is_declared_in_test_mode_by_default_and_the_declaration_is_followed_by_its_id(self):
 		result, calls = self.run_transmit(self.month())
 		declare = next(payload for method, payload in calls if method == "declare")
 		self.assertEqual(declare, {"year": 2026, "month": 11, "test": 1})
+		self.assertTrue(result["sent"])
 		self.assertEqual(result["transmission_id"], "odoo:9")
 		self.assertEqual(result["final_status"], "Transmitted")
 

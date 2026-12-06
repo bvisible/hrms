@@ -16,8 +16,9 @@ credential (`instance_credential_swissdec_odoo`). A declaration leaves in the Sw
 allowed a real one for this instance.
 
 A person is never pushed half-known: one whose data the certified payroll cannot be given faithfully (a wage type without a
-Swissdec code, no AVS number, a source-tax person until their municipality is carried over) is listed as blocked, and the
-declaration is not sent while anyone is.
+Swissdec code, no AVS number, a source-tax person until their municipality is carried over) is listed as blocked, with the
+page of the manual that says where it is filled in, and nothing leaves while anyone of any month is (`readiness`, run before
+the first call).
 """
 
 import requests
@@ -50,6 +51,19 @@ PERMIT_TO_CATEGORY = {
 	"Permit L (Short-term)": "shortTerm-L",
 }
 MARITAL_STATUS = {"Single": "single", "Married": "married", "Divorced": "divorced", "Widowed": "widower"}
+
+# The public manual (wiki of the hub): where a person is shown how to give an employee what the certified payroll needs.
+MANUAL = "https://wiki.neoffice.ch/wiki/rh/"
+MANUAL_DECLARATION = MANUAL + "declaration-de-salaire-elm"
+BLOCKER_HELP = {
+	"avs": "configuration-employe#section-swiss-payroll",
+	"birth": "configuration-employe#1-la-personne",
+	"gender": "configuration-employe#1-la-personne",
+	"address": "configuration-employe#1-la-personne",
+	"nationality": "configuration-employe#section-swiss-payroll",
+	"canton": "configuration-employe#section-swiss-payroll",
+	"wage_type": "catalogue-rubriques#créer-un-composant-depuis-une-rubrique",
+}
 
 
 # --- the switch and the call ------------------------------------------------------------------------------------------
@@ -170,28 +184,50 @@ def _contract_of(employee_doc, wage: float, period_start) -> dict:
 	return {key: value for key, value in contract.items() if value not in (None, "")}
 
 
-def _blocked_reason(employee_doc, earnings: list) -> str:
-	"""Why this person cannot be given to the certified payroll faithfully yet; "" when they can."""
+def _blocking(code: str, reason: str, ours: bool = False, components=()) -> dict:
+	"""A reason a person cannot go, with the page of the manual that says where it is filled in.
+
+	`ours`: nothing the customer can fill in removes it, Neoservice has to (the window says so instead of a link)."""
+	page = BLOCKER_HELP.get(code)
+	return {
+		"code": code,
+		"reason": reason,
+		"help": MANUAL + page if page and not ours else "",
+		"ours": ours,
+		"components": list(components),
+	}
+
+
+def _blocker(employee_doc, earnings: list) -> dict | None:
+	"""Why this person cannot be given to the certified payroll faithfully yet; None when they can."""
 	if not (employee_doc.get("ch_avs_number") or "").strip():
-		return _("No AVS number")
+		return _blocking("avs", _("No AVS number"))
 	if not employee_doc.get("date_of_birth"):
-		return _("No date of birth")
+		return _blocking("birth", _("No date of birth"))
 	if normalize_sex(employee_doc.get("gender")) not in (SEX_MALE, SEX_FEMALE):
-		return _("No recognised gender")
+		return _blocking("gender", _("No recognised gender"))
 	if not employee_doc.get("permanent_address"):
-		return _("No private address")
+		return _blocking("address", _("No private address"))
 	if not employee_doc.get("ch_nationality"):
-		return _("No nationality")
+		return _blocking("nationality", _("No nationality"))
 	if not employee_doc.get("ch_fiscal_canton"):
-		return _("No canton")
+		return _blocking("canton", _("No canton"))
 	missing = sorted({row["component"] for row in earnings if not row["code"]})
 	if missing:
-		return _("Earnings without a Swiss wage type: {0}").format(", ".join(missing))
+		return _blocking(
+			"wage_type",
+			_("Earnings without a Swiss wage type: {0}").format(", ".join(missing)),
+			components=missing,
+		)
 	if cint(employee_doc.get("ch_qst_subject")):
 		# The tariff letter, children and church are carried over; the municipality the certified payroll declares the
 		# source tax under is not, and a source-tax person declared under the wrong one is accepted and wrong.
-		return _("Subject to source tax: their municipality is not carried to the certified payroll yet")
-	return ""
+		return _blocking(
+			"source_tax",
+			_("Subject to source tax: their municipality is not carried to the certified payroll yet"),
+			ours=True,
+		)
+	return None
 
 
 def _base_wage(employee: str, company: str, on_date, fallback: float) -> float:
@@ -221,11 +257,9 @@ def build_people(company: str, year: int, month: int):
 	for employee, net in sorted(net_by_employee.items()):
 		employee_doc = frappe.get_doc("Employee", employee)
 		earnings = earnings_of_month(employee, company, start, end)
-		reason = _blocked_reason(employee_doc, earnings)
-		if reason:
-			blocked.append(
-				{"employee": employee, "employee_name": employee_doc.employee_name, "reason": reason}
-			)
+		blocker = _blocker(employee_doc, earnings)
+		if blocker:
+			blocked.append({"employee": employee, "employee_name": employee_doc.employee_name, **blocker})
 			continue
 		translated = translate_earnings(earnings, strict=False)
 		if not translated["inputs"]:
@@ -233,7 +267,7 @@ def build_people(company: str, year: int, month: int):
 				{
 					"employee": employee,
 					"employee_name": employee_doc.employee_name,
-					"reason": _("Nothing to declare"),
+					**_blocking("nothing", _("Nothing to declare")),
 				}
 			)
 			continue
@@ -307,44 +341,82 @@ def months_of(declaration_type: str, year: int, declaration_month: int | None) -
 	return list(range(1, min(last, 12) + 1))
 
 
-def transmit_through_relay(
-	company: str, year: int, declaration_type: str, declaration_month, test: bool = True
-) -> dict:
-	"""Push every month of the declaration, then declare; the fields to store on the Swissdec Declaration.
-
-	Nothing is declared while a person is blocked or refused, and the reasons are returned in the log: a declaration sent
-	without somebody is wrong in a way nobody sees until the institution does.
-	"""
-	log, problems = [], []
-	months = months_of(declaration_type, year, declaration_month)
-	for month in months:
+def months_with_slips(company: str, year: int, declaration_type: str, declaration_month) -> list:
+	"""The months of the declaration that hold a submitted salary slip of the company."""
+	months = []
+	for month in months_of(declaration_type, year, declaration_month):
 		start, end = month_bounds(year, month)
-		if not frappe.db.exists(
+		if frappe.db.exists(
 			"Salary Slip",
 			{"company": company, "docstatus": 1, "start_date": [">=", start], "end_date": ["<=", end]},
 		):
-			continue
+			months.append(month)
+	return months
+
+
+def readiness(company: str, year: int, declaration_type: str, declaration_month, months=None) -> dict:
+	"""Who of the declaration's months cannot be given to the certified payroll yet. Reads this instance only: no call.
+
+	{"blocked": [{"employee", "employee_name", "period", "code", "reason", "help", "ours", "components"}],
+	"people": the people ready, "manual": the manual's page of the declaration}. A person is listed once per month."""
+	if months is None:
+		months = months_with_slips(company, year, declaration_type, declaration_month)
+	blocked, ready = [], set()
+	for month in months:
+		people, month_blocked, _nets = build_people(company, year, month)
+		period = f"{int(year)}-{int(month):02d}"
+		blocked += [{**row, "period": period} for row in month_blocked]
+		ready.update(person["_employee"] for person in people)
+	ready -= {row["employee"] for row in blocked}
+	return {"blocked": blocked, "people": len(ready), "manual": MANUAL_DECLARATION}
+
+
+def transmit_through_relay(
+	company: str, year: int, declaration_type: str, declaration_month, test: bool = True
+) -> dict:
+	"""Check every month, push them, then declare; the fields to store on the Swissdec Declaration.
+
+	Nothing leaves while a person of any month is blocked: {"sent": False, "blocked": [...]} says who and why, and the form
+	shows it. Nothing is declared while the certified payroll refused somebody either: a declaration sent without somebody
+	is wrong in a way nobody sees until the institution does.
+	"""
+	months = months_of(declaration_type, year, declaration_month)
+	with_slips = months_with_slips(company, year, declaration_type, declaration_month)
+	if not with_slips:
+		frappe.throw(
+			_("No submitted salary slip in the months of this declaration: there is nothing to send")
+		)
+	check = readiness(company, year, declaration_type, declaration_month, months=with_slips)
+	if check["blocked"]:
+		return {"sent": False, **check}
+
+	log, refused = [], []
+	for month in with_slips:
 		pushed = push_month(company, year, month)
 		log.append(
 			f"{pushed['period']}: {len(pushed['pushed'])} pushed, {len(pushed['closed'])} already there, "
 			f"{len(pushed['failed'])} refused, {len(pushed['blocked'])} blocked"
 		)
-		problems += [
-			f"{pushed['period']} {row['employee_name']}: {row['reason']}" for row in pushed["blocked"]
+		# Somebody whose record changed since the check is blocked here: listed like the others.
+		refused += [{**row, "period": pushed["period"]} for row in pushed["blocked"]]
+		refused += [
+			{
+				"employee": row["employee"],
+				"employee_name": frappe.db.get_value("Employee", row["employee"], "employee_name")
+				or row["employee"],
+				"period": pushed["period"],
+				**_blocking("refused", row.get("reason") or _("The certified payroll refused this person")),
+			}
+			for row in pushed["failed"]
 		]
-		problems += [f"{pushed['period']} {row['employee']}: {row['reason']}" for row in pushed["failed"]]
 		log += [
 			f"  {pushed['period']} {row['employee']}: our net {row['our_net']}, certified net {row['certified_net']} "
 			f"(difference {row['difference']})"
 			for row in pushed["pushed"]
 			if row["differs"]
 		]
-	if problems:
-		frappe.throw(
-			_("The declaration was not sent. Fix first:")
-			+ "<br>"
-			+ "<br>".join(frappe.utils.escape_html(p) for p in problems)
-		)
+	if refused:
+		return {"sent": False, "blocked": refused, "people": check["people"], "manual": MANUAL_DECLARATION}
 	sent = call_relay("declare", {"year": int(year), "month": months[-1], "test": 1 if test else 0})
 	if not sent.get("sent"):
 		frappe.throw(
@@ -354,6 +426,7 @@ def transmit_through_relay(
 		)
 	log.append(f"declared up to month {months[-1]} ({'test' if test else 'real'}): report {sent['report']}")
 	return {
+		"sent": True,
 		"transmission_id": f"{TRANSMISSION_PREFIX}{sent['declaration']}",
 		"final_status": "Transmitted",
 		"response_status": "Transmitted",
