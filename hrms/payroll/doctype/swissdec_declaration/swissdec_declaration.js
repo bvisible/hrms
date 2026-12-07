@@ -26,8 +26,12 @@ frappe.ui.form.on("Swissdec Declaration", {
 		// switched on (neoffice-maintenance#653).
 		const certified_relay = !!(frm.doc.__onload && frm.doc.__onload.certified_relay);
 		if (certified_relay) follow_relay_send(frm);
+		//// Neoffice — every action below changes the declaration and its method asks for write: someone who may only read
+		//// it is not offered them (an HR user saw « Send through the certified payroll », then a refusal; 07.12.2026).
+		const can_write = !!frm.has_perm("write");
 		const can_transmit =
-			!!(frm.doc.__onload && frm.doc.__onload.transmission_enabled) || certified_relay;
+			can_write &&
+			(!!(frm.doc.__onload && frm.doc.__onload.transmission_enabled) || certified_relay);
 		if (!can_transmit && !frm.is_new()) {
 			frm.set_intro(
 				__(
@@ -38,7 +42,7 @@ frappe.ui.form.on("Swissdec Declaration", {
 		}
 
 		// Populate Employees button
-		if (frm.doc.company && frm.doc.fiscal_year && frm.doc.status === "Draft") {
+		if (can_write && frm.doc.company && frm.doc.fiscal_year && frm.doc.status === "Draft") {
 			frm.add_custom_button(
 				__("Populate Employees"),
 				() => {
@@ -49,7 +53,12 @@ frappe.ui.form.on("Swissdec Declaration", {
 		}
 
 		// Validate button
-		if (frm.doc.employees && frm.doc.employees.length > 0 && frm.doc.status === "Draft") {
+		if (
+			can_write &&
+			frm.doc.employees &&
+			frm.doc.employees.length > 0 &&
+			frm.doc.status === "Draft"
+		) {
 			frm.add_custom_button(
 				__("Validate"),
 				() => {
@@ -60,7 +69,7 @@ frappe.ui.form.on("Swissdec Declaration", {
 		}
 
 		// Internal XML preview button
-		if (frm.doc.status === "Validated" || frm.doc.status === "Exported") {
+		if (can_write && (frm.doc.status === "Validated" || frm.doc.status === "Exported")) {
 			frm.add_custom_button(
 				__("Internal XML preview"),
 				() => {
@@ -88,40 +97,10 @@ frappe.ui.form.on("Swissdec Declaration", {
 
 		//// Neoffice — through the certified payroll the hub relays to: no XML of ours, so from "Validated" on,
 		//// and a test send unless the box is unticked (the hub refuses a real one it has not allowed).
-		if (certified_relay && ["Validated", "Exported"].includes(frm.doc.status)) {
+		if (can_write && certified_relay && ["Validated", "Exported"].includes(frm.doc.status)) {
 			frm.add_custom_button(
 				__("Send through the certified payroll"),
-				() => {
-					frappe.prompt(
-						{
-							fieldname: "test",
-							fieldtype: "Check",
-							label: __("Send as a test (no real declaration)"),
-							default: 1,
-						},
-						(values) => {
-							//// Neoffice — a send that waits for somebody comes back with who and why: shown in a window.
-							//// Otherwise it runs in the background (minutes for a company): its outcome comes back here.
-							frm.call("transmit", { test: values.test }).then((r) => {
-								const answer = r.message || {};
-								if (answer.sent === false) show_relay_blockers(frm, answer);
-								else if (answer.queued) {
-									frappe.show_alert(
-										{
-											message: __(
-												"Sending through the certified payroll: it takes a few minutes. The outcome appears here and in the timeline."
-											),
-											indicator: "blue",
-										},
-										12
-									);
-								} else frm.reload_doc();
-							});
-						},
-						__("Send through the certified payroll"),
-						__("Send")
-					);
-				},
+				() => send_through_relay(frm, "transmit"),
 				__("Actions")
 			);
 		}
@@ -139,6 +118,7 @@ frappe.ui.form.on("Swissdec Declaration", {
 
 		// Import BVG Response button (for Accepted BVG-Projection)
 		if (
+			can_write &&
 			frm.doc.declaration_type === "BVG-Projection" &&
 			frm.doc.status === "Accepted"
 		) {
@@ -182,6 +162,12 @@ frappe.ui.form.on("Swissdec Declaration", {
 			frm.add_custom_button(
 				__("Re-transmit"),
 				() => {
+					//// Neoffice — through the certified payroll, the same window and outcome as the first send
+					//// (it used to wipe the declaration and say nothing, 07.12.2026).
+					if (certified_relay) {
+						send_through_relay(frm, "retransmit");
+						return;
+					}
 					frappe.confirm(
 						__("Are you sure you want to re-transmit this rejected declaration?"),
 						() => {
@@ -207,6 +193,52 @@ frappe.ui.form.on("Swissdec Declaration", {
 		}
 	},
 });
+
+//// Neoffice — through the certified payroll the hub relays to: no XML of ours, so from "Validated" on, and a test send
+//// unless the box is unticked (the hub refuses a real one it has not allowed). `method` is "transmit", or "retransmit"
+//// for a declaration the institutions rejected. A send that waits for somebody comes back with who and why, shown in a
+//// window; otherwise it runs in the background (minutes for a company) and its outcome comes back here. One request at a
+//// time: a double click stacked two identical windows (screen test 07.12.2026).
+function send_through_relay(frm, method) {
+	frappe.prompt(
+		{
+			fieldname: "test",
+			fieldtype: "Check",
+			label: __("Send as a test (no real declaration)"),
+			default: 1,
+		},
+		(values) => {
+			if (frm._relay_asking) return;
+			frm._relay_asking = true;
+			frm.call({
+				doc: frm.doc,
+				method,
+				args: { test: values.test },
+				freeze: true,
+				callback: (r) => {
+					const answer = r.message || {};
+					if (answer.sent === false) show_relay_blockers(frm, answer);
+					else if (answer.queued) {
+						frappe.show_alert(
+							{
+								message: __(
+									"Sending through the certified payroll: it takes a few minutes. The outcome appears here and in the timeline."
+								),
+								indicator: "blue",
+							},
+							12
+						);
+					} else frm.reload_doc();
+				},
+				always: () => {
+					frm._relay_asking = false;
+				},
+			});
+		},
+		__("Send through the certified payroll"),
+		__("Send")
+	);
+}
 
 //// Neoffice — the send through the certified payroll runs in the background (swissdec_declaration.py,
 //// send_through_relay_in_background): its outcome reaches the form of whoever sent it, once per form.
@@ -323,8 +355,10 @@ function relay_blockers_html(blocked) {
 			const period = when(reason.periods);
 			if (period) details.push(esc(period));
 			for (const component of reason.components || []) {
+				//// Neoffice — the component is named in the language of the screen (its record keeps its English name:
+				//// « Vacation Pay Credited » showed on a French desk, 07.12.2026); the link opens it by that name.
 				details.push(
-					link(frappe.utils.get_form_link("Salary Component", component), component),
+					link(frappe.utils.get_form_link("Salary Component", component), __(component)),
 				);
 			}
 			if (reason.ours) {

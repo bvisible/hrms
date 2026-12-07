@@ -9,8 +9,9 @@ from frappe.model.document import Document
 from frappe.utils import cint, flt, now_datetime
 
 # //// Neoffice — the send through the certified payroll runs in the background (a company's year takes it minutes): one
-# //// job per declaration, and the event that brings its outcome back to the form.
-RELAY_JOB = "swissdec-relay::"
+# //// job per declaration, and the event that brings its outcome back to the form. The job's name does not carry the
+# //// certification label: only a certified vendor may show it (test_trademark_name).
+RELAY_JOB = "certified-payroll-relay::"
 RELAY_DONE_EVENT = "swissdec_relay_done"
 
 # //// Neoffice — added (neoffice-maintenance#653).
@@ -389,7 +390,7 @@ class SwissdecDeclaration(Document):
 
 		# //// Neoffice — the certified payroll's own declaration needs no XML of ours: it is sent from "Validated".
 		if relay_enabled():
-			return self._send_through_relay(cint(test))
+			return self._stored()._send_through_relay(cint(test))
 
 		if self.status != "Exported":
 			frappe.throw(
@@ -439,10 +440,21 @@ class SwissdecDeclaration(Document):
 			)
 
 	def _check_relay_status(self):
-		if self.status not in ("Validated", "Exported"):
+		# //// Neoffice — a declaration the institutions rejected is sent again from where it is (retransmit); the status
+		# //// is said in the language of the screen (« Statut actuel : Draft » on a French desk, screen test 07.12.2026).
+		if self.status not in ("Validated", "Exported", "Rejected"):
 			frappe.throw(
-				_("Declaration must be validated to transmit. Current status: {0}").format(self.status)
+				_("Declaration must be validated to transmit. Current status: {0}").format(_(self.status))
 			)
+
+	def _stored(self):
+		"""The declaration as it is stored, with the right to send it judged on it."""
+		# //// Neoffice — frappe.handler.run_doc_method builds the document from the values the browser sends and judges
+		# //// the right on them: a company named in the request is not the one stored, and the job sends the stored one
+		# //// (screen test 07.12.2026). Who sends, and what, is read from the database.
+		stored = frappe.get_doc(self.doctype, self.name)
+		stored.check_permission("write")
+		return stored
 
 	def _send_through_relay(self, test):
 		"""Check who can go, here and at once; then send in the background."""
@@ -505,7 +517,12 @@ class SwissdecDeclaration(Document):
 		self.transmitted_on = now_datetime()
 		self.response_status = result["response_status"]
 		self.response_message = result["response_message"]
-		self.transmission_log = result["transmission_log"]
+		# //// Neoffice — a send again (retransmit) keeps the log of the send the institutions rejected, above the new one.
+		self.transmission_log = (
+			f"{self.transmission_log}\n\n--- Re-transmission: {now_datetime()} ---\n"
+			if self.transmission_log
+			else ""
+		) + result["transmission_log"]
 		self.status = result["final_status"]
 		self.save()
 		return {
@@ -526,12 +543,14 @@ class SwissdecDeclaration(Document):
 		# //// Neoffice — the check a send through the certified payroll makes first, alone: the window that lists the
 		# //// people to complete reruns it after they were fixed (odoo_relay.readiness, no call to the hub).
 		self.check_permission("write")
-		from hrms.regional.switzerland.odoo_relay import readiness, relay_enabled
+		from hrms.regional.switzerland import odoo_relay
 
-		if not relay_enabled():
+		if not odoo_relay.relay_enabled():
 			frappe.throw(_("The certified payroll relay is not switched on for this instance"))
-		year = frappe.get_cached_doc("Fiscal Year", self.fiscal_year).year_start_date.year
-		return readiness(self.company, year, self.declaration_type, self.declaration_month)
+		# //// Neoffice — the people of the stored company, not of the one the request names (see _stored).
+		stored = self._stored()
+		year = frappe.get_cached_doc("Fiscal Year", stored.fiscal_year).year_start_date.year
+		return odoo_relay.readiness(stored.company, year, stored.declaration_type, stored.declaration_month)
 
 	@frappe.whitelist()
 	def check_status(self):
@@ -588,12 +607,27 @@ class SwissdecDeclaration(Document):
 			)
 
 	@frappe.whitelist()
-	def retransmit(self):
+	def retransmit(self, test=1):
 		"""Reset a rejected declaration to Exported status and re-transmit."""
 		# //// Neoffice — write permission check added. frappe.handler.run_doc_method asserts read and
 		# //// nothing else before calling a whitelisted document method, so this one was open to
 		# //// any account holding read: it re-files a rejected declaration and saves.
 		self.check_permission("write")
+		from hrms.regional.switzerland.odoo_relay import relay_enabled
+
+		# //// Neoffice — through the certified payroll, a rejected declaration is sent again as the first send is: who
+		# //// cannot go is said at once, else a job sends it and writes its new transmission over the old one. Before,
+		# //// it was wiped, set to "Exported" and sent nowhere, without a word (screen test 07.12.2026).
+		if relay_enabled():
+			stored = self._stored()
+			if stored.status != "Rejected":
+				frappe.throw(
+					_("Only rejected declarations can be re-transmitted. Current status: {0}").format(
+						_(stored.status)
+					)
+				)
+			return stored._send_through_relay(cint(test))
+
 		if self.status != "Rejected":
 			frappe.throw(
 				_("Only rejected declarations can be re-transmitted. Current status: {0}").format(
@@ -671,7 +705,7 @@ def send_through_relay_in_background(declaration, test, requested_by, lang=None)
 	except Exception as error:
 		frappe.db.rollback()
 		if not isinstance(error, frappe.ValidationError):
-			frappe.log_error("Swissdec relay send failed", frappe.get_traceback())
+			frappe.log_error("Certified payroll relay send failed", frappe.get_traceback())
 		text = frappe.utils.strip_html(str(error)) or _("The send through the certified payroll failed")
 		answer = {"sent": False, "error": True, "message": frappe.utils.escape_html(text), "indicator": "red"}
 		note = _("Not sent through the certified payroll: {0}").format(text)

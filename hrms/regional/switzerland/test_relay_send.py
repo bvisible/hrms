@@ -26,16 +26,24 @@ BLOCKED = {
 }
 
 
-def declaration(status="Validated"):
+def declaration(status="Validated", company="Test Company", allowed=True):
 	doc = types.SimpleNamespace(
+		doctype="Swissdec Declaration",
 		name="SDD-TEST-2026-M04",
 		status=status,
-		company="Test Company",
+		company=company,
 		fiscal_year="2026",
 		declaration_type="Monthly",
 		declaration_month=4,
+		transmission_id="odoo:10|5=11|test" if status == "Rejected" else None,
+		save=mock.MagicMock(),
+		check_permission=mock.MagicMock(
+			side_effect=None if allowed else frappe.PermissionError("not your company")
+		),
 	)
 	doc._check_relay_status = lambda: Declaration._check_relay_status(doc)
+	doc._stored = lambda: Declaration._stored(doc)
+	doc._send_through_relay = lambda test: Declaration._send_through_relay(doc, test)
 	return doc
 
 
@@ -107,6 +115,99 @@ class TestTheSendStartsInTheBackground(_Case):
 		with self.assertRaises(Exception):
 			Declaration._send_through_relay(declaration(status="Draft"), 1)
 		self.enqueue.assert_not_called()
+
+	def test_the_status_that_stops_a_send_is_said_in_the_language_of_the_screen(self):
+		"""07.12.2026, screen test: « Statut actuel : Draft » on a French desk."""
+		with mock.patch.object(module, "_", lambda text: f"«{text}»"):
+			with self.assertRaises(Exception) as refused:
+				Declaration._send_through_relay(declaration(status="Draft"), 1)
+		self.assertIn("«Draft»", str(refused.exception))
+
+
+class _Stored(_Case):
+	"""What the browser sends is not what is stored: frappe.handler.run_doc_method builds the document from the values of
+	the request and judges the right on them (07.12.2026, screen test: a company named in the request opened the send)."""
+
+	def setUp(self):
+		super().setUp()
+		self.stored = declaration()
+		for patcher in (
+			mock.patch.object(module.frappe, "get_doc", side_effect=self._get_doc),
+			mock.patch.object(odoo_relay, "relay_enabled", return_value=True),
+		):
+			patcher.start()
+			self.addCleanup(patcher.stop)
+
+	def _get_doc(self, doctype, name):
+		self.assertEqual((doctype, name), ("Swissdec Declaration", "SDD-TEST-2026-M04"))
+		return self.stored
+
+
+class TestTheStoredDeclarationDecides(_Stored):
+	def test_the_send_is_refused_when_the_stored_declaration_is_not_yours(self):
+		self.stored = declaration(company="Another Company", allowed=False)
+		with self.assertRaises(frappe.PermissionError):
+			Declaration.transmit(declaration(company="Test Company"), 1)
+		self.check.assert_not_called()
+		self.enqueue.assert_not_called()
+
+	def test_the_send_checks_the_people_of_the_stored_company(self):
+		self.stored = declaration(company="Stored Company")
+		Declaration.transmit(declaration(company="Claimed Company"), 1)
+		self.check.assert_called_once_with("Stored Company", 2026, "Monthly", 4)
+
+	def test_the_send_is_refused_from_the_stored_status(self):
+		self.stored = declaration(status="Draft")
+		with self.assertRaises(Exception):
+			Declaration.transmit(declaration(status="Validated"), 1)
+		self.enqueue.assert_not_called()
+
+	def test_the_check_alone_reads_the_stored_company(self):
+		self.stored = declaration(company="Stored Company")
+		with mock.patch.object(odoo_relay, "readiness", return_value=dict(READY)) as readiness:
+			Declaration.relay_readiness(declaration(company="Claimed Company"))
+		readiness.assert_called_once_with("Stored Company", 2026, "Monthly", 4)
+
+	def test_the_check_alone_is_refused_when_the_stored_declaration_is_not_yours(self):
+		self.stored = declaration(company="Another Company", allowed=False)
+		with mock.patch.object(odoo_relay, "readiness") as readiness:
+			with self.assertRaises(frappe.PermissionError):
+				Declaration.relay_readiness(declaration(company="Test Company"))
+		readiness.assert_not_called()
+
+
+class TestARejectedDeclarationIsSentAgain(_Stored):
+	"""07.12.2026, screen test: « Re-transmit » on a declaration the certified payroll had sent wiped its transmission,
+	set it to « Exported » and said nothing; nothing was sent."""
+
+	def test_it_is_sent_again_in_the_background_and_keeps_its_transmission_until_then(self):
+		self.stored = declaration(status="Rejected")
+		answer = Declaration.retransmit(declaration(status="Rejected"), 1)
+		self.assertEqual(answer, {"queued": True})
+		self.assertEqual(self.enqueue.call_args.kwargs["test"], 1)
+		self.assertEqual(self.stored.status, "Rejected")
+		self.assertEqual(self.stored.transmission_id, "odoo:10|5=11|test")
+		self.stored.save.assert_not_called()
+
+	def test_who_cannot_go_is_said_and_the_declaration_stays_rejected(self):
+		self.stored = declaration(status="Rejected")
+		self.check.return_value = dict(BLOCKED)
+		answer = Declaration.retransmit(declaration(status="Rejected"), 1)
+		self.assertIs(answer["sent"], False)
+		self.assertEqual(answer["blocked"][0]["employee"], "EMP-1")
+		self.assertEqual((self.stored.status, self.stored.transmission_id), ("Rejected", "odoo:10|5=11|test"))
+		self.enqueue.assert_not_called()
+
+	def test_only_a_stored_rejected_declaration_is_sent_again(self):
+		self.stored = declaration(status="Accepted")
+		with self.assertRaises(Exception):
+			Declaration.retransmit(declaration(status="Rejected"), 1)
+		self.enqueue.assert_not_called()
+
+	def test_a_send_again_is_a_test_unless_said_otherwise(self):
+		self.stored = declaration(status="Rejected")
+		Declaration.retransmit(declaration(status="Rejected"))
+		self.assertEqual(self.enqueue.call_args.kwargs["test"], 1)
 
 
 class TestTheJobBringsTheOutcomeBack(unittest.TestCase):
