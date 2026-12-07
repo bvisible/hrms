@@ -177,6 +177,13 @@ PERMIT_TYPES = [
 	"Permit B (Residence)",
 	"Permit G (Cross-border)",
 	"Permit L (Short-term)",
+	# 2026-12-07: the residence categories the salary declaration also knows. A person admitted
+	# provisionally (F), protected (S), seeking asylum (N) or the spouse of an international official
+	# (Ci) had no permit to choose, so their record stayed without one and the declaration could not say it.
+	"Permit F (Provisionally admitted)",
+	"Permit N (Asylum seeker)",
+	"Permit S (Protection)",
+	"Permit Ci (Spouse of an international official)",
 ]
 
 # Cross-border worker constants

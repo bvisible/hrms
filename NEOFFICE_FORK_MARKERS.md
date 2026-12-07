@@ -67,15 +67,18 @@ refusal nor a change of the pay.
 
 ### The Swiss fields are Custom Fields, not JSON edits — keep it that way
 
-`hrms/regional/switzerland/setup.py` declares **57 Custom Fields** through
+`hrms/regional/switzerland/setup.py` declares **101 Custom Fields** (counted 2026-12-07) through
 `create_custom_fields`, so nothing Swiss is written into an upstream DocType JSON:
 
 | DocType | Custom Fields |
 |---|---|
-| Employee | 29 (`ch_permit_type`, `ch_avs_number`, `ch_qst_*`, `ch_is_cross_border`, …) |
-| Salary Component | 15 (`ch_wage_type`, `is_employer_contribution`, `ch_subject_to_*`, …) |
-| Company | 9 (`ch_default_social_insurance_config`, `ch_uid_bfs`, `ch_contact_*`, …) |
-| Salary Slip | 4 (`ch_qst_section`, `ch_qst_tariff_code`, `ch_qst_aperiodic`, `ch_qst_correction_details`) |
+| Employee | 53 (`ch_permit_type`, `ch_avs_number`, `ch_qst_*` with `ch_qst_municipality`, `ch_is_cross_border`, …) |
+| Salary Component | 17 (`ch_wage_type`, `is_employer_contribution`, `ch_subject_to_*`, …) |
+| Salary Slip | 14 (`ch_qst_section`, `ch_qst_tariff_code`, `ch_qst_canton`, `ch_contribution_bases`, `ch_vacation_credit`, …) |
+| Company | 13 (`ch_default_social_insurance_config`, `ch_payroll_booking_method`, `ch_uid_bfs`, `ch_contact_*`, …) |
+| Additional Salary | 2 (`ch_variable_pay_key`, `ch_variable_pay_reason`) |
+| Salary Component Account | 1 (`ch_expense_account`) |
+| Holiday List | 1 (`ch_no_next_year`) |
 
 Three edits escaped that discipline and **should become Property Setters** at the next
 merge (they are field-level edits inside upstream JSON, which is what conflicts):

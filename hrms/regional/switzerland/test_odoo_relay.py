@@ -14,6 +14,7 @@ from unittest import mock
 
 import frappe
 
+from hrms.regional.switzerland import constants as relay_constants
 from hrms.regional.switzerland import odoo_relay as relay
 
 CREDENTIAL = "SRV-0001:" + "a" * 64
@@ -190,12 +191,154 @@ class TestWhoCanGo(_Case):
 		self.assertEqual(blocker["components"], ["Mystery bonus"])
 		self.assertIn("catalogue-rubriques", blocker["help"])
 
-	def test_a_source_tax_person_waits_for_their_municipality_and_it_is_ours_to_do(self):
-		blocker = relay._blocker(employee(ch_qst_subject=1), list(BASIC))
-		self.assertIn("source tax", blocker["reason"])
-		# Nothing the customer fills in removes it: no page of the manual, the window says Neoservice does it.
+	def test_a_foreigner_without_a_permit_is_stopped_with_the_page_that_says_where_to_give_it(self):
+		# 07.12.2026: two people of a client had a permit F and S, which the payroll did not offer; their record stayed
+		# without one, and the certified payroll refuses a declaration where a foreigner has no residence category.
+		blocker = relay._blocker(employee(ch_nationality="France", ch_permit_type=""), list(BASIC))
+		self.assertEqual(blocker["code"], "permit")
+		self.assertIn("permit", blocker["reason"])
+		self.assertIn("configuration-employe", blocker["help"])
+		self.assertFalse(blocker["ours"])
+
+	def test_every_permit_the_declaration_knows_lets_a_foreigner_go(self):
+		for permit in relay.PERMIT_TO_CATEGORY:
+			with self.subTest(permit=permit):
+				self.assertIsNone(
+					relay._blocker(employee(ch_nationality="Ukraine", ch_permit_type=permit), list(BASIC))
+				)
+
+	def test_a_swiss_person_needs_no_permit(self):
+		self.assertIsNone(relay._blocker(employee(ch_permit_type=""), list(BASIC)))
+
+
+def source_taxed(**overrides):
+	"""A person living in Lausanne under the tariff A0N (5586: the municipality's BFS number)."""
+	values = {
+		"ch_nationality": "Portugal",
+		"ch_permit_type": "Permit B (Residence)",
+		"ch_fiscal_canton": "VD",
+		"permanent_address": "Avenue du Test 1\n1004 Lausanne",
+		"ch_qst_subject": 1,
+		"ch_qst_tariff_letter": "A",
+		"ch_qst_num_children": 0,
+		"ch_qst_church_tax": 0,
+		"ch_qst_taxation_canton": "VD",
+		"ch_qst_municipality": "5586",
+	}
+	values.update(overrides)
+	return employee(**values)
+
+
+class TestASourceTaxedPerson(_Case):
+	"""Until 07.12.2026 nobody subject to source tax could leave through the relay: their municipality was not carried,
+	and neither were their tariff, children, church nor model, whatever the code said. A client had 10 of its 37 people
+	under source tax, so its declaration could not leave at all."""
+
+	def test_with_a_tariff_and_a_municipality_they_go(self):
+		self.assertIsNone(relay._blocker(source_taxed(), list(BASIC)))
+
+	def test_without_their_municipality_they_are_stopped_and_the_customer_can_give_it(self):
+		blocker = relay._blocker(source_taxed(ch_qst_municipality=""), list(BASIC))
+		self.assertEqual(blocker["code"], "source_tax_municipality")
+		self.assertIn("municipality", blocker["reason"])
+		self.assertFalse(blocker["ours"])
+		self.assertIn("configuration-employe#section-impôt-à-la-source", blocker["help"])
+
+	def test_a_municipality_is_its_number_not_its_name(self):
+		for value in ("Lausanne", "12345", "55 86"):
+			with self.subTest(value=value):
+				blocker = relay._blocker(source_taxed(ch_qst_municipality=value), list(BASIC))
+				self.assertEqual(blocker["code"], "source_tax_municipality")
+
+	def test_without_a_tariff_letter_they_are_stopped(self):
+		blocker = relay._blocker(source_taxed(ch_qst_tariff_letter=""), list(BASIC))
+		self.assertEqual(blocker["code"], "source_tax_tariff")
+		self.assertFalse(blocker["ours"])
+
+	def test_a_tariff_the_certified_payroll_does_not_have_is_ours_to_declare(self):
+		blocker = relay._blocker(source_taxed(ch_qst_tariff_letter="V"), list(BASIC))
+		self.assertEqual(blocker["code"], "source_tax_tariff")
+		self.assertIn("V", blocker["reason"])
 		self.assertTrue(blocker["ours"])
 		self.assertEqual(blocker["help"], "")
+
+	def test_a_predefined_category_needs_no_tariff_letter(self):
+		self.assertIsNone(
+			relay._blocker(
+				source_taxed(ch_qst_tariff_letter="", ch_qst_predefined_category="NON"), list(BASIC)
+			)
+		)
+
+	def test_a_cross_border_commuter_needs_no_municipality(self):
+		person = source_taxed(
+			ch_nationality="France", ch_permit_type="Permit G (Cross-border)", ch_qst_municipality=""
+		)
+		self.assertIsNone(relay._blocker(person, list(BASIC)))
+
+	def test_they_are_declared_with_their_tariff_children_church_model_and_municipality(self):
+		contract = relay._contract_of(
+			source_taxed(ch_qst_tariff_letter="B", ch_qst_num_children=2, ch_qst_church_tax=1),
+			5000,
+			"2026-11-01",
+		)
+		self.assertEqual(
+			{key: contract.get(key) for key in relay._source_tax_fields(source_taxed(), False)},
+			{
+				"l10n_ch_has_withholding_tax": True,
+				"l10n_ch_is_model": "yearly",  # Vaud takes the annual model
+				"children": 2,
+				"l10n_ch_church_tax": True,
+				"l10n_ch_tax_scale_type": "TaxAtSourceCode",
+				"l10n_ch_tax_scale": "B",
+				"l10n_ch_municipality": "5586",
+			},
+		)
+		self.assertEqual(contract["l10n_ch_canton"], "VD")
+		self.assertEqual(contract["l10n_ch_residence_category"], "annual-B")
+
+	def test_a_canton_of_the_monthly_model_is_declared_monthly(self):
+		fields = relay._source_tax_fields(
+			source_taxed(ch_fiscal_canton="BE", ch_qst_taxation_canton="BE", ch_qst_municipality="351"), False
+		)
+		self.assertEqual(fields["l10n_ch_is_model"], "monthly")
+
+	def test_a_predefined_category_is_declared_as_such(self):
+		fields = relay._source_tax_fields(
+			source_taxed(ch_qst_tariff_letter="", ch_qst_predefined_category="NOY"), False
+		)
+		self.assertEqual(fields["l10n_ch_tax_scale_type"], "CategoryPredefined")
+		self.assertEqual(fields["l10n_ch_pre_defined_tax_scale"], "NOY")
+		self.assertNotIn("l10n_ch_tax_scale", fields)
+
+	def test_a_cross_border_commuter_is_declared_without_a_municipality(self):
+		fields = relay._source_tax_fields(source_taxed(ch_permit_type="Permit G (Cross-border)"), True)
+		self.assertNotIn("l10n_ch_municipality", fields)
+		self.assertTrue(fields["l10n_ch_has_withholding_tax"])
+
+	def test_a_person_not_subject_says_so(self):
+		# The contract in the certified payroll may hold the source tax of an earlier month.
+		contract = relay._contract_of(employee(), 5000, "2026-11-01")
+		self.assertIs(contract["l10n_ch_has_withholding_tax"], False)
+		self.assertNotIn("l10n_ch_tax_scale", contract)
+		self.assertNotIn("l10n_ch_municipality", contract)
+
+	def test_every_new_permit_is_declared_with_its_residence_category(self):
+		for permit, category in (
+			("Permit F (Provisionally admitted)", "ProvisionallyAdmittedForeigners-F"),
+			("Permit N (Asylum seeker)", "asylumSeeker-N"),
+			("Permit S (Protection)", "needForProtection-S"),
+			(
+				"Permit Ci (Spouse of an international official)",
+				"ResidentForeignNationalWithGainfulEmployment-Ci",
+			),
+		):
+			with self.subTest(permit=permit):
+				contract = relay._contract_of(source_taxed(ch_permit_type=permit), 5000, "2026-11-01")
+				self.assertEqual(contract["l10n_ch_residence_category"], category)
+		self.assertTrue(
+			set(relay.PERMIT_TO_CATEGORY) <= set(relay_constants.PERMIT_TYPES),
+			"a permit the relay maps that the employee record cannot hold",
+		)
 
 
 class TestWhatIsSent(_Case):

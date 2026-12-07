@@ -40,6 +40,11 @@ QST_SUBJECT_PERMITS = {
 	"Permit B (Residence)",
 	"Permit G (Cross-border)",
 	"Permit L (Short-term)",
+	# 2026-12-07: the other foreigners' permits, none of them the C settlement permit.
+	"Permit F (Provisionally admitted)",
+	"Permit N (Asylum seeker)",
+	"Permit S (Protection)",
+	"Permit Ci (Spouse of an international official)",
 }
 QST_EXEMPT_PERMITS = {"Swiss Citizen", "Permit C (Settlement)"}
 

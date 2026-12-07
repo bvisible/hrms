@@ -700,11 +700,26 @@ def get_custom_fields():
 				"depends_on": "eval:doc.ch_qst_subject",
 				"translatable": 0,
 			},
+			# //// Neoffice — 2026-12-07: the municipality the source tax of a resident is declared under. The
+			# //// certified payroll that transmits the declaration needs it (l10n_ch_municipality): without it the
+			# //// relay could send nobody subject to source tax, and our own computation never needed it.
+			{
+				"fieldname": "ch_qst_municipality",
+				"label": "Municipality of Residence (BFS No.)",
+				"fieldtype": "Data",
+				"length": 4,
+				"insert_after": "ch_qst_taxation_canton",
+				"depends_on": "eval:doc.ch_qst_subject && !doc.ch_is_cross_border",
+				"description": "The number the Federal Statistical Office gives the municipality the person lives in "
+				"(up to 4 digits, from the official list of Swiss municipalities). The source tax is declared under it.",
+				"translatable": 0,
+			},
 			{
 				"fieldname": "ch_qst_120k_flag",
 				"label": "Exceeds CHF 120k",
 				"fieldtype": "Check",
-				"insert_after": "ch_qst_taxation_canton",
+				# //// Neoffice — 2026-12-07: after the municipality now, which sits where this flag was.
+				"insert_after": "ch_qst_municipality",
 				"read_only": 1,
 				"depends_on": "eval:doc.ch_qst_subject",
 				"description": "Set automatically when projected annual income exceeds the ordinary taxation threshold.",

@@ -16,10 +16,13 @@ credential (`instance_credential_swissdec_odoo`). A declaration leaves in the Sw
 allowed a real one for this instance.
 
 A person is never pushed half-known: one whose data the certified payroll cannot be given faithfully (a wage type without a
-Swissdec code, no AVS number, a source-tax person until their municipality is carried over) is listed as blocked, with the
+Swissdec code, no AVS number, a foreigner without a permit, a source-tax person without a tariff or a municipality) is
+listed as blocked, with the
 page of the manual that says where it is filled in, and nothing leaves while anyone of any month is (`readiness`, run before
 the first call).
 """
+
+import re
 
 import requests
 
@@ -49,7 +52,20 @@ PERMIT_TO_CATEGORY = {
 	"Permit B (Residence)": "annual-B",
 	"Permit G (Cross-border)": "crossBorder-G",
 	"Permit L (Short-term)": "shortTerm-L",
+	"Permit F (Provisionally admitted)": "ProvisionallyAdmittedForeigners-F",
+	"Permit N (Asylum seeker)": "asylumSeeker-N",
+	"Permit S (Protection)": "needForProtection-S",
+	"Permit Ci (Spouse of an international official)": "ResidentForeignNationalWithGainfulEmployment-Ci",
 }
+# The source-tax categories of a person who has no tariff code (Employee.ch_qst_predefined_category), as the certified
+# payroll names them: the same codes.
+PREDEFINED_TAX_SCALES = frozenset({"HEN", "HEY", "MEN", "MEY", "NON", "NOY", "SFN"})
+# The tariff letters the certified payroll knows (its hr.version.l10n_ch_tax_scale, read on 2026-12-07): one it does not
+# know would be refused after the push, so the person is stopped before it.
+CERTIFIED_TAX_SCALES = frozenset("ABCDEFGHLMNPQRSTU")
+# A municipality's number at the Federal Statistical Office (BFS/OFS): one to four digits.
+MUNICIPALITY_NUMBER = re.compile(r"\d{1,4}")
+SWISS = "Switzerland"
 MARITAL_STATUS = {"Single": "single", "Married": "married", "Divorced": "divorced", "Widowed": "widower"}
 
 # The public manual (wiki of the hub): where a person is shown how to give an employee what the certified payroll needs.
@@ -62,6 +78,9 @@ BLOCKER_HELP = {
 	"address": "configuration-employe#1-la-personne",
 	"nationality": "configuration-employe#section-swiss-payroll",
 	"canton": "configuration-employe#section-swiss-payroll",
+	"permit": "configuration-employe#section-swiss-payroll",
+	"source_tax_tariff": "configuration-employe#section-impôt-à-la-source",
+	"source_tax_municipality": "configuration-employe#section-impôt-à-la-source",
 	"wage_type": "catalogue-rubriques#créer-un-composant-depuis-une-rubrique",
 }
 
@@ -172,7 +191,7 @@ def _contract_of(employee_doc, wage: float, period_start) -> dict:
 	permit = employee_doc.get("ch_permit_type") or ""
 	entry = employee_doc.get("ch_entry_date") or employee_doc.get("date_of_joining")
 	exit_date = employee_doc.get("ch_exit_date") or employee_doc.get("relieving_date")
-	cross_border = permit == "Permit G (Cross-border)" or cint(employee_doc.get("ch_is_cross_border"))
+	cross_border = _is_cross_border(employee_doc)
 	contract = {
 		"wage": flt(wage),
 		"wage_type": "monthly",
@@ -192,7 +211,43 @@ def _contract_of(employee_doc, wage: float, period_start) -> dict:
 		start = employee_doc.get("ch_cross_border_start_date")
 		if start:
 			contract["l10n_ch_cross_border_start"] = str(getdate(start))
+	contract.update(_source_tax_fields(employee_doc, cross_border))
 	return {key: value for key, value in contract.items() if value not in (None, "")}
+
+
+def _is_cross_border(employee_doc) -> bool:
+	return employee_doc.get("ch_permit_type") == "Permit G (Cross-border)" or bool(
+		cint(employee_doc.get("ch_is_cross_border"))
+	)
+
+
+def _source_tax_fields(employee_doc, cross_border: bool) -> dict:
+	"""The person's source-tax situation, in the fields the certified payroll computes and declares it with.
+
+	The fields are the ones the source-tax bench sets in that payroll (RAG-rh-suisse odoo_bench_is.py), where both engines
+	withheld the same amount. A person not subject says so: the contract may hold the situation of an earlier month. The
+	letter, children and church make the tariff code; a person without one is declared under their predefined category.
+	The model follows the canton of taxation, as our own computation does (yearly in FR, GE, TI, VD, VS). A resident is
+	declared under the municipality they live in; a cross-border commuter under the workplace the hub attaches."""
+	if not cint(employee_doc.get("ch_qst_subject")):
+		return {"l10n_ch_has_withholding_tax": False}
+	canton = employee_doc.get("ch_qst_taxation_canton") or employee_doc.get("ch_fiscal_canton") or ""
+	fields = {
+		"l10n_ch_has_withholding_tax": True,
+		"l10n_ch_is_model": "yearly" if canton in ANNUAL_MODEL_CANTONS else "monthly",
+		"children": cint(employee_doc.get("ch_qst_num_children")),
+		"l10n_ch_church_tax": bool(cint(employee_doc.get("ch_qst_church_tax"))),
+	}
+	predefined = employee_doc.get("ch_qst_predefined_category") or ""
+	if predefined in PREDEFINED_TAX_SCALES:
+		fields["l10n_ch_tax_scale_type"] = "CategoryPredefined"
+		fields["l10n_ch_pre_defined_tax_scale"] = predefined
+	else:
+		fields["l10n_ch_tax_scale_type"] = "TaxAtSourceCode"
+		fields["l10n_ch_tax_scale"] = employee_doc.get("ch_qst_tariff_letter") or ""
+	if not cross_border:
+		fields["l10n_ch_municipality"] = (employee_doc.get("ch_qst_municipality") or "").strip()
+	return fields
 
 
 def _blocking(code: str, reason: str, ours: bool = False, components=()) -> dict:
@@ -223,6 +278,13 @@ def _blocker(employee_doc, earnings: list) -> dict | None:
 		return _blocking("nationality", _("No nationality"))
 	if not employee_doc.get("ch_fiscal_canton"):
 		return _blocking("canton", _("No canton"))
+	# A foreigner is declared with their residence category: without one the certified payroll refuses the whole
+	# declaration, after every month was pushed.
+	if (
+		employee_doc.get("ch_nationality") != SWISS
+		and employee_doc.get("ch_permit_type") not in PERMIT_TO_CATEGORY
+	):
+		return _blocking("permit", _("No residence permit"))
 	missing = sorted({row["component"] for row in earnings if not row["code"]})
 	if missing:
 		return _blocking(
@@ -231,12 +293,31 @@ def _blocker(employee_doc, earnings: list) -> dict | None:
 			components=missing,
 		)
 	if cint(employee_doc.get("ch_qst_subject")):
-		# The tariff letter, children and church are carried over; the municipality the certified payroll declares the
-		# source tax under is not, and a source-tax person declared under the wrong one is accepted and wrong.
+		return _source_tax_blocker(employee_doc)
+	return None
+
+
+def _source_tax_blocker(employee_doc) -> dict | None:
+	"""Why a person subject to source tax cannot be declared faithfully yet: a source-tax person declared under the wrong
+	tariff or municipality is accepted, and wrong."""
+	if (employee_doc.get("ch_qst_predefined_category") or "") not in PREDEFINED_TAX_SCALES:
+		letter = employee_doc.get("ch_qst_tariff_letter") or ""
+		if not letter:
+			return _blocking("source_tax_tariff", _("Subject to source tax, without a tariff letter"))
+		if letter not in CERTIFIED_TAX_SCALES:
+			return _blocking(
+				"source_tax_tariff",
+				_(
+					"The certified payroll has no source-tax tariff {0}: Neoservice declares this person"
+				).format(letter),
+				ours=True,
+			)
+	if not _is_cross_border(employee_doc) and not MUNICIPALITY_NUMBER.fullmatch(
+		(employee_doc.get("ch_qst_municipality") or "").strip()
+	):
 		return _blocking(
-			"source_tax",
-			_("Subject to source tax: their municipality is not carried to the certified payroll yet"),
-			ours=True,
+			"source_tax_municipality",
+			_("Subject to source tax, without the BFS number of the municipality they live in"),
 		)
 	return None
 

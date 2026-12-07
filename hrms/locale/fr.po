@@ -26579,3 +26579,44 @@ msgstr "{0} personnes à compléter avant l'envoi"
 #, python-brace-format
 msgid "The hub refused: {0}"
 msgstr "Le hub a refusé l'envoi : {0}"
+
+#: hrms/regional/switzerland/setup.py
+msgid "Municipality of Residence (BFS No.)"
+msgstr "Commune de domicile (n° OFS)"
+
+#: hrms/regional/switzerland/odoo_relay.py:287
+msgid "No residence permit"
+msgstr "Aucun permis de séjour"
+
+#: hrms/regional/switzerland/setup.py
+msgid "Permit Ci (Spouse of an international official)"
+msgstr "Permis Ci (conjoint d'un fonctionnaire international)"
+
+#: hrms/regional/switzerland/setup.py
+msgid "Permit F (Provisionally admitted)"
+msgstr "Permis F (personne admise à titre provisoire)"
+
+#: hrms/regional/switzerland/setup.py
+msgid "Permit N (Asylum seeker)"
+msgstr "Permis N (requérant d'asile)"
+
+#: hrms/regional/switzerland/setup.py
+msgid "Permit S (Protection)"
+msgstr "Permis S (statut de protection provisoire)"
+
+#: hrms/regional/switzerland/odoo_relay.py:306
+msgid "Subject to source tax, without a tariff letter"
+msgstr "Soumis à l'impôt à la source, sans lettre de barème"
+
+#: hrms/regional/switzerland/odoo_relay.py:320
+msgid "Subject to source tax, without the BFS number of the municipality they live in"
+msgstr "Soumis à l'impôt à la source, sans le n° OFS de la commune de domicile"
+
+#: hrms/regional/switzerland/odoo_relay.py:311
+#, python-brace-format
+msgid "The certified payroll has no source-tax tariff {0}: Neoservice declares this person"
+msgstr "La paie certifiée ne contient pas le barème d'impôt à la source {0} : Neoservice déclare cette personne"
+
+#: hrms/regional/switzerland/setup.py
+msgid "The number the Federal Statistical Office gives the municipality the person lives in (up to 4 digits, from the official list of Swiss municipalities). The source tax is declared under it."
+msgstr "Le numéro que l'Office fédéral de la statistique attribue à la commune de domicile de la personne (jusqu'à 4 chiffres, selon la liste officielle des communes suisses). L'impôt à la source est déclaré sous ce numéro."

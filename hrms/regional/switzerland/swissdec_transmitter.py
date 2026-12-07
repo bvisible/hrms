@@ -435,10 +435,16 @@ def poll_pending_transmissions():
 	"""Scheduled job: check status of all pending (Transmitted) declarations and EMA notifications.
 
 	Registered in hooks.py to run periodically.
+
+	2026-12-07: a declaration that left through the certified payroll the hub relays to (`odoo:` id) is followed
+	there, and polled even where the gateway is off: the relay is the way out of an instance now, and its
+	answer only came when somebody clicked « check the status ».
 	"""
-	# Check if transmission is even enabled
-	settings = frappe.get_single("Swissdec Transmitter Settings")
-	if not settings.enabled:
+	from hrms.regional.switzerland.odoo_relay import check_relay_status, is_relay_transmission, relay_enabled
+
+	gateway = bool(frappe.get_single("Swissdec Transmitter Settings").enabled)
+	relay = relay_enabled()
+	if not gateway and not relay:
 		return
 
 	# Poll both Swissdec Declarations and EMA Notifications
@@ -449,8 +455,14 @@ def poll_pending_transmissions():
 			fields=["name", "transmission_id"],
 		)
 		for decl in pending:
+			through_relay = is_relay_transmission(decl.transmission_id)
+			if not (relay if through_relay else gateway):
+				continue
 			try:
-				result = check_transmission_status(decl.name, doctype=dt)
+				if through_relay:
+					result = check_relay_status(decl.transmission_id)
+				else:
+					result = check_transmission_status(decl.name, doctype=dt)
 				if result["status"] in ("Accepted", "Rejected"):
 					doc = frappe.get_doc(dt, decl.name)
 					doc.status = result["status"]
@@ -461,6 +473,12 @@ def poll_pending_transmissions():
 					doc.response_message = result.get("message", "")
 					if result.get("declaration_id"):
 						doc.declaration_id = result["declaration_id"]
+					if through_relay:
+						# What each institution answered, as the form's own check writes it.
+						doc.transmission_log = (doc.transmission_log or "") + (
+							f"\n\n--- Status Check: {now_datetime()} ---\n"
+							f"Status: {result['status']}\nMessage: {result.get('message', '')}\n"
+						)
 					doc.save(ignore_permissions=True)
 					frappe.db.commit()
 			except Exception:
