@@ -435,15 +435,28 @@ class SwissdecDeclaration(Document):
 
 	def _transmit_through_relay(self, test):
 		"""Push the people and amounts of the year to the certified payroll and have it declare (test mode by default)."""
-		from hrms.regional.switzerland.odoo_relay import transmit_through_relay
+		from hrms.regional.switzerland.odoo_relay import declared_source_tax_months, transmit_through_relay
 
 		if self.status not in ("Validated", "Exported"):
 			frappe.throw(
 				_("Declaration must be validated to transmit. Current status: {0}").format(self.status)
 			)
 		year = frappe.get_cached_doc("Fiscal Year", self.fiscal_year).year_start_date.year
+		# //// Neoffice — the source tax leaves in its own report, one month at a time: the months an earlier declaration of
+		# //// the year already sent are never sent to the canton again.
+		source_tax = bool(cint(self.include_qst))
 		result = transmit_through_relay(
-			self.company, year, self.declaration_type, self.declaration_month, test=bool(test)
+			self.company,
+			year,
+			self.declaration_type,
+			self.declaration_month,
+			test=bool(test),
+			source_tax=source_tax,
+			declared_months=(
+				declared_source_tax_months(self.company, self.fiscal_year, bool(test), exclude=self.name)
+				if source_tax
+				else frozenset()
+			),
 		)
 		if not result.get("sent"):
 			# //// Neoffice — somebody cannot go yet: nothing left, and the form shows who and where to fix it.
@@ -458,8 +471,12 @@ class SwissdecDeclaration(Document):
 		frappe.msgprint(
 			_("Sent to the certified payroll ({0}). Check the status in a few minutes.").format(
 				_("test") if test else _("real")
+			)
+			# //// Neoffice — what did not leave with it (the source tax of a month) is said in the same message.
+			+ "".join(
+				f"<br>{frappe.utils.escape_html(line)}" for line in result["response_message"].split("\n")[1:]
 			),
-			indicator="blue",
+			indicator="orange" if "\n" in result["response_message"] else "blue",
 		)
 		return {"sent": True}
 

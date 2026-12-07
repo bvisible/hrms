@@ -26620,3 +26620,13 @@ msgstr "La paie certifiée ne contient pas le barème d'impôt à la source {0}�
 #: hrms/regional/switzerland/setup.py
 msgid "The number the Federal Statistical Office gives the municipality the person lives in (up to 4 digits, from the official list of Swiss municipalities). The source tax is declared under it."
 msgstr "Le numéro que l'Office fédéral de la statistique attribue à la commune de domicile de la personne (jusqu'à 4 chiffres, selon la liste officielle des communes suisses). L'impôt à la source est déclaré sous ce numéro."
+
+#: hrms/regional/switzerland/odoo_relay.py:582
+#, python-brace-format
+msgid "The annual declaration does not carry the source tax, which leaves with the monthly declaration of each month. Not declared yet: {0}"
+msgstr "La déclaration annuelle ne comprend pas l'impôt à la source, qui part avec la déclaration mensuelle de chaque mois. Mois pas encore déclarés : {0}"
+
+#: hrms/regional/switzerland/odoo_relay.py:615
+#, python-brace-format
+msgid "The source tax of {0} did not leave: {1}"
+msgstr "L'impôt à la source de {0} n'est pas parti : {1}"

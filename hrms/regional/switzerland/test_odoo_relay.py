@@ -16,6 +16,7 @@ import frappe
 
 from hrms.regional.switzerland import constants as relay_constants
 from hrms.regional.switzerland import odoo_relay as relay
+from hrms.regional.switzerland import source_tax
 
 CREDENTIAL = "SRV-0001:" + "a" * 64
 
@@ -38,6 +39,20 @@ def employee(**overrides):
 	return frappe._dict(values)
 
 
+# The church variants the cantons publish (ESTV tariffs 2026): one only in these, both elsewhere.
+NO_CHURCH_AT_SOURCE = {"GE", "NE", "TI", "VD", "VS"}
+CHURCH_FOR_EVERYONE = {"JU"}
+
+
+def published(canton, code, reference_date, tariff_type="SAL"):
+	"""Stands in for the imported tariffs of the site (there is no site here)."""
+	if canton in NO_CHURCH_AT_SOURCE:
+		return code.endswith("N")
+	if canton in CHURCH_FOR_EVERYONE:
+		return code.endswith("Y")
+	return True
+
+
 class _Case(unittest.TestCase):
 	def conf(self, **values):
 		patcher = mock.patch.object(relay.frappe, "conf", frappe._dict(values))
@@ -51,6 +66,7 @@ class _Case(unittest.TestCase):
 			mock.patch.object(relay, "_", lambda text: text),
 			mock.patch.object(relay.frappe, "throw", self._throw),
 			mock.patch.object(relay.frappe, "db", self.db),
+			mock.patch.object(source_tax, "tariff_code_exists", side_effect=published),
 		):
 			patcher.start()
 			self.addCleanup(patcher.stop)
@@ -277,41 +293,71 @@ class TestASourceTaxedPerson(_Case):
 
 	def test_they_are_declared_with_their_tariff_children_church_model_and_municipality(self):
 		contract = relay._contract_of(
-			source_taxed(ch_qst_tariff_letter="B", ch_qst_num_children=2, ch_qst_church_tax=1),
+			source_taxed(
+				ch_fiscal_canton="BE",
+				ch_qst_taxation_canton="BE",
+				ch_qst_municipality="351",
+				ch_qst_tariff_letter="B",
+				ch_qst_num_children=2,
+				ch_qst_church_tax=1,
+			),
 			5000,
 			"2026-11-01",
 		)
 		self.assertEqual(
-			{key: contract.get(key) for key in relay._source_tax_fields(source_taxed(), False)},
+			{key: contract.get(key) for key in relay._source_tax_fields(source_taxed(), False, "2026-11-01")},
 			{
 				"l10n_ch_has_withholding_tax": True,
-				"l10n_ch_is_model": "yearly",  # Vaud takes the annual model
+				"l10n_ch_is_model": "monthly",  # Bern takes the monthly model
 				"children": 2,
 				"l10n_ch_church_tax": True,
 				"l10n_ch_tax_scale_type": "TaxAtSourceCode",
 				"l10n_ch_tax_scale": "B",
-				"l10n_ch_municipality": "5586",
+				"l10n_ch_municipality": "351",
 			},
 		)
-		self.assertEqual(contract["l10n_ch_canton"], "VD")
+		self.assertEqual(contract["l10n_ch_canton"], "BE")
 		self.assertEqual(contract["l10n_ch_residence_category"], "annual-B")
 
-	def test_a_canton_of_the_monthly_model_is_declared_monthly(self):
-		fields = relay._source_tax_fields(
-			source_taxed(ch_fiscal_canton="BE", ch_qst_taxation_canton="BE", ch_qst_municipality="351"), False
+	def test_a_canton_of_the_annual_model_is_declared_yearly(self):
+		self.assertEqual(
+			relay._source_tax_fields(source_taxed(), False, "2026-11-01")["l10n_ch_is_model"], "yearly"
 		)
-		self.assertEqual(fields["l10n_ch_is_model"], "monthly")
+
+	def test_a_church_member_where_the_canton_levies_no_church_tax_is_declared_on_the_code_it_publishes(self):
+		# 07.12.2026, through the relay to the certified payroll's test company: B2Y in Vaud was refused, the canton
+		# publishes B2N only, and our own payslip withholds on B2N (effective_tariff_code).
+		for canton in sorted(NO_CHURCH_AT_SOURCE):
+			with self.subTest(canton=canton):
+				fields = relay._source_tax_fields(
+					source_taxed(ch_qst_taxation_canton=canton, ch_qst_church_tax=1), False, "2026-11-01"
+				)
+				self.assertIs(fields["l10n_ch_church_tax"], False)
+
+	def test_where_the_canton_levies_the_church_tax_for_everyone_it_is_declared(self):
+		fields = relay._source_tax_fields(
+			source_taxed(ch_fiscal_canton="JU", ch_qst_taxation_canton="JU", ch_qst_church_tax=0),
+			False,
+			"2026-11-01",
+		)
+		self.assertIs(fields["l10n_ch_church_tax"], True)
+
+	def test_more_than_nine_children_are_declared_as_the_tariff_counts_them(self):
+		fields = relay._source_tax_fields(source_taxed(ch_qst_num_children=11), False, "2026-11-01")
+		self.assertEqual(fields["children"], 9)
 
 	def test_a_predefined_category_is_declared_as_such(self):
 		fields = relay._source_tax_fields(
-			source_taxed(ch_qst_tariff_letter="", ch_qst_predefined_category="NOY"), False
+			source_taxed(ch_qst_tariff_letter="", ch_qst_predefined_category="NOY"), False, "2026-11-01"
 		)
 		self.assertEqual(fields["l10n_ch_tax_scale_type"], "CategoryPredefined")
 		self.assertEqual(fields["l10n_ch_pre_defined_tax_scale"], "NOY")
 		self.assertNotIn("l10n_ch_tax_scale", fields)
 
 	def test_a_cross_border_commuter_is_declared_without_a_municipality(self):
-		fields = relay._source_tax_fields(source_taxed(ch_permit_type="Permit G (Cross-border)"), True)
+		fields = relay._source_tax_fields(
+			source_taxed(ch_permit_type="Permit G (Cross-border)"), True, "2026-11-01"
+		)
 		self.assertNotIn("l10n_ch_municipality", fields)
 		self.assertTrue(fields["l10n_ch_has_withholding_tax"])
 
@@ -455,6 +501,19 @@ class TestPushingAMonth(_Case):
 		)
 		self.assertEqual(answer["failed"][0]["reason"], "A person needs a name")
 
+	def test_the_people_taxed_at_source_are_counted_so_that_the_month_declares_its_source_tax(self):
+		taxed = {**PERSON, "contract": {"l10n_ch_has_withholding_tax": True}}
+		untaxed = {
+			**PERSON,
+			"avs_number": "756.0000.0000.02",
+			"contract": {"l10n_ch_has_withholding_tax": False},
+		}
+		with (
+			mock.patch.object(relay, "build_people", return_value=([taxed, untaxed], [], {})),
+			mock.patch.object(relay, "call_relay", return_value={"results": []}),
+		):
+			self.assertEqual(relay.push_month("Test Company", 2026, 11)["source_taxed"], 1)
+
 
 READY = {"blocked": [], "people": 1, "manual": relay.MANUAL_DECLARATION}
 
@@ -491,11 +550,24 @@ class TestDeclaring(_Case):
 		base.update(overrides)
 		return base
 
-	def run_transmit(self, pushed, sent=None, test=True):
+	def run_transmit(
+		self,
+		pushed,
+		sent=None,
+		test=True,
+		declaration_type="Monthly",
+		source_tax=False,
+		declared=frozenset(),
+		source_tax_answer=None,
+	):
 		calls = []
 
 		def call(method, payload=None):
 			calls.append((method, payload))
+			if method == "declare_source_tax":
+				if isinstance(source_tax_answer, Exception):
+					raise source_tax_answer
+				return source_tax_answer or {"sent": True, "report": 7, "declaration": 12, "warnings": []}
 			return sent or {"sent": True, "report": 4, "declaration": 9, "warnings": []}
 
 		self.db.exists.return_value = True
@@ -504,7 +576,18 @@ class TestDeclaring(_Case):
 			mock.patch.object(relay, "push_month", return_value=pushed),
 			mock.patch.object(relay, "call_relay", side_effect=call),
 		):
-			return relay.transmit_through_relay("Test Company", 2026, "Monthly", 11, test=test), calls
+			return (
+				relay.transmit_through_relay(
+					"Test Company",
+					2026,
+					declaration_type,
+					11,
+					test=test,
+					source_tax=source_tax,
+					declared_months=declared,
+				),
+				calls,
+			)
 
 	def test_the_annual_declaration_covers_the_year_and_a_monthly_one_stops_at_its_month(self):
 		self.assertEqual(relay.months_of("Year-End", 2026, None), list(range(1, 13)))
@@ -559,7 +642,9 @@ class TestDeclaring(_Case):
 		declare = next(payload for method, payload in calls if method == "declare")
 		self.assertEqual(declare, {"year": 2026, "month": 11, "test": 1})
 		self.assertTrue(result["sent"])
-		self.assertEqual(result["transmission_id"], "odoo:9")
+		# The id says it was a test: a later real declaration must not count this one's months as sent.
+		self.assertEqual(result["transmission_id"], "odoo:9|test")
+		self.assertEqual(relay.parse_transmission(result["transmission_id"])["annual"], 9)
 		self.assertEqual(result["final_status"], "Transmitted")
 
 	def test_a_real_send_is_asked_as_real_and_the_hub_decides(self):
@@ -573,6 +658,56 @@ class TestDeclaring(_Case):
 				sent={"sent": False, "report": 4, "declaration": None, "warnings": "missing member number"},
 			)
 		self.assertIn("missing member number", str(raised.exception))
+
+	def test_a_monthly_declaration_with_source_tax_declares_the_source_tax_of_its_month(self):
+		# 07.12.2026: the annual report the certified payroll declares carries no source tax; the canton never received it.
+		result, calls = self.run_transmit(self.month(source_taxed=2), source_tax=True)
+		self.assertIn(("declare_source_tax", {"year": 2026, "month": 11, "test": 1}), calls)
+		self.assertEqual(result["transmission_id"], "odoo:9|11=12|test")
+		self.assertEqual(result["response_message"], "Sent as a test")
+		self.assertIn("source tax 11/2026 declared (test)", result["transmission_log"])
+
+	def test_a_real_send_declares_its_source_tax_as_real_and_its_id_has_no_test_mark(self):
+		result, calls = self.run_transmit(self.month(source_taxed=1), source_tax=True, test=False)
+		self.assertIn(("declare_source_tax", {"year": 2026, "month": 11, "test": 0}), calls)
+		self.assertEqual(result["transmission_id"], "odoo:9|11=12")
+
+	def test_no_source_tax_report_leaves_without_anybody_taxed_at_source_or_with_the_box_unticked(self):
+		for pushed, ticked in ((self.month(source_taxed=0), True), (self.month(source_taxed=3), False)):
+			result, calls = self.run_transmit(pushed, source_tax=ticked)
+			self.assertNotIn("declare_source_tax", [method for method, _payload in calls])
+			self.assertEqual(result["transmission_id"], "odoo:9|test")
+
+	def test_a_month_an_earlier_declaration_already_sent_is_never_sent_to_the_canton_again(self):
+		result, calls = self.run_transmit(self.month(source_taxed=2), source_tax=True, declared={11})
+		self.assertNotIn("declare_source_tax", [method for method, _payload in calls])
+		self.assertIn("already sent", result["transmission_log"])
+
+	def test_an_annual_declaration_sends_no_month_of_source_tax_and_names_those_never_declared(self):
+		result, calls = self.run_transmit(
+			self.month(source_taxed=1),
+			declaration_type="Year-End",
+			source_tax=True,
+			declared=set(range(1, 11)),
+		)
+		self.assertNotIn("declare_source_tax", [method for method, _payload in calls])
+		self.assertEqual(next(payload for method, payload in calls if method == "declare")["month"], 12)
+		self.assertIn("11/2026, 12/2026", result["response_message"])
+		self.assertEqual(result["transmission_id"], "odoo:9|test")
+
+	def test_a_refused_source_tax_keeps_the_annual_declaration_that_left_and_says_why(self):
+		for answer in (
+			Exception("The certified payroll answered: no source-tax institution for VD"),
+			{"sent": False, "report": 7, "declaration": None, "warnings": "no source-tax institution for VD"},
+		):
+			result, _calls = self.run_transmit(
+				self.month(source_taxed=1), source_tax=True, source_tax_answer=answer
+			)
+			self.assertTrue(result["sent"])
+			self.assertEqual(result["transmission_id"], "odoo:9|test")
+			self.assertIn("did not leave", result["response_message"])
+			self.assertIn("no source-tax institution for VD", result["response_message"])
+			self.assertIn("source tax 11/2026: not sent", result["transmission_log"])
 
 	def test_a_difference_of_net_is_written_in_the_log(self):
 		differing = {
@@ -615,10 +750,92 @@ class TestReadingTheAnswer(_Case):
 		self.assertIn("The partner number is not valid", answer["message"])
 		self.assertEqual(answer["declaration_id"], "abc")
 
+
+ACCEPTED = {
+	"state": "finished",
+	"swissdec_id": "abc",
+	"results": [{"domain": "AHV-AVS", "general_state": "Success", "code": "", "message": ""}],
+}
+
+
+class TestReadingAllParts(_Case):
+	def parts(self, answers):
+		with mock.patch.object(
+			relay, "call_relay", side_effect=lambda method, payload: answers[payload["declaration"]]
+		) as call:
+			return relay.check_relay_status("odoo:9|11=12|test"), call
+
+	def test_the_source_tax_of_the_month_is_followed_with_the_annual_declaration(self):
+		source_tax = {
+			"state": "finished",
+			"swissdec_id": "def",
+			"results": [{"domain": "QST_VD", "general_state": "Success", "code": "", "message": ""}],
+		}
+		answer, call = self.parts({9: ACCEPTED, 12: source_tax})
+		self.assertEqual(answer["status"], "Accepted")
+		self.assertEqual(answer["declaration_id"], "abc")
+		self.assertIn("QST_VD", answer["message"])
+		self.assertEqual([c.args[1]["declaration"] for c in call.call_args_list], [9, 12])
+
+	def test_a_source_tax_still_running_keeps_the_declaration_transmitted(self):
+		answer, _call = self.parts({9: ACCEPTED, 12: {"state": "plausibility", "results": []}})
+		self.assertEqual(answer["status"], "Transmitted")
+
+	def test_a_canton_refusing_the_source_tax_rejects_the_declaration_with_its_sentence(self):
+		refused = {
+			"state": "finished",
+			"results": [
+				{
+					"domain": "QST_VD",
+					"general_state": "Error",
+					"code": "NOT_accepted",
+					"message": "Unknown DPI",
+				}
+			],
+		}
+		answer, _call = self.parts({9: ACCEPTED, 12: refused})
+		self.assertEqual(answer["status"], "Rejected")
+		self.assertIn("Unknown DPI", answer["message"])
+
+	def test_a_transmission_id_of_before_reads_as_an_annual_declaration_alone(self):
+		self.assertEqual(relay.parse_transmission("odoo:9"), {"annual": 9, "source_tax": {}, "test": False})
+
 	def test_only_a_transmission_id_made_by_the_relay_is_read_from_the_relay(self):
 		self.assertTrue(relay.is_relay_transmission("odoo:9"))
 		self.assertFalse(relay.is_relay_transmission("TX-123"))
 		self.assertFalse(relay.is_relay_transmission(None))
+
+
+class TestMonthsAlreadyDeclared(_Case):
+	def declared(self, rows, test=True, part_status="Accepted"):
+		with (
+			mock.patch.object(
+				relay.frappe, "get_all", return_value=[frappe._dict(row) for row in rows]
+			) as get_all,
+			mock.patch.object(relay, "_part_status", return_value={"status": part_status}) as part,
+		):
+			months = relay.declared_source_tax_months("Test Company", "2026", test, exclude="SDD-9")
+		return months, get_all, part
+
+	def test_a_month_sent_in_the_same_mode_counts_and_a_test_never_counts_for_a_real_send(self):
+		rows = [
+			{"transmission_id": "odoo:4|10=5|test", "status": "Accepted"},
+			{"transmission_id": "odoo:6|11=7", "status": "Transmitted"},
+			{"transmission_id": "odoo:2", "status": "Accepted"},
+		]
+		self.assertEqual(self.declared(rows, test=True)[0], {10})
+		self.assertEqual(self.declared(rows, test=False)[0], {11})
+
+	def test_the_declaration_being_sent_is_not_read_as_an_earlier_one(self):
+		_months, get_all, _part = self.declared([])
+		self.assertEqual(get_all.call_args.kwargs["filters"]["name"], ["!=", "SDD-9"])
+
+	def test_a_rejected_declaration_counts_the_months_whose_own_source_tax_was_not_refused(self):
+		rows = [{"transmission_id": "odoo:4|10=5", "status": "Rejected"}]
+		months, _get_all, part = self.declared(rows, test=False, part_status="Accepted")
+		self.assertEqual(months, {10})
+		part.assert_called_once_with(5)
+		self.assertEqual(self.declared(rows, test=False, part_status="Rejected")[0], set())
 
 
 if __name__ == "__main__":

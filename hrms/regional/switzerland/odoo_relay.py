@@ -35,6 +35,7 @@ from hrms.regional.switzerland.insurance_solutions import SEX_FEMALE, SEX_MALE, 
 from hrms.regional.switzerland.odoo_employee_map import activity_fields
 from hrms.regional.switzerland.odoo_wage_type_map import translate_earnings
 from hrms.regional.switzerland.payment_file import split_swiss_address
+from hrms.regional.switzerland.source_tax import build_tariff_code, effective_tariff_code
 
 RELAY_FLAG = "swissdec_odoo_relay"
 CREDENTIAL_KEY = "instance_credential_swissdec_odoo"
@@ -43,6 +44,13 @@ DEFAULT_HUB_URL = "https://neoservice.neoffice.me"
 RELAY_PATH = "/api/method/neoffice_devops.api.swissdec_relay."
 CREDENTIAL_HEADER = "X-Instance-Credential"
 TRANSMISSION_PREFIX = "odoo:"
+# A transmission id reads "odoo:<annual>", then "|<month>=<source tax>" for the month whose source tax left with it, then
+# "|test" when it was a test: what a later declaration must know not to send the canton the same month twice.
+PART_SEPARATOR = "|"
+TEST_MARK = "test"
+# The certified payroll's annual declaration carries AVS, LAA, IJM and the family allowances, never the source tax: that one
+# leaves in its own report, month by month, with the monthly declaration of its month.
+SOURCE_TAX_TYPE = "Monthly"
 TIMEOUT_SEC = 300
 # Our difference with the certified payroll's net that is shown as a difference (rounding of one contribution is not one).
 NET_TOLERANCE = 0.05
@@ -211,7 +219,7 @@ def _contract_of(employee_doc, wage: float, period_start) -> dict:
 		start = employee_doc.get("ch_cross_border_start_date")
 		if start:
 			contract["l10n_ch_cross_border_start"] = str(getdate(start))
-	contract.update(_source_tax_fields(employee_doc, cross_border))
+	contract.update(_source_tax_fields(employee_doc, cross_border, period_start))
 	return {key: value for key, value in contract.items() if value not in (None, "")}
 
 
@@ -221,30 +229,40 @@ def _is_cross_border(employee_doc) -> bool:
 	)
 
 
-def _source_tax_fields(employee_doc, cross_border: bool) -> dict:
+def _source_tax_fields(employee_doc, cross_border: bool, reference_date) -> dict:
 	"""The person's source-tax situation, in the fields the certified payroll computes and declares it with.
 
 	The fields are the ones the source-tax bench sets in that payroll (RAG-rh-suisse odoo_bench_is.py), where both engines
 	withheld the same amount. A person not subject says so: the contract may hold the situation of an earlier month. The
 	letter, children and church make the tariff code; a person without one is declared under their predefined category.
 	The model follows the canton of taxation, as our own computation does (yearly in FR, GE, TI, VD, VS). A resident is
-	declared under the municipality they live in; a cross-border commuter under the workplace the hub attaches."""
+	declared under the municipality they live in; a cross-border commuter under the workplace the hub attaches.
+
+	The code is the one our own payslip uses (effective_tariff_code): a canton publishes one church variant only (GE, NE,
+	TI, VD, VS "...N", JU "...Y"), and the certified payroll refuses a code the canton does not publish (07.12.2026: a
+	church member of Lausanne on B2Y, refused; our payslip withheld on B2N)."""
 	if not cint(employee_doc.get("ch_qst_subject")):
 		return {"l10n_ch_has_withholding_tax": False}
 	canton = employee_doc.get("ch_qst_taxation_canton") or employee_doc.get("ch_fiscal_canton") or ""
+	children = max(0, min(9, cint(employee_doc.get("ch_qst_num_children"))))
+	church = bool(cint(employee_doc.get("ch_qst_church_tax")))
 	fields = {
 		"l10n_ch_has_withholding_tax": True,
 		"l10n_ch_is_model": "yearly" if canton in ANNUAL_MODEL_CANTONS else "monthly",
-		"children": cint(employee_doc.get("ch_qst_num_children")),
-		"l10n_ch_church_tax": bool(cint(employee_doc.get("ch_qst_church_tax"))),
+		"children": children,
 	}
 	predefined = employee_doc.get("ch_qst_predefined_category") or ""
 	if predefined in PREDEFINED_TAX_SCALES:
 		fields["l10n_ch_tax_scale_type"] = "CategoryPredefined"
 		fields["l10n_ch_pre_defined_tax_scale"] = predefined
 	else:
+		letter = employee_doc.get("ch_qst_tariff_letter") or ""
 		fields["l10n_ch_tax_scale_type"] = "TaxAtSourceCode"
-		fields["l10n_ch_tax_scale"] = employee_doc.get("ch_qst_tariff_letter") or ""
+		fields["l10n_ch_tax_scale"] = letter
+		if letter and canton:
+			code = effective_tariff_code(canton, build_tariff_code(letter, children, church), reference_date)
+			church = code.endswith("Y")
+	fields["l10n_ch_church_tax"] = church
 	if not cross_border:
 		fields["l10n_ch_municipality"] = (employee_doc.get("ch_qst_municipality") or "").strip()
 	return fields
@@ -392,13 +410,23 @@ def build_people(company: str, year: int, month: int):
 def push_month(company: str, year: int, month: int) -> dict:
 	"""Put the people and amounts of one month in the certified payroll; compare each net with ours.
 
-	Returns {"period", "pushed": [...], "closed": [...], "failed": [...], "blocked": [...]}: `closed` are people whose
-	payslip of that month the certified payroll already holds and validated (pushed by an earlier run: never rebuilt),
-	`failed` those it refused, `blocked` those that were not sent at all.
+	Returns {"period", "pushed": [...], "closed": [...], "failed": [...], "blocked": [...], "source_taxed"}: `closed` are
+	people whose payslip of that month the certified payroll already holds and validated (pushed by an earlier run: never
+	rebuilt), `failed` those it refused, `blocked` those that were not sent at all, `source_taxed` how many of the people
+	sent are taxed at source (the month has a source-tax report to declare when there is one).
 	"""
 	people, blocked, nets = build_people(company, year, month)
 	period = f"{int(year)}-{int(month):02d}"
-	answer = {"period": period, "pushed": [], "closed": [], "failed": [], "blocked": blocked}
+	answer = {
+		"period": period,
+		"pushed": [],
+		"closed": [],
+		"failed": [],
+		"blocked": blocked,
+		"source_taxed": sum(
+			1 for person in people if (person.get("contract") or {}).get("l10n_ch_has_withholding_tax")
+		),
+	}
 	if not people:
 		return answer
 	employee_of = {person["avs_number"]: person.pop("_employee") for person in people}
@@ -464,13 +492,24 @@ def readiness(company: str, year: int, declaration_type: str, declaration_month,
 
 
 def transmit_through_relay(
-	company: str, year: int, declaration_type: str, declaration_month, test: bool = True
+	company: str,
+	year: int,
+	declaration_type: str,
+	declaration_month,
+	test: bool = True,
+	source_tax: bool = False,
+	declared_months=frozenset(),
 ) -> dict:
 	"""Check every month, push them, then declare; the fields to store on the Swissdec Declaration.
 
 	Nothing leaves while a person of any month is blocked: {"sent": False, "blocked": [...]} says who and why, and the form
 	shows it. Nothing is declared while the certified payroll refused somebody either: a declaration sent without somebody
 	is wrong in a way nobody sees until the institution does.
+
+	`source_tax` (the declaration's « Source Tax (QST) »): a monthly declaration then also declares the source tax of its
+	month, when somebody of that month is taxed at source and no earlier declaration already sent it (`declared_months`,
+	from `declared_source_tax_months`). An annual one sends no month of source tax, which the canton receives month by
+	month: it names the months that never left, so that their monthly declaration is made, and never sends one twice.
 	"""
 	months = months_of(declaration_type, year, declaration_month)
 	with_slips = months_with_slips(company, year, declaration_type, declaration_month)
@@ -482,9 +521,10 @@ def transmit_through_relay(
 	if check["blocked"]:
 		return {"sent": False, **check}
 
-	log, refused = [], []
+	log, refused, source_taxed = [], [], {}
 	for month in with_slips:
 		pushed = push_month(company, year, month)
+		source_taxed[month] = pushed.get("source_taxed") or 0
 		log.append(
 			f"{pushed['period']}: {len(pushed['pushed'])} pushed, {len(pushed['closed'])} already there, "
 			f"{len(pushed['failed'])} refused, {len(pushed['blocked'])} blocked"
@@ -517,38 +557,150 @@ def transmit_through_relay(
 			)
 		)
 	log.append(f"declared up to month {months[-1]} ({'test' if test else 'real'}): report {sent['report']}")
+	parts = [f"{TRANSMISSION_PREFIX}{sent['declaration']}"]
+	# The name of the certification label is not shown to a user (test_trademark_name).
+	messages = [_("Sent as a test") if test else _("Sent to the institutions")]
+	taxed_months = sorted(month for month, count in source_taxed.items() if count)
+	if source_tax and declaration_type == SOURCE_TAX_TYPE and months[-1] in taxed_months:
+		month = months[-1]
+		if month in declared_months:
+			log.append(
+				f"source tax {month:02d}/{int(year)}: already sent by an earlier declaration, not sent again"
+			)
+		else:
+			part, note = _declare_source_tax(int(year), month, test, log)
+			if part:
+				parts.append(part)
+			if note:
+				messages.append(note)
+	elif source_tax and declaration_type != SOURCE_TAX_TYPE:
+		missing = [month for month in taxed_months if month not in declared_months]
+		if missing:
+			log.append(f"source tax not declared for the months {', '.join(str(m) for m in missing)}")
+			messages.append(
+				_(
+					"The annual declaration does not carry the source tax, which leaves with the monthly declaration of each month. Not declared yet: {0}"
+				).format(", ".join(f"{month:02d}/{int(year)}" for month in missing))
+			)
+	if test:
+		parts.append(TEST_MARK)
 	return {
 		"sent": True,
-		"transmission_id": f"{TRANSMISSION_PREFIX}{sent['declaration']}",
+		"transmission_id": PART_SEPARATOR.join(parts),
 		"final_status": "Transmitted",
 		"response_status": "Transmitted",
-		# The name of the certification label is not shown to a user (test_trademark_name).
-		"response_message": _("Sent as a test") if test else _("Sent to the institutions"),
+		"response_message": "\n".join(messages),
 		"transmission_log": "\n".join(log),
 	}
 
 
-def check_relay_status(transmission_id: str) -> dict:
-	"""{"status": "Accepted" | "Rejected" | "Transmitted", "declaration_id", "message"} from what each institution answered."""
-	declaration = int(str(transmission_id)[len(TRANSMISSION_PREFIX) :])
-	state = call_relay("declaration_status", {"declaration": declaration})
+def _declare_source_tax(year: int, month: int, test: bool, log: list) -> tuple:
+	"""(the transmission part "<month>=<declaration>" or None, a sentence for the person or None).
+
+	The annual declaration already left when this runs: a refusal here is said and logged, never raised, or the id of what
+	left would be lost with the error.
+	"""
+	period = f"{month:02d}/{year}"
+	messages = getattr(frappe.local, "message_log", None)
+	before = len(messages) if messages is not None else 0
+	try:
+		sent = call_relay("declare_source_tax", {"year": year, "month": month, "test": 1 if test else 0})
+	except Exception as refusal:  # - any refusal: the annual declaration that left must keep its id
+		if messages is not None:
+			del messages[
+				before:
+			]  # said below, as the outcome of this part, not as an error of the whole send
+		reason = frappe.utils.strip_html_tags(str(refusal))[:300]
+		log.append(f"source tax {period}: not sent ({reason})")
+		return None, _("The source tax of {0} did not leave: {1}").format(period, reason)
+	if not sent.get("sent"):
+		reason = str(sent.get("warnings") or "")[:300]
+		log.append(f"source tax {period}: not sent ({reason})")
+		return None, _("The source tax of {0} did not leave: {1}").format(period, reason)
+	log.append(f"source tax {period} declared ({'test' if test else 'real'}): report {sent['report']}")
+	return f"{month}={sent['declaration']}", None
+
+
+def parse_transmission(transmission_id) -> dict:
+	"""{"annual": id, "source_tax": {month: id}, "test": bool} of a transmission id the relay made."""
+	parts = str(transmission_id)[len(TRANSMISSION_PREFIX) :].split(PART_SEPARATOR)
+	source_tax = {}
+	for part in parts[1:]:
+		month, _sep, declaration = part.partition("=")
+		if declaration:
+			source_tax[int(month)] = int(declaration)
+	return {"annual": int(parts[0]), "source_tax": source_tax, "test": TEST_MARK in parts[1:]}
+
+
+def declared_source_tax_months(company: str, fiscal_year: str, test: bool, exclude: str | None = None) -> set:
+	"""The months whose source tax an earlier declaration of the company and year sent through the relay, in this mode.
+
+	The canton must not receive the same month twice. A test counts for the tests only. A declaration marked rejected
+	counts for the months whose own source-tax report was not refused: the rejection may come from another institution.
+	"""
+	months = set()
+	rows = frappe.get_all(
+		"Swissdec Declaration",
+		filters={
+			"company": company,
+			"fiscal_year": fiscal_year,
+			"name": ["!=", exclude or ""],
+			"status": ["in", ["Transmitted", "Accepted", "Rejected"]],
+			"transmission_id": ["like", f"{TRANSMISSION_PREFIX}%"],
+		},
+		fields=["transmission_id", "status"],
+	)
+	for row in rows:
+		parsed = parse_transmission(row.transmission_id)
+		if parsed["test"] != bool(test):
+			continue
+		for month, declaration in parsed["source_tax"].items():
+			if row.status != "Rejected" or _part_status(declaration)["status"] != "Rejected":
+				months.add(month)
+	return months
+
+
+def _part_status(declaration: int) -> dict:
+	"""{"status", "swissdec_id", "lines"} of one declaration the certified payroll sent (annual or source tax)."""
+	state = call_relay("declaration_status", {"declaration": int(declaration)})
 	results = state.get("results") or []
 	lines = [
 		f"{row.get('domain')}: {row.get('code') or row.get('result_state')} {row.get('message') or ''}".strip()
 		for row in results
 	]
 	if state.get("state") != "finished" or not results:
+		status = "Transmitted"
+	elif any(row.get("general_state") == "Error" or row.get("code") == "NOT_accepted" for row in results):
+		status = "Rejected"
+	else:
+		status = "Accepted"
+	return {"status": status, "swissdec_id": state.get("swissdec_id"), "lines": lines}
+
+
+def check_relay_status(transmission_id: str) -> dict:
+	"""{"status": "Accepted" | "Rejected" | "Transmitted", "declaration_id", "message"} from what each institution answered.
+
+	A transmission holds the annual declaration and, for a monthly one, the source tax of its month: it is accepted when
+	every part is, rejected as soon as one institution refuses, and still transmitted while a part is running.
+	"""
+	parsed = parse_transmission(transmission_id)
+	annual = _part_status(parsed["annual"])
+	parts = [annual] + [_part_status(declaration) for declaration in parsed["source_tax"].values()]
+	statuses = {part["status"] for part in parts}
+	lines = [line for part in parts for line in part["lines"]]
+	if "Rejected" in statuses:
+		status = "Rejected"
+	elif "Transmitted" in statuses:
 		return {
 			"status": "Transmitted",
-			"declaration_id": state.get("swissdec_id"),
+			"declaration_id": annual["swissdec_id"],
 			"message": _("Still processing"),
 		}
-	rejected = [
-		row for row in results if row.get("general_state") == "Error" or row.get("code") == "NOT_accepted"
-	]
+	else:
+		status = "Accepted"
 	return {
-		"status": "Rejected" if rejected else "Accepted",
-		"declaration_id": state.get("swissdec_id"),
+		"status": status,
+		"declaration_id": annual["swissdec_id"],
 		"message": "\n".join(lines)[:1000],
 		"output": "\n".join(lines),
 	}
