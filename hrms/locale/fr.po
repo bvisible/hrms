@@ -26639,3 +26639,25 @@ msgstr "Indemnités par jour dans la base de l'impôt à la source, que la paie 
 #, python-brace-format
 msgid "The certified payroll does not declare these wage types: {0}. Neoservice declares this person"
 msgstr "La paie certifiée ne déclare pas ces types de salaire : {0}. Neoservice déclare cette personne"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:671
+#, python-brace-format
+msgid "Not sent through the certified payroll: {0}"
+msgstr "Non transmis par la paie certifiée : {0}"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:677
+#, python-brace-format
+msgid "Not sent: the certified payroll refused {0} person(s). Nothing was declared."
+msgstr "Non envoyé : la paie certifiée a refusé {0} personne(s). Rien n'a été déclaré."
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:111
+msgid "Sending through the certified payroll: it takes a few minutes. The outcome appears here and in the timeline."
+msgstr "Envoi par la paie certifiée en cours : cela prend quelques minutes. Le résultat s'affiche ici et dans le fil d'activité."
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:669
+msgid "The send through the certified payroll failed"
+msgstr "L'envoi par la paie certifiée a échoué"
+
+#: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:459
+msgid "This declaration is already being sent: its outcome will appear here"
+msgstr "Cette déclaration est déjà en cours d'envoi : son résultat s'affichera ici"

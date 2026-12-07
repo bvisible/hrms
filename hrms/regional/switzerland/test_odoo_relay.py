@@ -591,6 +591,32 @@ class TestPushingAMonth(_Case):
 		):
 			self.assertEqual(relay.push_month("Test Company", 2026, 11)["source_taxed"], 1)
 
+	def test_a_company_is_pushed_a_few_people_at_a_time_and_every_answer_is_read(self):
+		# 07.12.2026: the certified payroll takes about 3.5 s a person and the hub answers within 120 s; a company of 37
+		# people in one call was cut off half-way.
+		people = [
+			{**PERSON, "avs_number": f"756.0000.0000.{n:02d}", "_employee": f"EMP-{n}"} for n in range(17)
+		]
+		sizes = []
+
+		def call(method, payload=None):
+			sizes.append(len(payload["people"]))
+			return {
+				"results": [
+					{"avs_number": person["avs_number"], "ok": False, "closed": True}
+					for person in payload["people"]
+				]
+			}
+
+		with (
+			mock.patch.object(relay, "build_people", return_value=(people, [], {})),
+			mock.patch.object(relay, "call_relay", side_effect=call),
+		):
+			answer = relay.push_month("Test Company", 2026, 11)
+		self.assertEqual(sizes, [relay.PUSH_BATCH, relay.PUSH_BATCH, 17 - 2 * relay.PUSH_BATCH])
+		self.assertEqual({row["employee"] for row in answer["closed"]}, {f"EMP-{n}" for n in range(17)})
+		self.assertLessEqual(relay.PUSH_BATCH * 3.5, 60, "a call must stay well within the hub's 120 s")
+
 
 READY = {"blocked": [], "people": 1, "manual": relay.MANUAL_DECLARATION}
 
@@ -611,6 +637,21 @@ class TestReadiness(_Case):
 		self.assertEqual([row["period"] for row in answer["blocked"]], ["2026-01", "2026-02"])
 		self.assertEqual(answer["people"], 1)
 		self.assertEqual(answer["manual"], relay.MANUAL_DECLARATION)
+
+	def test_a_send_is_refused_where_no_month_holds_a_submitted_slip(self):
+		self.db.exists.return_value = False
+		with self.assertRaises(Exception) as refused:
+			relay.check_before_sending("Test Company", 2026, "Monthly", 4)
+		self.assertIn("nothing to send", str(refused.exception))
+
+	def test_before_sending_only_the_months_with_slips_are_checked(self):
+		self.db.exists.side_effect = lambda doctype, filters: str(filters["start_date"][1]) in (
+			"2026-02-01",
+			"2026-04-01",
+		)
+		with mock.patch.object(relay, "readiness", return_value=dict(READY)) as check:
+			self.assertEqual(relay.check_before_sending("Test Company", 2026, "Monthly", 4), READY)
+		self.assertEqual(check.call_args.kwargs["months"], [2, 4])
 
 	def test_it_reads_this_instance_only(self):
 		with (

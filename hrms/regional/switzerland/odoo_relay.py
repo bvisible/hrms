@@ -54,6 +54,9 @@ TEST_MARK = "test"
 # leaves in its own report, month by month, with the monthly declaration of its month.
 SOURCE_TAX_TYPE = "Monthly"
 TIMEOUT_SEC = 300
+# People per call to the hub: the certified payroll takes about 3.5 s a person (measured 07.12.2026), and the hub answers a
+# request within 120 s; a company of 37 people in one call was cut off half-way.
+PUSH_BATCH = 8
 # Our difference with the certified payroll's net that is shown as a difference (rounding of one contribution is not one).
 NET_TOLERANCE = 0.05
 
@@ -483,8 +486,13 @@ def push_month(company: str, year: int, month: int) -> dict:
 	if not people:
 		return answer
 	employee_of = {person["avs_number"]: person.pop("_employee") for person in people}
-	reply = call_relay("push_payroll", {"period": period, "people": people, "validate": 1})
-	for result in reply["results"]:
+	results = []
+	for first in range(0, len(people), PUSH_BATCH):
+		reply = call_relay(
+			"push_payroll", {"period": period, "people": people[first : first + PUSH_BATCH], "validate": 1}
+		)
+		results += reply["results"]
+	for result in results:
 		avs = result.get("avs_number")
 		label = {"avs_number": avs, "employee": employee_of.get(avs)}
 		if result.get("ok"):
@@ -544,6 +552,17 @@ def readiness(company: str, year: int, declaration_type: str, declaration_month,
 	return {"blocked": blocked, "people": len(ready), "manual": MANUAL_DECLARATION}
 
 
+def check_before_sending(company: str, year: int, declaration_type: str, declaration_month) -> dict:
+	"""What a send checks before anything leaves, alone and on this instance: a declaration whose months hold no submitted
+	slip is refused, else `readiness` of those months says who cannot go yet."""
+	with_slips = months_with_slips(company, year, declaration_type, declaration_month)
+	if not with_slips:
+		frappe.throw(
+			_("No submitted salary slip in the months of this declaration: there is nothing to send")
+		)
+	return readiness(company, year, declaration_type, declaration_month, months=with_slips)
+
+
 def transmit_through_relay(
 	company: str,
 	year: int,
@@ -565,14 +584,10 @@ def transmit_through_relay(
 	month: it names the months that never left, so that their monthly declaration is made, and never sends one twice.
 	"""
 	months = months_of(declaration_type, year, declaration_month)
-	with_slips = months_with_slips(company, year, declaration_type, declaration_month)
-	if not with_slips:
-		frappe.throw(
-			_("No submitted salary slip in the months of this declaration: there is nothing to send")
-		)
-	check = readiness(company, year, declaration_type, declaration_month, months=with_slips)
+	check = check_before_sending(company, year, declaration_type, declaration_month)
 	if check["blocked"]:
 		return {"sent": False, **check}
+	with_slips = months_with_slips(company, year, declaration_type, declaration_month)
 
 	log, refused, source_taxed = [], [], {}
 	for month in with_slips:

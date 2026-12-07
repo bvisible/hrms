@@ -25,6 +25,7 @@ frappe.ui.form.on("Swissdec Declaration", {
 		// made here is an internal preview, and the gateway buttons show only where the gateway is
 		// switched on (neoffice-maintenance#653).
 		const certified_relay = !!(frm.doc.__onload && frm.doc.__onload.certified_relay);
+		if (certified_relay) follow_relay_send(frm);
 		const can_transmit =
 			!!(frm.doc.__onload && frm.doc.__onload.transmission_enabled) || certified_relay;
 		if (!can_transmit && !frm.is_new()) {
@@ -100,10 +101,21 @@ frappe.ui.form.on("Swissdec Declaration", {
 						},
 						(values) => {
 							//// Neoffice — a send that waits for somebody comes back with who and why: shown in a window.
+							//// Otherwise it runs in the background (minutes for a company): its outcome comes back here.
 							frm.call("transmit", { test: values.test }).then((r) => {
 								const answer = r.message || {};
 								if (answer.sent === false) show_relay_blockers(frm, answer);
-								else frm.reload_doc();
+								else if (answer.queued) {
+									frappe.show_alert(
+										{
+											message: __(
+												"Sending through the certified payroll: it takes a few minutes. The outcome appears here and in the timeline."
+											),
+											indicator: "blue",
+										},
+										12
+									);
+								} else frm.reload_doc();
 							});
 						},
 						__("Send through the certified payroll"),
@@ -195,6 +207,26 @@ frappe.ui.form.on("Swissdec Declaration", {
 		}
 	},
 });
+
+//// Neoffice — the send through the certified payroll runs in the background (swissdec_declaration.py,
+//// send_through_relay_in_background): its outcome reaches the form of whoever sent it, once per form.
+function follow_relay_send(frm) {
+	if (frm._relay_followed) return;
+	frm._relay_followed = true;
+	frappe.realtime.on("swissdec_relay_done", (data) => {
+		if (!data || data.declaration !== frm.doc.name) return;
+		frm.reload_doc();
+		if (data.sent === false && !data.error) {
+			show_relay_blockers(frm, data);
+			return;
+		}
+		frappe.msgprint({
+			title: __("Send through the certified payroll"),
+			message: data.message,
+			indicator: data.indicator || "blue",
+		});
+	});
+}
 
 //// Neoffice — the people a send through the certified payroll waits for, in one window of the desk's model (design
 //// system §6.18) instead of a message of bare lines (Jérémy, 06.12.2026: « plus joli, avec des liens »). Each person opens
