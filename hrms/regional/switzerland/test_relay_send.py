@@ -84,6 +84,11 @@ class TestTheSendStartsInTheBackground(_Case):
 		)
 		self.check.assert_called_once_with("Test Company", 2026, "Monthly", 4)
 
+	def test_the_job_is_told_the_language_of_the_request(self):
+		with mock.patch.object(module.frappe.local, "lang", "fr"):
+			Declaration._send_through_relay(declaration(), 1)
+		self.assertEqual(self.enqueue.call_args.kwargs["lang"], "fr")
+
 	def test_who_cannot_go_is_said_at_once_and_nothing_is_queued(self):
 		self.check.return_value = dict(BLOCKED)
 		answer = Declaration._send_through_relay(declaration(), 1)
@@ -105,13 +110,20 @@ class TestTheSendStartsInTheBackground(_Case):
 
 
 class TestTheJobBringsTheOutcomeBack(unittest.TestCase):
-	def run_job(self, outcome):
+	def run_job(self, outcome, lang="fr"):
 		doc = mock.MagicMock()
-		if isinstance(outcome, Exception):
-			doc._transmit_through_relay.side_effect = outcome
-		else:
-			doc._transmit_through_relay.return_value = outcome
+		self.spoken = []
+
+		def transmit(test):
+			self.spoken.append(frappe.local.lang)
+			if isinstance(outcome, Exception):
+				raise outcome
+			return outcome
+
+		doc._transmit_through_relay.side_effect = transmit
 		with (
+			mock.patch.object(module.frappe.local, "lang", "en"),
+			mock.patch("frappe.translate.get_user_lang", return_value="de"),
 			mock.patch.object(module, "_", lambda text: text),
 			mock.patch.object(module.frappe, "get_doc", return_value=doc),
 			mock.patch.object(module.frappe, "db") as db,
@@ -119,7 +131,7 @@ class TestTheJobBringsTheOutcomeBack(unittest.TestCase):
 			mock.patch.object(module.frappe, "log_error") as log_error,
 			mock.patch.object(module.frappe, "get_traceback", return_value="traceback"),
 		):
-			module.send_through_relay_in_background("SDD-TEST-2026-M04", 1, "payroll@example.com")
+			module.send_through_relay_in_background("SDD-TEST-2026-M04", 1, "payroll@example.com", lang)
 		event, payload = publish.call_args.args
 		self.assertEqual(event, module.RELAY_DONE_EVENT)
 		self.assertEqual(publish.call_args.kwargs["user"], "payroll@example.com")
@@ -160,3 +172,12 @@ class TestTheJobBringsTheOutcomeBack(unittest.TestCase):
 		payload, _note, _db, log_error = self.run_job(frappe.ValidationError("No submitted salary slip"))
 		self.assertIn("No submitted salary slip", payload["message"])
 		log_error.assert_not_called()
+
+	def test_the_job_speaks_the_language_of_the_request(self):
+		"""07.12.2026: a job runs in the site's language; the outcome came back to a French screen in English."""
+		self.run_job({"sent": True, "message": "Sent", "indicator": "green"}, lang="fr")
+		self.assertEqual(self.spoken, ["fr"])
+
+	def test_without_the_language_of_the_request_the_job_speaks_that_of_whoever_asked(self):
+		self.run_job({"sent": True, "message": "Sent", "indicator": "green"}, lang=None)
+		self.assertEqual(self.spoken, ["de"])

@@ -470,6 +470,7 @@ class SwissdecDeclaration(Document):
 			declaration=self.name,
 			test=cint(test),
 			requested_by=frappe.session.user,
+			lang=frappe.local.lang,
 		)
 		return {"queued": True}
 
@@ -654,11 +655,16 @@ class SwissdecDeclaration(Document):
 
 
 # //// Neoffice — the send through the certified payroll, as a background job (SwissdecDeclaration._send_through_relay).
-def send_through_relay_in_background(declaration, test, requested_by):
+def send_through_relay_in_background(declaration, test, requested_by, lang=None):
 	"""Send, then bring the outcome to the form of whoever asked and leave it in the declaration's timeline.
 
 	Who the certified payroll refused comes back as the same list as before the send; an error is said, logged, and
 	leaves the declaration as it was."""
+	# //// Neoffice — a job runs in the site's language ("en" when the site sets none), not in the language of whoever
+	# //// asked: on screen the outcome came back in English (07.12.2026). It speaks the language of the request.
+	from frappe.translate import get_user_lang
+
+	frappe.local.lang = lang or get_user_lang(requested_by)
 	doc = frappe.get_doc("Swissdec Declaration", declaration)
 	try:
 		answer = doc._transmit_through_relay(cint(test))
