@@ -47,6 +47,8 @@ QST_SUBJECT_PERMITS = {
 	"Permit Ci (Spouse of an international official)",
 }
 QST_EXEMPT_PERMITS = {"Swiss Citizen", "Permit C (Settlement)"}
+# A municipality's number at the Federal Statistical Office (BFS/OFS): one to four digits, the rule of the send.
+MUNICIPALITY_NUMBER = re.compile(r"\d{1,4}")
 
 
 def is_valid_avs_number(avs):
@@ -302,7 +304,8 @@ def create_employee(data: str | dict):
 			date_of_birth, avs_number), engagement (company,
 			date_of_joining, holiday_list, salary_structure, base),
 			status (nationality, permit_type, canton), source tax
-			(qst_subject, tariff_letter, num_children, church_tax),
+			(qst_subject, tariff_letter, num_children, church_tax,
+			qst_municipality: the BFS number of the municipality of residence),
 			cross-border (is_cross_border, residence_country, de_gre1,
 			fr_2041as, it_new_frontalier, cross_border_start_date).
 
@@ -357,6 +360,7 @@ def create_employee(data: str | dict):
 	qst_canton = (
 		work_canton if data.get("is_cross_border") else (data.get("residence_canton") or work_canton).upper()
 	)
+	municipality = _municipality_of(data)
 
 	employee = frappe.get_doc(
 		{
@@ -393,6 +397,7 @@ def create_employee(data: str | dict):
 			"designation": designation or None,
 			"marital_status": data.get("marital_status") or None,
 			"ch_qst_taxation_canton": qst_canton or None,
+			"ch_qst_municipality": municipality,
 			# The payslip reaches the employee by e-mail when there is an address, else by hand.
 			"ch_payslip_delivery": "Email" if email else "By Hand",
 			# //// Neoffice — the activity at other employers (#839).
@@ -437,6 +442,20 @@ def create_employee(data: str | dict):
 		"structure_assignment": assignment,
 		"leave_allocation": allocation,
 	}
+
+
+def _municipality_of(data):
+	"""The BFS number of the municipality a resident taxed at source lives in, as the wizard was told it.
+
+	The salary declaration declares the source tax under it, and the send refuses a resident taxed at source without
+	it (odoo_relay, same rule): asked in the wizard, a new hire no longer waits for it. None for whoever is not taxed
+	at source, for a cross-border commuter (declared under the workplace) and when it was not given."""
+	number = re.sub(r"\s", "", str(data.get("qst_municipality") or ""))
+	if not number or not cint(data.get("qst_subject")) or cint(data.get("is_cross_border")):
+		return None
+	if not MUNICIPALITY_NUMBER.fullmatch(number):
+		frappe.throw(_("The BFS number of a municipality has one to four digits."))
+	return number
 
 
 def other_employment_fields(data):
@@ -579,6 +598,7 @@ def employee_to_finish(employee: str):
 		"permit_type": doc.get("ch_permit_type") if nationality != "Switzerland" else None,
 		"canton": doc.get("ch_fiscal_canton"),
 		"residence_canton": doc.get("ch_qst_taxation_canton"),
+		"qst_municipality": doc.get("ch_qst_municipality"),
 		"marital_status": doc.marital_status or "Single",
 		"num_children": doc.get("ch_qst_num_children") or 0,
 		"church_tax": doc.get("ch_qst_church_tax") or 0,
@@ -690,6 +710,7 @@ def complete_employee(employee: str, data: str | dict):
 	qst_canton = (
 		work_canton if data.get("is_cross_border") else (data.get("residence_canton") or work_canton).upper()
 	)
+	municipality = _municipality_of(data)
 
 	values = {
 		"first_name": data.get("first_name"),
@@ -723,6 +744,7 @@ def complete_employee(employee: str, data: str | dict):
 		"designation": designation,
 		"marital_status": data.get("marital_status"),
 		"ch_qst_taxation_canton": qst_canton,
+		"ch_qst_municipality": municipality,
 		"ch_payslip_delivery": "Email" if email else None,
 		**other_employment_fields(data),
 		**_agreement_of(data),

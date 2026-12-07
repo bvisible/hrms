@@ -26661,3 +26661,20 @@ msgstr "L'envoi par la paie certifiée a échoué"
 #: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:459
 msgid "This declaration is already being sent: its outcome will appear here"
 msgstr "Cette déclaration est déjà en cours d'envoi : son résultat s'affichera ici"
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:392
+msgid "BFS number of the municipality of residence"
+msgstr "N° OFS de la commune de domicile"
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:398
+msgid "Up to four digits, from the official list of Swiss municipalities. The salary declaration needs it."
+msgstr "Jusqu'à quatre chiffres, tirés de la liste officielle des communes suisses. La déclaration de salaire en a besoin."
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:979
+msgid "no BFS number of the municipality: needed to declare the source tax"
+msgstr "pas de n° OFS de la commune : nécessaire pour déclarer l'impôt à la source"
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:1075
+#: hrms/regional/switzerland/employee_wizard.py:457
+msgid "The BFS number of a municipality has one to four digits."
+msgstr "Le n° OFS d'une commune doit comporter entre un et quatre chiffres."

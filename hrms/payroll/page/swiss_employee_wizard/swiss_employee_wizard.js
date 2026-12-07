@@ -385,6 +385,19 @@ class SwissEmployeeWizard {
 					description: __("A resident's source tax goes to the canton they live in."),
 					onchange: () => this.refresh_tax(),
 				},
+				//// Neoffice — the salary declaration declares a resident's source tax under the municipality they live
+				//// in, and refuses the person without it (odoo_relay): asked here, a new hire does not wait for it.
+				{
+					fieldname: "qst_municipality",
+					label: __("BFS number of the municipality of residence"),
+					fieldtype: "Data",
+					length: 4,
+					depends_on:
+						"eval:doc.qst_subject && doc.permit_type!='Permit G (Cross-border)'",
+					description: __(
+						"Up to four digits, from the official list of Swiss municipalities. The salary declaration needs it.",
+					),
+				},
 				{
 					fieldname: "residence_country",
 					label: __("Country of residence"),
@@ -572,6 +585,19 @@ class SwissEmployeeWizard {
 			tariff_letter: null,
 			reference_date: d.date_of_joining,
 		};
+	}
+
+	//// Neoffice — a resident taxed at source is declared under the municipality they live in; a cross-border
+	//// commuter under the workplace, and nobody else is declared for the source tax.
+	declared_where_they_live() {
+		return !!(this.data.qst_subject && !this.tax_data().is_cross_border);
+	}
+
+	// Empty can wait (the summary says so); something else than one to four digits is refused, as the server does.
+	municipality_ok() {
+		const number = (this.data.qst_municipality || "").replace(/\s/g, "");
+		this.data.qst_municipality = number;
+		return !this.declared_where_they_live() || !number || /^\d{1,4}$/.test(number);
 	}
 
 	tax_summary_html() {
@@ -947,6 +973,12 @@ class SwissEmployeeWizard {
 		if (!d.avs_number) missing.push(__("no AVS number: needed for the declarations"));
 		if (!d.address_street) missing.push(__("no address: needed for the salary certificate"));
 		const tax = this.tax;
+		const declared_where_they_live = this.declared_where_they_live();
+		if (declared_where_they_live && !d.qst_municipality) {
+			missing.push(
+				__("no BFS number of the municipality: needed to declare the source tax"),
+			);
+		}
 		// Built first: a template literal nested in the summary template hides the __() calls around it
 		// from the POT extractor (see render_badge).
 		const full_name = `${d.first_name || ""} ${d.last_name || ""}`;
@@ -975,6 +1007,10 @@ class SwissEmployeeWizard {
 					${line(__("Vacation days a year"), d.vacation_days)}
 					${line(__("IBAN of the salary account"), d.iban)}
 					${line(__("Source tax"), tax && tax.qst_subject ? __("tariff {0}", [tax.tariff_code]) : __("No"))}
+					${line(
+						__("BFS number of the municipality of residence"),
+						declared_where_they_live ? d.qst_municipality : "",
+					)}
 					${line(
 						__("Other employers"),
 						tax && tax.qst_subject && d.other_employment
@@ -1034,6 +1070,12 @@ class SwissEmployeeWizard {
 					}
 					if (this.steps()[this.step].key === "tax" && !this.tax)
 						await this.refresh_tax();
+					if (this.steps()[this.step].key === "tax" && !this.municipality_ok()) {
+						frappe.msgprint(
+							__("The BFS number of a municipality has one to four digits."),
+						);
+						return;
+					}
 					this.step += 1;
 					this.render_step();
 				});
