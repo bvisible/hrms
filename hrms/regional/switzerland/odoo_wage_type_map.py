@@ -52,11 +52,43 @@ NOT_INJECTABLE = {
 	"6050": "expenses — see 6000",
 	"6060": "expenses — see 6000",
 	"6070": "expenses — see 6000",
+	# The allowances a labour agreement pays per day (6003 lunch, 6004 site) are expenses too: no AVS, AC, LAA, IJM or
+	# LPP, and the certified catalogue has no input for them (daily_allowances.py). Where they are in our source tax
+	# base, the relay stops the person instead (odoo_relay._allowances_blocker).
+	"6003": "allowance per day of a labour agreement (lunch) — an expense, see 6000",
+	"6004": "allowance per day of a labour agreement (site) — an expense, see 6000",
+}
+
+# Codes the certified payroll does not declare, though they are wages: skipping them would leave a salary out of the
+# declaration, so they are never skipped. The relay stops the person before the push (odoo_relay._blocker). Measured on
+# 2026-12-07: an input of 1160 or 1161 is taken, then no rule of that payroll reads it (its AVS base left out 383.20 of
+# 4 460.90); 1166 and 1167 are not input types there at all, the hub refuses them.
+NOT_DECLARED = {
+	"1160": "vacation pay with each salary — the certified payroll computes its own from the contract, reads no input",
+	"1161": "public holiday pay — the certified payroll reads no input of it",
+	"1166": "vacation credit of an hourly worker, subject when credited — the certified payroll makes a provision "
+	"subject to nothing and taxes the payment instead",
+	"1167": "payment from the vacation credit, subject to nothing more — no counterpart in the certified payroll",
 }
 
 
 class UnmappedWageType(ValueError):
 	"""Raised rather than guessing a code: a wrong code declares a wrong salary."""
+
+
+class NotDeclaredWageType(UnmappedWageType):
+	"""A wage the certified payroll would leave out: raised even when other codes are skipped."""
+
+
+def not_declared(rows):
+	"""The codes of ``[{"code", "amount"}]`` with an amount that the certified payroll would leave out, sorted."""
+	return sorted(
+		{
+			str(row.get("code") or "").strip()
+			for row in rows
+			if str(row.get("code") or "").strip() in NOT_DECLARED and round(float(row.get("amount") or 0), 2)
+		}
+	)
 
 
 def to_odoo_input_code(wage_type_code, strict=True):
@@ -71,10 +103,16 @@ def to_odoo_input_code(wage_type_code, strict=True):
 
 	Raises:
 		UnmappedWageType: the code is expenses, a deduction, or has no counterpart.
+		NotDeclaredWageType: the code is a wage the certified payroll would leave out, whatever ``strict`` says.
 	"""
 	code = str(wage_type_code or "").strip()
 	if not code:
 		raise UnmappedWageType("empty wage type code")
+
+	if code in NOT_DECLARED:
+		raise NotDeclaredWageType(
+			f"wage type {code} is not declared by the certified payroll: {NOT_DECLARED[code]}"
+		)
 
 	if code in NOT_INJECTABLE:
 		if strict:
@@ -89,13 +127,18 @@ def translate_earnings(rows, strict=True):
 
 	Amounts landing on the same target code are summed: 1180 and 1181 both
 	declare under 1200, and two inputs of the same type on one payslip would
-	either be rejected or double-counted.
+	either be rejected or double-counted. A wage the certified payroll would
+	leave out raises even when ``strict`` is False, unless its amount is nil.
 	"""
 	totals = {}
 	skipped = []
 	for row in rows:
 		try:
 			target = to_odoo_input_code(row.get("code"), strict=strict)
+		except NotDeclaredWageType:
+			if round(float(row.get("amount") or 0), 2):
+				raise
+			target = None
 		except UnmappedWageType:
 			if strict:
 				raise

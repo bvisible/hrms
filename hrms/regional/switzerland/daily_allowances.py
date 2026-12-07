@@ -65,13 +65,19 @@ def price(lines, on_date, rules_of_employee):
 	return priced, unpriced
 
 
-def out_of_source_tax(rows, config):
-	"""What the flat allowances per day of a slip take out of its source tax base: all of them when the company's
-	expense regulation is approved by its canton, nothing otherwise. ``rows``: (code, amount)."""
-	if not (
+def regulation_approved(config):
+	"""True when the company's expense regulation is approved by its canton: the configuration names the canton and
+	the date of the approval."""
+	return bool(
 		config
 		and config.get("lohnausweis_expense_regulation_canton")
 		and config.get("lohnausweis_expense_regulation_date")
-	):
+	)
+
+
+def out_of_source_tax(rows, config):
+	"""What the flat allowances per day of a slip take out of its source tax base: all of them when the company's
+	expense regulation is approved by its canton, nothing otherwise. ``rows``: (code, amount)."""
+	if not regulation_approved(config):
 		return 0.0
 	return flt(sum(flt(amount) for code, amount in rows if str(code) in FLAT_PER_DAY_CODES), 2)

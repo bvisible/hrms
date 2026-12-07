@@ -5,7 +5,9 @@
 import unittest
 
 from hrms.regional.switzerland.odoo_wage_type_map import (
+	NotDeclaredWageType,
 	UnmappedWageType,
+	not_declared,
 	to_odoo_input_code,
 	translate_earnings,
 )
@@ -51,6 +53,46 @@ class TestNotInjectable(unittest.TestCase):
 	def test_weekly_salary_is_refused(self):
 		with self.assertRaises(UnmappedWageType):
 			to_odoo_input_code("1007")
+
+	def test_the_allowances_per_day_of_an_agreement_are_expenses(self):
+		for code in ("6003", "6004"):
+			with self.subTest(code=code):
+				with self.assertRaises(UnmappedWageType):
+					to_odoo_input_code(code)
+				self.assertIsNone(to_odoo_input_code(code, strict=False))
+
+
+class TestNotDeclared(unittest.TestCase):
+	"""Wages the certified payroll leaves out (measured 07.12.2026): skipping them would declare a salary short of them."""
+
+	CODES = ("1160", "1161", "1166", "1167")
+
+	def test_they_raise_even_when_other_codes_are_skipped(self):
+		for code in self.CODES:
+			with self.subTest(code=code):
+				with self.assertRaises(NotDeclaredWageType):
+					to_odoo_input_code(code, strict=False)
+
+	def test_translating_earnings_that_carry_one_raises(self):
+		with self.assertRaises(NotDeclaredWageType):
+			translate_earnings(
+				[{"code": "1005", "amount": 4200}, {"code": "1166", "amount": 445.2}], strict=False
+			)
+
+	def test_a_nil_amount_is_skipped(self):
+		out = translate_earnings(
+			[{"code": "1005", "amount": 4200}, {"code": "1167", "amount": 0}], strict=False
+		)
+		self.assertEqual(out["inputs"], [{"code": "WT_1005", "amount": 4200.0}])
+
+	def test_not_declared_names_the_codes_that_carry_an_amount(self):
+		rows = [
+			{"code": "1005", "amount": 4200},
+			{"code": "1167", "amount": 0},
+			{"code": "1166", "amount": 445.2},
+			{"code": 1160, "amount": 10},
+		]
+		self.assertEqual(not_declared(rows), ["1160", "1166"])
 
 
 class TestTranslateEarnings(unittest.TestCase):

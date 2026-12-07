@@ -31,11 +31,13 @@ from frappe import _
 from frappe.utils import cint, flt, get_last_day, getdate
 
 from hrms.regional.switzerland.constants import ANNUAL_MODEL_CANTONS
+from hrms.regional.switzerland.daily_allowances import FLAT_PER_DAY_CODES, regulation_approved
 from hrms.regional.switzerland.insurance_solutions import SEX_FEMALE, SEX_MALE, normalize_sex
 from hrms.regional.switzerland.odoo_employee_map import activity_fields
-from hrms.regional.switzerland.odoo_wage_type_map import translate_earnings
+from hrms.regional.switzerland.odoo_wage_type_map import not_declared, translate_earnings
 from hrms.regional.switzerland.payment_file import split_swiss_address
 from hrms.regional.switzerland.source_tax import build_tariff_code, effective_tariff_code
+from hrms.regional.switzerland.utils import get_company_payroll_config
 
 RELAY_FLAG = "swissdec_odoo_relay"
 CREDENTIAL_KEY = "instance_credential_swissdec_odoo"
@@ -282,8 +284,11 @@ def _blocking(code: str, reason: str, ours: bool = False, components=()) -> dict
 	}
 
 
-def _blocker(employee_doc, earnings: list) -> dict | None:
-	"""Why this person cannot be given to the certified payroll faithfully yet; None when they can."""
+def _blocker(employee_doc, earnings: list, company_config=None) -> dict | None:
+	"""Why this person cannot be given to the certified payroll faithfully yet; None when they can.
+
+	`company_config`: the company's Swiss configuration (get_company_payroll_config), which says whether its expense
+	regulation is approved by its canton."""
 	if not (employee_doc.get("ch_avs_number") or "").strip():
 		return _blocking("avs", _("No AVS number"))
 	if not employee_doc.get("date_of_birth"):
@@ -310,9 +315,44 @@ def _blocker(employee_doc, earnings: list) -> dict | None:
 			_("Earnings without a Swiss wage type: {0}").format(", ".join(missing)),
 			components=missing,
 		)
+	# A wage the certified payroll does not declare would leave the declaration accepted and short of it
+	# (odoo_wage_type_map.NOT_DECLARED): the vacation and public holiday pay of a person paid by the hour.
+	left_out = not_declared(earnings)
+	if left_out:
+		return _blocking(
+			"wage_type_not_declared",
+			_(
+				"The certified payroll does not declare these wage types: {0}. Neoservice declares this person"
+			).format(", ".join(left_out)),
+			ours=True,
+			components=sorted({row["component"] for row in earnings if row["code"] in left_out}),
+		)
 	if cint(employee_doc.get("ch_qst_subject")):
-		return _source_tax_blocker(employee_doc)
+		return _source_tax_blocker(employee_doc) or _allowances_blocker(earnings, company_config)
 	return None
+
+
+def _allowances_blocker(earnings: list, company_config) -> dict | None:
+	"""A person taxed at source paid allowances per day (6003 lunch, 6004 site) that are in our source tax base, because
+	the company's expense regulation is not approved by its canton (daily_allowances.regulation_approved): the certified
+	payroll has no input for them and would withhold the source tax on less than ours, accepted and wrong."""
+	paid = sorted(
+		{
+			row["component"]
+			for row in earnings
+			if str(row["code"]) in FLAT_PER_DAY_CODES and round(flt(row["amount"]), 2)
+		}
+	)
+	if not paid or regulation_approved(company_config):
+		return None
+	return _blocking(
+		"source_tax_allowances",
+		_(
+			"Allowances per day in the source tax base, which the certified payroll does not take: Neoservice declares this person"
+		),
+		ours=True,
+		components=paid,
+	)
 
 
 def _source_tax_blocker(employee_doc) -> dict | None:
@@ -364,10 +404,11 @@ def build_people(company: str, year: int, month: int):
 		net_by_employee[slip.employee] = net_by_employee.get(slip.employee, 0.0) + flt(slip.net_pay)
 
 	people, blocked, nets = [], [], {}
+	company_config = get_company_payroll_config(company)
 	for employee, net in sorted(net_by_employee.items()):
 		employee_doc = frappe.get_doc("Employee", employee)
 		earnings = earnings_of_month(employee, company, start, end)
-		blocker = _blocker(employee_doc, earnings)
+		blocker = _blocker(employee_doc, earnings, company_config)
 		if blocker:
 			blocked.append({"employee": employee, "employee_name": employee_doc.employee_name, **blocker})
 			continue

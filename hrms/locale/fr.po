@@ -26630,3 +26630,12 @@ msgstr "La déclaration annuelle ne comprend pas l'impôt à la source, qui part
 #, python-brace-format
 msgid "The source tax of {0} did not leave: {1}"
 msgstr "L'impôt à la source de {0} n'est pas parti : {1}"
+
+#: hrms/regional/switzerland/odoo_relay.py:347
+msgid "Allowances per day in the source tax base, which the certified payroll does not take: Neoservice declares this person"
+msgstr "Indemnités par jour dans la base de l'impôt à la source, que la paie certifiée ne prend pas en compte : Neoservice déclare cette personne"
+
+#: hrms/regional/switzerland/odoo_relay.py:324
+#, python-brace-format
+msgid "The certified payroll does not declare these wage types: {0}. Neoservice declares this person"
+msgstr "La paie certifiée ne déclare pas ces types de salaire : {0}. Neoservice déclare cette personne"

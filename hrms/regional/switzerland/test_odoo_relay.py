@@ -226,6 +226,61 @@ class TestWhoCanGo(_Case):
 	def test_a_swiss_person_needs_no_permit(self):
 		self.assertIsNone(relay._blocker(employee(ch_permit_type=""), list(BASIC)))
 
+	def test_a_wage_the_certified_payroll_does_not_declare_stops_the_person_and_it_is_ours(self):
+		# 07.12.2026: an input of 1160 or 1161 was taken and no rule of the certified payroll read it (its AVS base left
+		# out 383.20); 1166 and 1167 were refused by the hub. Every hourly worker of a construction client carries them.
+		for code in ("1160", "1161", "1166", "1167"):
+			with self.subTest(code=code):
+				blocker = relay._blocker(
+					employee(), [*BASIC, {"code": code, "amount": 412.35, "component": "Vacation " + code}]
+				)
+				self.assertEqual(blocker["code"], "wage_type_not_declared")
+				self.assertIn(code, blocker["reason"])
+				self.assertTrue(blocker["ours"])
+				self.assertEqual(blocker["help"], "")
+				self.assertEqual(blocker["components"], ["Vacation " + code])
+
+	def test_a_nil_amount_of_such_a_wage_stops_nobody(self):
+		self.assertIsNone(
+			relay._blocker(
+				employee(), [*BASIC, {"code": "1166", "amount": 0, "component": "Vacation credit"}]
+			)
+		)
+
+
+ALLOWANCES = (
+	{"code": "6003", "amount": 352.0, "component": "Lunch allowance"},
+	{"code": "6004", "amount": 88.0, "component": "Site allowance"},
+)
+APPROVED = {
+	"lohnausweis_expense_regulation_canton": "VD",
+	"lohnausweis_expense_regulation_date": "2025-03-01",
+}
+
+
+class TestTheAllowancesPerDay(_Case):
+	"""The allowances a labour agreement pays per day (6003, 6004) are expenses: the certified payroll has no input for
+	them, and none is needed for AVS, AC, LAA or IJM. They are in our source tax base unless the company's expense
+	regulation is approved by its canton: then the certified payroll would withhold on less than our payslip did."""
+
+	def test_a_person_not_taxed_at_source_goes_and_the_allowances_stay_out(self):
+		self.assertIsNone(relay._blocker(employee(), [*BASIC, *ALLOWANCES], {}))
+
+	def test_taxed_at_source_without_an_approved_regulation_the_person_is_ours_to_declare(self):
+		for config in (None, {}, {"lohnausweis_expense_regulation_canton": "VD"}):
+			with self.subTest(config=config):
+				blocker = relay._blocker(source_taxed(), [*BASIC, *ALLOWANCES], config)
+				self.assertEqual(blocker["code"], "source_tax_allowances")
+				self.assertTrue(blocker["ours"])
+				self.assertEqual(blocker["components"], ["Lunch allowance", "Site allowance"])
+
+	def test_taxed_at_source_with_an_approved_regulation_the_person_goes(self):
+		self.assertIsNone(relay._blocker(source_taxed(), [*BASIC, *ALLOWANCES], APPROVED))
+
+	def test_the_tariff_is_asked_before_the_allowances(self):
+		blocker = relay._blocker(source_taxed(ch_qst_tariff_letter=""), [*BASIC, *ALLOWANCES], None)
+		self.assertEqual(blocker["code"], "source_tax_tariff")
+
 
 def source_taxed(**overrides):
 	"""A person living in Lausanne under the tariff A0N (5586: the municipality's BFS number)."""
@@ -452,6 +507,18 @@ class TestWhatIsSent(_Case):
 		self.assertEqual(blocked[0]["employee_name"], "Test Person")
 		self.assertEqual(blocked[0]["code"], "avs")
 		self.assertIn("AVS", blocked[0]["reason"])
+
+	def test_the_allowances_per_day_are_not_sent_and_the_company_says_whether_they_are_taxed_at_source(self):
+		earnings = [{"code": "1005", "amount": 4200.0, "component": "Hours"}, *ALLOWANCES]
+		with mock.patch.object(relay, "get_company_payroll_config", return_value=APPROVED) as config:
+			(person,), blocked, _n = self.build(person=source_taxed(), earnings=earnings)
+		config.assert_called_once_with("Test Company")
+		self.assertEqual(blocked, [])
+		self.assertEqual(person["inputs"], [{"code": "WT_1005", "amount": 4200.0}])
+		with mock.patch.object(relay, "get_company_payroll_config", return_value=None):
+			people, blocked, _n = relay.build_people("Test Company", 2026, 11)
+		self.assertEqual(people, [])
+		self.assertEqual(blocked[0]["code"], "source_tax_allowances")
 
 	def test_no_secret_and_no_instance_name_is_in_what_a_person_carries_to_the_hub(self):
 		(person,), _b, _n = self.build()
