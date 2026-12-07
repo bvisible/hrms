@@ -18,7 +18,7 @@ from hrms.regional.switzerland import constants as relay_constants
 from hrms.regional.switzerland import odoo_relay as relay
 from hrms.regional.switzerland import source_tax
 
-CREDENTIAL = "SRV-0001:" + "a" * 64
+CREDENTIAL = "TEST-INSTANCE:" + "a" * 64
 
 
 def employee(**overrides):
