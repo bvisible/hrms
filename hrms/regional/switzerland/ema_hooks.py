@@ -42,6 +42,14 @@ def detect_ema_changes(doc, method=None):
 	if doc.get("neoconstruction_staffing") == "Agency temp worker":
 		return
 
+	# //// Neoffice — an offer of Neoffice that closes payroll (Neoffice Go for the salons, `go_salon`) keeps the Employee
+	# //// as the anchor of the planning and of « who did the service », not as a hire the company declares through
+	# //// Neoffice. A draft written then would wait unseen until payroll opens, and could be sent as a false entry. The
+	# //// theme's offer gate says whether the offer closes these notifications; without an offer (every dedicated
+	# //// server) or without the theme, the hook works as before (neoffice-maintenance#3946).
+	if _offer_closes_the_notifications():
+		return
+
 	if not _is_swiss_company(doc.company):
 		return
 
@@ -68,6 +76,18 @@ def detect_ema_changes(doc, method=None):
 			f"{field}: {old_val} → {new_val}" for field, old_val, new_val in changes
 		)
 		_create_ema_notification(doc, "Mutation", details)
+
+
+# //// Neoffice — added function (no upstream equivalent): asks the Neoffice theme whether the site's offer closes the
+# //// EMA notifications (offer_gate.is_closed_doctype: closed with their module, Payroll, unless the offer keeps them
+# //// by name). Imported inside the function, as erpnext's is_generic_item does: hrms never needs the theme, and a site
+# //// without it answers « no » and behaves as upstream. Remove together with the theme's offers.
+def _offer_closes_the_notifications():
+	try:
+		from neoffice_theme.offer_gate import is_closed_doctype
+	except ImportError:
+		return False
+	return is_closed_doctype("Swissdec EMA Notification")
 
 
 def _is_swiss_company(company):
