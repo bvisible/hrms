@@ -494,6 +494,16 @@ class TestWhatIsSent(_Case):
 		self.assertEqual(contract["wage_type"], "monthly")
 		self.assertEqual(nets, {"756.1234.5678.97": 3900.0})
 
+	def test_the_certified_payroll_adds_no_vacation_holiday_or_13th_pay_of_its_own(self):
+		# 07.12.2026: a contract it creates pays 8.33 % of vacation and 4 % of public holidays on the hours each month;
+		# an hourly person sent with 4 200.- came out with 4 717.85 of gross. Our payslip sends those amounts itself.
+		(person,), _b, _n = self.build(earnings=[{"code": "1005", "amount": 4200.0, "component": "Hours"}])
+		contract = person["contract"]
+		self.assertEqual(contract["l10n_ch_contractual_holidays_rate"], 0)
+		self.assertEqual(contract["l10n_ch_contractual_public_holidays_rate"], 0)
+		for flag in ("l10n_ch_contractual_vacation_pay", "l10n_ch_thirteen_month", "l10n_ch_14th_month"):
+			self.assertIs(contract[flag], False, flag)
+
 	def test_a_cross_border_commuter_is_declared_from_abroad(self):
 		(person,), _b, _n = self.build(person=employee(ch_permit_type="Permit G (Cross-border)"))
 		self.assertEqual(person["contract"]["l10n_ch_canton"], "EX")

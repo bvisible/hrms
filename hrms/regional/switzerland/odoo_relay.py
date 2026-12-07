@@ -76,6 +76,17 @@ CERTIFIED_TAX_SCALES = frozenset("ABCDEFGHLMNPQRSTU")
 # A municipality's number at the Federal Statistical Office (BFS/OFS): one to four digits.
 MUNICIPALITY_NUMBER = re.compile(r"\d{1,4}")
 SWISS = "Switzerland"
+# The certified payroll adds pay of its own when the contract holds it (its rules HOLALW, PUBHOLALW, 13THMONTH, 14THMONTH),
+# and a contract it creates holds 8.33 % of vacation and 4 % of public holiday pay, paid each month. Measured 07.12.2026:
+# an hourly person sent with 4 200.- of hours came out with 4 717.85 of gross, declared and taxed at source on it. Our
+# payslip pays these itself and sends them (1160, 1161, 1166, 1200, 1205), so the contract holds none.
+NO_PAY_OF_ITS_OWN = {
+	"l10n_ch_contractual_holidays_rate": 0,
+	"l10n_ch_contractual_public_holidays_rate": 0,
+	"l10n_ch_contractual_vacation_pay": False,
+	"l10n_ch_thirteen_month": False,
+	"l10n_ch_14th_month": False,
+}
 MARITAL_STATUS = {"Single": "single", "Married": "married", "Divorced": "divorced", "Widowed": "widower"}
 
 # The public manual (wiki of the hub): where a person is shown how to give an employee what the certified payroll needs.
@@ -211,6 +222,7 @@ def _contract_of(employee_doc, wage: float, period_start) -> dict:
 		"private_city": address["city"],
 		"l10n_ch_canton": "EX" if cross_border else canton,
 		**activity_fields(employee_doc),
+		**NO_PAY_OF_ITS_OWN,
 	}
 	if exit_date:
 		contract["contract_date_end"] = str(getdate(exit_date))
