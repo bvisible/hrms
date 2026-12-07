@@ -29,10 +29,11 @@ frappe.ui.form.on("Swissdec Declaration", {
 		//// Neoffice — every action below changes the declaration and its method asks for write: someone who may only read
 		//// it is not offered them (an HR user saw « Send through the certified payroll », then a refusal; 07.12.2026).
 		const can_write = !!frm.has_perm("write");
-		const can_transmit =
-			can_write &&
-			(!!(frm.doc.__onload && frm.doc.__onload.transmission_enabled) || certified_relay);
-		if (!can_transmit && !frm.is_new()) {
+		const transmits =
+			!!(frm.doc.__onload && frm.doc.__onload.transmission_enabled) || certified_relay;
+		const can_transmit = can_write && transmits;
+		// The intro says what the instance does, whoever reads it.
+		if (!transmits && !frm.is_new()) {
 			frm.set_intro(
 				__(
 					"Neoffice does not transmit salary declarations: you file them yourself. The XML made here is an internal preview, not a valid ELM declaration: do not send it."
