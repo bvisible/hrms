@@ -92,8 +92,10 @@
 					</div>
 				</div>
 				<!-- //// Neoffice — keepsRows here too; upstream tests documents.loading. -->
+				<!-- //// Neoffice — upstream puts the technical name of the document in the sentence (« Aucun leave application
+				     trouvé »), and no translation of the word alone agrees in French: the sentence names nothing (maintenance#3349). -->
 				<EmptyState
-					:message="__('No {0} found', [props.doctype?.toLowerCase()])"
+					:message="__('Nothing to show')"
 					v-else-if="keepsRows"
 				/>
 

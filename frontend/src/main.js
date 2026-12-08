@@ -13,6 +13,10 @@ import {
 	FormControl,
 } from "frappe-ui"
 import { translationsPlugin } from "./plugins/translationsPlugin.js"
+//// Neoffice — the languages of our clients for the dates (maintenance#3349)
+import "dayjs/locale/fr"
+import "dayjs/locale/de"
+import "dayjs/locale/it"
 import EmptyState from "@/components/EmptyState.vue"
 
 import { IonicVue } from "@ionic/vue"
@@ -121,6 +125,8 @@ router.isReady().then(async () => {
 
 	const boot = window.frappe?.boot
 	if (boot?.lang) document.documentElement.lang = boot.lang
+	//// Neoffice — upstream leaves dayjs in English (« 1 Dec », « yesterday » on a French phone): maintenance#3349
+	if (boot?.lang) dayjs.locale(boot.lang.slice(0, 2).toLowerCase())
 	document.documentElement.dir = boot?.layout_direction || "ltr"
 	registerServiceWorker()
 	//// Neoffice — the socket is not made here any more, see `const socket` above.

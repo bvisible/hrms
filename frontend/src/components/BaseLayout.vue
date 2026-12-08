@@ -6,7 +6,8 @@
 					<div class="flex flex-row justify-between items-center">
 						<div class="flex flex-row items-center gap-2">
 							<h2 class="text-xl font-bold text-gray-900">
-								{{ props.pageTitle || __("Frappe HR") }}
+								<!-- //// Neoffice — a name our clients do not know (maintenance#3349) -->
+								{{ props.pageTitle || __("HR") }}
 							</h2>
 						</div>
 						<div class="flex flex-row items-center gap-3 ms-auto">

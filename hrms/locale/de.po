@@ -11603,3 +11603,24 @@ msgstr "Jahresende"
 #: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:271
 msgid "Year-End & Certificates"
 msgstr "Jahresende & Lohnausweise"
+
+msgid "Nothing to show"
+msgstr "Nichts anzuzeigen"
+
+msgid "Install the HR app"
+msgstr "HR-App installieren"
+
+msgid "Leave Dates"
+msgstr "Abwesenheitsdaten"
+
+msgid "Approved & Draft"
+msgstr "Genehmigt & Entwurf"
+
+msgid "Document {0} successfully!"
+msgstr "Dokument {0} erfolgreich!"
+
+msgid "Claim History"
+msgstr "Spesenverlauf"
+
+msgid "today"
+msgstr "heute"

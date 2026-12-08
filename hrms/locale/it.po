@@ -11734,3 +11734,24 @@ msgstr "Grado di occupazione"
 #: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json:271
 msgid "Year-End & Certificates"
 msgstr "Chiusura annuale e certificati"
+
+msgid "Nothing to show"
+msgstr "Niente da mostrare"
+
+msgid "Install the HR app"
+msgstr "Installa l'app HR"
+
+msgid "Leave Dates"
+msgstr "Date dell'assenza"
+
+msgid "Approved & Draft"
+msgstr "Approvato e bozza"
+
+msgid "Document {0} successfully!"
+msgstr "Documento {0} con successo!"
+
+msgid "Claim History"
+msgstr "Cronologia delle note spese"
+
+msgid "today"
+msgstr "oggi"

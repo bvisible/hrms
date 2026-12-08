@@ -12831,7 +12831,7 @@ msgstr "Choisissez l'une des adresses e-mail de la fiche de l'employé."
 #: frontend/src/views/expense_claim/List.vue:5
 #: hrms/public/frontend/assets/List-CIQAG7AV.js:1
 msgid "Claim History"
-msgstr ""
+msgstr "Historique des notes de frais"
 
 #: frontend/src/components/ListFiltersActionSheet.vue:76
 #: hrms/public/frontend/assets/ListFiltersActionSheet-f5YaFjAm.js:1
@@ -26678,3 +26678,21 @@ msgstr "pas de n° OFS de la commune : nécessaire pour déclarer l'impôt à la
 #: hrms/regional/switzerland/employee_wizard.py:457
 msgid "The BFS number of a municipality has one to four digits."
 msgstr "Le n° OFS d'une commune doit comporter entre un et quatre chiffres."
+
+msgid "Nothing to show"
+msgstr "Rien à afficher"
+
+msgid "Install the HR app"
+msgstr "Installer l'application RH"
+
+msgid "Leave Dates"
+msgstr "Dates de congé"
+
+msgid "Approved & Draft"
+msgstr "Approuvé et brouillon"
+
+msgid "Document {0} successfully!"
+msgstr "Document {0} avec succès !"
+
+msgid "today"
+msgstr "aujourd'hui"

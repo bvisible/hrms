@@ -641,7 +641,8 @@ function validateMandatoryFields() {
 			(field) =>
 				field.reqd && !field.hidden && !formModel.value[field.fieldname]
 		)
-		.map((field) => field.label)
+		//// Neoffice — the names of the missing fields were listed in English (maintenance#3349)
+		.map((field) => __(field.label, null, props.doctype))
 
 	if (errorFields.length) {
 		formErrorMessage.value = `${errorFields.join(", ")} ${
