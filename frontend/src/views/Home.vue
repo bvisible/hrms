@@ -5,7 +5,7 @@
 			<!-- //// (upstream starts straight at the panels). Cosmetic — droppable at a merge. -->
 			<ion-header collapse="condense">
 				<ion-toolbar style=" margin-top: 10px; ">
-					<ion-title size="large">HR</ion-title>
+					<ion-title size="large">{{ __("HR") }}</ion-title> <!-- //// Neoffice — maintenance#3349 -->
 				</ion-toolbar>
 			</ion-header>
 			<div class="flex flex-col items-center my-7 p-4 gap-7">
