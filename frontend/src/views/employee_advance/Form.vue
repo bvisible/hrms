@@ -67,6 +67,18 @@ const employeeCurrency = createResource({
 		employeeAdvance.value.currency = data
 		setExchangeRate()
 	},
+	onError() {
+		noSalaryStructure.value = true
+	},
+})
+
+//// Neoffice — upstream takes the currency from the salary structure alone: an employee without one got an error, an
+//// empty mandatory currency and a currency list they may not read, so no advance could be saved (maintenance#3360).
+//// The company's currency then.
+const noSalaryStructure = ref(false)
+watch([noSalaryStructure, companyCurrency], () => {
+	if (noSalaryStructure.value && companyCurrency.value && !employeeAdvance.value.currency)
+		employeeAdvance.value.currency = companyCurrency.value
 })
 
 const exchangeRate = createResource({
