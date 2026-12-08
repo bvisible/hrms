@@ -1,10 +1,11 @@
 <template>
+	<!-- //// Neoffice — `listed` instead of `options.data` (see below) -->
 	<Autocomplete
 		ref="autocompleteRef"
 		size="sm"
 		v-model="value"
 		:placeholder="__('Select {0}', [__(doctype)])"
-		:options="options.data || []"
+		:options="listed"
 		:class="disabled ? 'pointer-events-none' : ''"
 		:disabled="disabled"
 		@update:query="handleQueryUpdate"
@@ -76,6 +77,12 @@ const options = createResource({
 		return mapped
 	},
 })
+
+//// Neoffice — a value already set is added to the list only when the search succeeds: for a person who may not read
+//// the doctype (403), the field looked empty although it was filled (maintenance#3360).
+const listed = computed(
+	() => options.data || (props.modelValue ? [{ label: props.modelValue, value: props.modelValue }] : [])
+)
 
 const reloadOptions = (searchTextVal) => {
 	options.update({
