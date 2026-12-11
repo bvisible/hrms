@@ -13,7 +13,7 @@ import erpnext
 from erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger import (
 	validate_docs_for_voucher_types,
 )
-from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
+from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_mode_of_payment_account
 from erpnext.accounts.general_ledger import make_gl_entries
 from erpnext.controllers.accounts_controller import AccountsController
 
@@ -58,6 +58,7 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 		self.calculate_taxes()
 		self.set_status()
 		self.validate_company_and_department()
+		self.validate_expense_approver()
 		if self.task and not self.project:
 			self.project = frappe.db.get_value("Task", self.task, "project")
 
@@ -105,6 +106,14 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 					_("Department {0} does not belong to company: {1}").format(self.department, self.company),
 					exc=MismatchError,
 				)
+
+	def validate_expense_approver(self):
+		if (
+			self.docstatus != 2
+			and not self.expense_approver
+			and frappe.db.get_single_value("HR Settings", "expense_approver_mandatory_in_expense_claim")
+		):
+			frappe.throw(_("Expense Approver is mandatory"))
 
 	def validate_for_self_approval(self):
 		self_expense_approval_not_allowed = frappe.db.get_single_value(
@@ -259,7 +268,7 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 
 		if self.is_paid and self.grand_total:
 			# payment entry
-			payment_account = get_bank_cash_account(self.mode_of_payment, self.company).get("account")
+			payment_account = get_mode_of_payment_account(self.mode_of_payment, self.company).get("account")
 			gl_entry.append(
 				self.get_gl_dict(
 					{
