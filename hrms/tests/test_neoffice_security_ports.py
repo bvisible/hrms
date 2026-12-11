@@ -22,6 +22,7 @@ from hrms.hr.doctype.interview.test_interview import create_interview_and_depend
 from hrms.tests.test_utils import create_job_applicant
 
 NOBODY = "umrg-nobody@example.com"
+WEBSITE_USER = "umrg-website@example.com"
 
 
 class TestNeofficeSecurityPorts(FrappeTestCase):
@@ -30,9 +31,25 @@ class TestNeofficeSecurityPorts(FrappeTestCase):
 
 	def test_company_currencies_follow_the_rights_of_the_caller(self):
 		# a user with no right on Company used to get every company of the site
+		if not frappe.db.exists("User", WEBSITE_USER):
+			site_user = frappe.get_doc(
+				{
+					"doctype": "User",
+					"email": WEBSITE_USER,
+					"first_name": "umrg",
+					"user_type": "Website User",
+					"send_welcome_email": 0,
+				}
+			)
+			site_user.flags.no_welcome_mail = True
+			site_user.insert(ignore_permissions=True)
+		frappe.set_user(WEBSITE_USER)
+		self.assertRaises(frappe.PermissionError, get_company_currencies)
+
+		# a desk user holds the select right on Company only (the Desk User role): the names, no currency, so no company
 		create_user(NOBODY, "Blogger")
 		frappe.set_user(NOBODY)
-		self.assertRaises(frappe.PermissionError, get_company_currencies)
+		self.assertEqual(get_company_currencies(), {})
 
 		# an employee reads the companies, as the app needs
 		frappe.set_user("Administrator")
