@@ -457,6 +457,13 @@ reads the branch name `develop` or a `chore(release):` commit message). Python 3
 and the expense claim scope (`validate_employee_scope`: the claim of another employee needs a write role beyond Employee and
 Employee Self Service, such as HR User, HR Manager or Expense Approver). Tests: `hrms/tests/test_neoffice_security_ports.py`.
 
+**Compatibility shim (until erpnext is merged)**: upstream hrms 15.64.10 imports `get_mode_of_payment_account` from erpnext's
+`sales_invoice`, a name erpnext has only since 15.126 (before, the same plain lookup is called `get_bank_cash_account`). On an
+instance still running erpnext 15.125 the import of `expense_claim.py` failed and `bench migrate` took the Expense Claim DocType
+for an orphan and deleted it (osiris, 2026-12-11; its data, custom fields and permissions stay, the next migrate re-creates the
+DocType). `expense_claim.py` now falls back to the old name (marked, with its removal condition). **Merge erpnext before hrms**
+whenever hrms is newer than 15.64.9.
+
 **Not taken**: the rest of the permission series of `develop` (December 2026, about thirty commits: `get_doctype_fields`,
 `get_workflow`, `get_expense_claim_types`, field masking, status changes, write and share checks of other documents), the
 company match of `validate_employee_scope`, and `version-15-hotfix` beyond what `version-15` carries. Take them with the next

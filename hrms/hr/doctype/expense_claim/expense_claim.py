@@ -13,13 +13,25 @@ import erpnext
 from erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger import (
 	validate_docs_for_voucher_types,
 )
-from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_mode_of_payment_account
+
+# //// Neoffice — get_mode_of_payment_account is imported below the imports, with a fallback for erpnext < 15.126.
 from erpnext.accounts.general_ledger import make_gl_entries
 from erpnext.controllers.accounts_controller import AccountsController
 
 import hrms
 from hrms.hr.utils import set_employee_name, share_doc_with_approver, validate_active_employee
 from hrms.mixins.pwa_notifications import PWANotificationsMixin
+
+try:
+	from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_mode_of_payment_account
+except ImportError:
+	# //// Neoffice — upstream hrms 15.64.10 imports a function that erpnext has only since 15.126 (it renamed the plain
+	# //// bank/cash lookup). On the older erpnext of an instance this import failed, `bench migrate` took the Expense
+	# //// Claim DocType for an orphan and deleted it. The old name does the same plain lookup. Remove once every
+	# //// instance runs erpnext >= 15.126 (the merge of erpnext into this fleet).
+	from erpnext.accounts.doctype.sales_invoice.sales_invoice import (
+		get_bank_cash_account as get_mode_of_payment_account,
+	)
 
 
 class InvalidExpenseApproverError(frappe.ValidationError):
