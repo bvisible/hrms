@@ -47,6 +47,8 @@ class TestNeofficeSecurityPorts(FrappeTestCase):
 		self.assertRaises(frappe.PermissionError, get_company_currencies)
 
 		# a desk user holds the select right on Company only (the Desk User role): the names, no currency, so no company
+		# (the account is made by an administrator: the session still belongs to the website user here)
+		frappe.set_user("Administrator")
 		create_user(NOBODY, "Blogger")
 		frappe.set_user(NOBODY)
 		self.assertEqual(get_company_currencies(), {})
