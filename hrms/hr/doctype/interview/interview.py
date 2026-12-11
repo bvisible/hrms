@@ -82,6 +82,9 @@ class Interview(Document):
 
 	@frappe.whitelist(methods=["POST"])
 	def reschedule_interview(self, scheduled_on, from_time, to_time):
+		# //// Neoffice — this method emails every interviewer and the applicant, and any signed-in user could
+		# //// call it on any interview. Port of upstream develop (drop when the next v15 release carries it).
+		self.check_permission("write")
 		if scheduled_on == self.scheduled_on and from_time == self.from_time and to_time == self.to_time:
 			frappe.msgprint(
 				_("No changes found in timings."), indicator="orange", title=_("Interview Not Rescheduled")
@@ -124,6 +127,8 @@ class Interview(Document):
 
 @frappe.whitelist()
 def get_interviewers(interview_round: str) -> list[str]:
+	# //// Neoffice — read right on the round, as upstream develop (see NEOFFICE_FORK_MARKERS.md).
+	frappe.has_permission("Interview Round", "read", interview_round, throw=True)
 	return frappe.get_all("Interviewer", filters={"parent": interview_round}, fields=["user as interviewer"])
 
 
@@ -145,6 +150,10 @@ def get_recipients(name, for_feedback=0):
 
 @frappe.whitelist()
 def get_feedback(interview: str) -> list[dict]:
+	# //// Neoffice — read right on the interview and on its feedback, as upstream develop.
+	frappe.has_permission("Interview", "read", interview, throw=True)
+	frappe.has_permission("Interview Feedback", "read", throw=True)
+
 	interview_feedback = frappe.qb.DocType("Interview Feedback")
 	employee = frappe.qb.DocType("Employee")
 
@@ -168,6 +177,8 @@ def get_feedback(interview: str) -> list[dict]:
 
 @frappe.whitelist()
 def get_skill_wise_average_rating(interview: str) -> list[dict]:
+	# //// Neoffice — read right on the interview, as upstream develop.
+	frappe.has_permission("Interview", "read", interview, throw=True)
 	skill_assessment = frappe.qb.DocType("Skill Assessment")
 	interview_feedback = frappe.qb.DocType("Interview Feedback")
 	return (
@@ -311,6 +322,8 @@ def send_daily_feedback_reminder():
 
 @frappe.whitelist()
 def get_expected_skill_set(interview_round):
+	# //// Neoffice — read right on the round, as upstream develop.
+	frappe.has_permission("Interview Round", "read", interview_round, throw=True)
 	return frappe.get_all(
 		"Expected Skill Set", filters={"parent": interview_round}, fields=["skill"], order_by="idx"
 	)
@@ -351,6 +364,8 @@ def create_interview_feedback(data, interview_name, interviewer, job_applicant):
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def get_interviewer_list(doctype, txt, searchfield, start, page_len, filters):
+	# //// Neoffice — read right on interviews, as upstream develop.
+	frappe.has_permission("Interview", "read", throw=True)
 	filters = [
 		["Has Role", "parent", "like", f"%{txt}%"],
 		["Has Role", "role", "=", "interviewer"],

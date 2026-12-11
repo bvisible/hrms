@@ -14,6 +14,11 @@ file when its **full path** appears here.
 
 ### Base and attribution (measured 2026-09-04)
 
+> **2026-12-11: the base is now `845a2c4e500a1a500552591cd1acfa043f5830c2`** (`chore(release): Bumped to Version 15.64.12`,
+> tag `v15.64.12`, 2026-12-08), after the merges of v15.64.3 to v15.64.8 (October and November) and of 15.64.8 to 15.64.12
+> (57 upstream commits, one conflict, `.github/workflows/assets.yml`). The table below is the measure of 2026-09-04.
+> Next merge: `git merge-tree --write-tree origin/version-15 upstream/version-15`.
+
 | fact | value |
 |---|---|
 | fork | `bvisible/hrms`, branch `version-15` |
@@ -366,6 +371,11 @@ itself has changed, edit the row and say why. Never delete a row to get green.
 | --- | --- | --- | --- |
 | `hrms/hr/doctype/shift_schedule_assignment/shift_schedule_assignment.py` | present | `anchor=_first_day_of_the_rotation\(doc\.name\)` | #2907: the nightly job resumes a rotation in its own rhythm; upstream counts its weeks again from the day after the last one written, so « Every 2 Weeks » worked two weeks in a row and moved by a week at each run. |
 | `hrms/hr/doctype/shift_schedule_assignment/shift_schedule_assignment.py` | present | `get_weekday\(getdate\(add_days\(anchor or start_date, -1\)\)\)` | #2907: the same, where create_shifts counts the weeks: from the rotation's first day when it is given. |
+| `hrms/api/__init__.py` | present | `companies = frappe\.get_list\("Company", fields=\["name", "default_currency"\]\)` | 2026-12-11, security port: `get_company_currencies` read every company for any signed-in user (a query builder with no right check). get_list applies the caller's rights; upstream fixed it on `develop` only. |
+| `hrms/hr/doctype/expense_claim/expense_claim.py` | present | `def validate_employee_scope\(self\)` | 2026-12-11, security port (upstream `develop`, 46e2ca124): an employee with write access filed or edited an expense claim in the name of another employee. |
+| `hrms/hr/doctype/interview/interview.py` | present | `frappe\.has_permission\("Interview", "read", interview, throw=True\)` | 2026-12-11, security port: the feedback and the skill ratings of any interview were readable by any signed-in user. |
+| `hrms/hr/doctype/interview/interview.py` | present | `frappe\.has_permission\("Interview Round", "read", interview_round, throw=True\)` | 2026-12-11, security port: the interviewers and the expected skills of any round were readable by any signed-in user. |
+| `hrms/hr/doctype/interview/interview.py` | present | `self\.check_permission\("write"\)` | 2026-12-11, security port: `reschedule_interview` emails the interviewers and the applicant, and any signed-in user could call it. |
 
 ## A rotation keeps its weeks when the nightly job writes the next days (2026-11-18)
 
@@ -432,3 +442,24 @@ cannot carry a comment:
 - `hrms/locale/fr.po` — the French of the relay's messages and of the new send button, added at the end of the file.
 
 Keep these at an upstream merge: upstream has none of these strings.
+
+## Merge record — upstream version-15 v15.64.12, 2026-12-11
+
+**Absorbed**: 57 upstream commits (v15.64.9 to v15.64.12: tax breakup of a partial month, advance recovery posted to the
+advance account, unsent emails removed with a cancelled slip, shift attendance sorted by date, work from home counted as
+present, an expense approver required when HR Settings asks for one). One conflict: `.github/workflows/assets.yml`; we keep
+our `workflow_dispatch`-only trigger (marked), upstream's marketplace job stays in the file and is skipped here (its condition
+reads the branch name `develop` or a `chore(release):` commit message). Python 3.11 is now required by the CI, as by our Frappe.
+
+**Security ports (upstream `develop`, no v15 release carries them)**, each marked in place and held by a contract above:
+`get_company_currencies` (companies of the caller only), the interview methods (`reschedule_interview` write right;
+`get_feedback`, `get_skill_wise_average_rating`, `get_interviewers`, `get_expected_skill_set`, `get_interviewer_list` read right),
+and the expense claim scope (`validate_employee_scope`: the claim of another employee needs a write role beyond Employee and
+Employee Self Service, such as HR User, HR Manager or Expense Approver). Tests: `hrms/tests/test_neoffice_security_ports.py`.
+
+**Not taken**: the rest of the permission series of `develop` (December 2026, about thirty commits: `get_doctype_fields`,
+`get_workflow`, `get_expense_claim_types`, field masking, status changes, write and share checks of other documents), the
+company match of `validate_employee_scope`, and `version-15-hotfix` beyond what `version-15` carries. Take them with the next
+release of the v15 line.
+
+**Migration**: none (no DocType, no patch). A restart is enough.

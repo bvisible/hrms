@@ -34,6 +34,11 @@ class MismatchError(frappe.ValidationError):
 	pass
 
 
+# //// Neoffice — roles whose write right on Expense Claim is meant for their own claims only (port of upstream
+# //// develop 46e2ca124, see NEOFFICE_FORK_MARKERS.md).
+SELF_SERVICE_ROLES = {"Employee", "Employee Self Service"}
+
+
 class ExpenseClaim(AccountsController, PWANotificationsMixin):
 	def onload(self):
 		self.get("__onload").make_payment_via_journal_entry = frappe.db.get_single_value(
@@ -49,6 +54,8 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 
 	def validate(self):
 		validate_active_employee(self.employee)
+		# //// Neoffice — who may file a claim for whom: see validate_employee_scope.
+		self.validate_employee_scope()
 		set_employee_name(self)
 		self.validate_sanctioned_amount()
 		self.calculate_total_amount()
@@ -97,6 +104,31 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 			self.notify_update()
 		else:
 			self.status = status
+
+	def validate_employee_scope(self):
+		# //// Neoffice — any employee with write access could file or edit an expense claim in the name of another
+		# //// employee (the claim then went to that employee's approver). Port of the user check of upstream develop
+		# //// (its company match is left out: this fork keeps `validate_company_and_department`).
+		if not self.employee or self.flags.ignore_permissions:
+			return
+
+		employee_user = frappe.db.get_value("Employee", self.employee, "user_id")
+		if employee_user != frappe.session.user and not self.can_claim_for_others():
+			frappe.throw(
+				_("You are not allowed to create or modify an Expense Claim for Employee {0}").format(
+					self.employee
+				),
+				frappe.PermissionError,
+			)
+
+	def can_claim_for_others(self):
+		# write access from self-service roles is meant for the employee's own claims only
+		roles_with_write = {
+			perm.role
+			for perm in frappe.get_meta(self.doctype).permissions
+			if perm.write and not perm.permlevel
+		}
+		return bool((roles_with_write - SELF_SERVICE_ROLES) & set(frappe.get_roles()))
 
 	def validate_company_and_department(self):
 		if self.department:
