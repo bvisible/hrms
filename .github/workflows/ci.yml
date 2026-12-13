@@ -148,5 +148,8 @@ jobs:
       - name: Upload coverage data
         uses: codecov/codecov-action@v2
         with:
-          fail_ci_if_error: true
+          # //// Neoffice — upstream makes a failed upload fail the workflow. The fork has no Codecov token and the runner of its
+          # //// frappe writes no coverage.xml ("No coverage files located"), so the upload failed after two green test jobs and
+          # //// the whole workflow stayed red. Coverage is a report to a service we do not use, not a verdict on the tests.
+          fail_ci_if_error: false
           verbose: true
