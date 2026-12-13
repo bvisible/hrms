@@ -636,7 +636,10 @@ class TestStatementBooking(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value("Journal Entry", reversal.name, "docstatus"), 2)
 
 	def test_the_reversal_waits_for_its_fiscal_year(self):
-		accrual = self.accrual("_Test Fiscal Year 2050", "2051-01-01")
+		# The year is made here when the site has none: "_Test Fiscal Year 2050" is one of the records erpnext makes for a test
+		# module that depends on "Fiscal Year" (2012 to 25 years ahead), here the salary structure tests, and a run that shares
+		# the suite between containers (upstream's CI runs two) does not put one of them in every container. 2051 has no year.
+		accrual = self.accrual(self.fiscal_year(2050), "2051-01-01")
 		accrual.submit()
 		self.assertTrue(accrual.journal_entry)
 		self.assertFalse(accrual.reversal_entry)
