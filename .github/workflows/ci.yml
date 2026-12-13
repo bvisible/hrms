@@ -16,6 +16,9 @@ on:
   schedule:
     # Run everday at midnight UTC / 5:30 IST
     - cron: "0 0 * * *"
+  # //// Neoffice — added so that a run can be asked for on a given commit and read to its end (upstream runs it nightly and on
+  # //// pull requests only); a pushed commit is not tested by this workflow, its verdict is the one of "Tests".
+  workflow_dispatch:
 env:
     HR_BRANCH: ${{ github.base_ref || github.ref_name }}
 
@@ -112,6 +115,10 @@ jobs:
           bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
         env:
           BRANCH_TO_CLONE: ${{ env.HR_BRANCH }}
+          # //// Neoffice — our forks instead of upstream's: see .github/helper/install.sh
+          FRAPPE_REPO: https://github.com/bvisible/frappe
+          ERPNEXT_REPO: https://github.com/bvisible/erpnext
+          PAYMENTS_REPO: https://github.com/bvisible/payments
 
       - name: Run Tests
         run: cd ~/frappe-bench/ && bench --site test_site run-parallel-tests --app hrms --total-builds 2 --build-number ${{ matrix.container }}
