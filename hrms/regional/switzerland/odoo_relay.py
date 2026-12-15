@@ -11,9 +11,9 @@ this instance, the certified payroll recomputes the contributions with its own p
 back: the declaration that leaves is the one THAT payroll computed, so a difference with our own payslip is shown, never
 hidden.
 
-Off by default: nothing here runs until site_config `swissdec_odoo_relay` is on AND the update wrote this instance's
-credential (`instance_credential_swissdec_odoo`). A declaration leaves in the Swissdec TEST mode unless the hub's owner
-allowed a real one for this instance.
+Nothing here runs until the update has written this instance's credential (`instance_credential_swissdec_odoo`): the
+credential is the only gate, there is no site switch any more (15.12.2026). A declaration leaves in the Swissdec TEST
+mode unless the hub's owner allowed a real one for this instance.
 
 A person is never pushed half-known: one whose data the certified payroll cannot be given faithfully (a wage type without a
 Swissdec code, no AVS number, a foreigner without a permit, a source-tax person without a tariff or a municipality) is
@@ -39,7 +39,6 @@ from hrms.regional.switzerland.payment_file import split_swiss_address
 from hrms.regional.switzerland.source_tax import build_tariff_code, effective_tariff_code
 from hrms.regional.switzerland.utils import get_company_payroll_config
 
-RELAY_FLAG = "swissdec_odoo_relay"
 CREDENTIAL_KEY = "instance_credential_swissdec_odoo"
 HUB_URL_KEY = "swissdec_relay_url"
 DEFAULT_HUB_URL = "https://neoservice.neoffice.me"
@@ -109,7 +108,7 @@ BLOCKER_HELP = {
 }
 
 
-# --- the switch and the call ------------------------------------------------------------------------------------------
+# --- the credential and the call ---------------------------------------------------------------------------------
 
 
 def _credential() -> str:
@@ -118,8 +117,11 @@ def _credential() -> str:
 
 
 def relay_enabled() -> bool:
-	"""True when the instance's switch is on and the update gave it its credential for the hub's relay."""
-	return bool(cint(frappe.conf.get(RELAY_FLAG))) and bool(_credential())
+	"""True when the update gave this instance its credential for the hub's relay: the only gate."""
+	# //// Neoffice — the site switch `swissdec_odoo_relay` is gone (15.12.2026): the credential the update writes
+	# //// is the only gate, so an instance the hub does not serve has no credential and no relay, exactly as with
+	# //// the switch on.
+	return bool(_credential())
 
 
 def _hub_url() -> str:

@@ -76,28 +76,33 @@ class _Case(unittest.TestCase):
 		raise exc(message)
 
 
-class TestTheSwitch(_Case):
-	def test_it_is_off_by_default(self):
+class TestTheCredential(_Case):
+	def test_without_the_credential_the_update_writes_it_is_off(self):
 		self.conf()
 		self.assertFalse(relay.relay_enabled())
 
-	def test_the_switch_alone_is_not_enough_without_the_credential_the_update_writes(self):
+	def test_a_blank_credential_is_no_credential(self):
+		self.conf(instance_credential_swissdec_odoo="   ")
+		self.assertFalse(relay.relay_enabled())
+
+	def test_the_credential_alone_turns_it_on(self):
+		# No site switch any more (15.12.2026): the credential the update writes is the only gate.
+		self.conf(instance_credential_swissdec_odoo=CREDENTIAL)
+		self.assertTrue(relay.relay_enabled())
+
+	def test_the_retired_site_switch_changes_nothing_whatever_its_value(self):
+		# A site_config that still holds the old key: off with it on and no credential, on with it off and the
+		# credential.
 		self.conf(swissdec_odoo_relay=1)
 		self.assertFalse(relay.relay_enabled())
-
-	def test_the_credential_alone_is_not_enough_without_the_switch(self):
-		self.conf(instance_credential_swissdec_odoo=CREDENTIAL)
-		self.assertFalse(relay.relay_enabled())
-
-	def test_both_turn_it_on(self):
-		self.conf(swissdec_odoo_relay=1, instance_credential_swissdec_odoo=CREDENTIAL)
+		self.conf(swissdec_odoo_relay=0, instance_credential_swissdec_odoo=CREDENTIAL)
 		self.assertTrue(relay.relay_enabled())
 
 
 class TestTheCall(_Case):
 	def setUp(self):
 		super().setUp()
-		self.conf(swissdec_odoo_relay=1, instance_credential_swissdec_odoo=CREDENTIAL)
+		self.conf(instance_credential_swissdec_odoo=CREDENTIAL)
 
 	def answer(self, status=200, body=None):
 		response = mock.Mock(status_code=status)
@@ -136,7 +141,6 @@ class TestTheCall(_Case):
 
 	def test_a_hub_address_that_is_not_https_is_refused_before_anything_is_sent(self):
 		self.conf(
-			swissdec_odoo_relay=1,
 			instance_credential_swissdec_odoo=CREDENTIAL,
 			swissdec_relay_url="http://hub.example",
 		)
