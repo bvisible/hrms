@@ -12,6 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, get_datetime, getdate, now_datetime
 
+from hrms.has_permission_answer import no_objection
 from hrms.regional.switzerland.constants import POSITION_FIELD_MAP
 from hrms.regional.switzerland.salary_certificate import (
 	DRAFT_DOC_ID,
@@ -626,7 +627,9 @@ def _employees_of(user):
 def has_permission(doc, ptype=None, user=None, debug=False):
 	user = user or frappe.session.user
 	if _is_payroll_staff(user):
-		return None
+		# //// Neoffice — the roles decide, so this hook has nothing against the act. Frappe 15 reads None as « no word » and asks the next
+		# //// hook; Frappe 16 reads it as a refusal, which refused every HR user the document (20.12.2026). Remove with the v15 fleet.
+		return no_objection()
 	if doc.docstatus != 1:
 		return False
 	return doc.employee in _employees_of(user)

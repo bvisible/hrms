@@ -19,6 +19,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, get_last_day, getdate, now_datetime
 
+from hrms.has_permission_answer import no_objection
 from hrms.hr.working_time.agreement import EMPLOYEE_FIELD, rules_for
 from hrms.hr.working_time.store import WEEK_DOCTYPE, balance_of, counted_over
 
@@ -40,7 +41,9 @@ def has_permission(doc, ptype=None, user=None, debug=False):
 	"""Staff: the roles decide. An employee: their own statements, to read and print, never a colleague's."""
 	user = user or frappe.session.user
 	if _is_staff(user):
-		return None
+		# //// Neoffice — the roles decide, so this hook has nothing against the act. Frappe 15 reads None as « no word » and asks the next
+		# //// hook; Frappe 16 reads it as a refusal, which refused every HR user the document (20.12.2026). Remove with the v15 fleet.
+		return no_objection()
 	if ptype not in (None, "read", "print"):
 		return False
 	return doc.employee in _employees_of(user)
