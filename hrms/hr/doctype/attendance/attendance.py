@@ -396,16 +396,11 @@ def mark_bulk_attendance(data: str | dict):
 		process_bulk_attendance_in_batches(data)
 		frappe.msgprint(_("Attendance marked successfully."), alert=True)
 
-	for date in data.unmarked_days:
-		doc_dict = {
-			"doctype": "Attendance",
-			"employee": data.employee,
-			"attendance_date": get_datetime(date),
-			"status": data.status,
-			"half_day_status": "Absent" if data.status == "Half Day" else None,
-		}
-		attendance = frappe.get_doc(doc_dict).insert()
-		attendance.submit()
+	# //// Neoffice — upstream version-15 kept a second loop here that inserted every day again after the
+	# batch above had marked it (and beside the background job when more than ten days are marked): the
+	# first day raised a duplicate-attendance error after "Attendance marked successfully", and the days
+	# of a long range were written twice at once. Upstream develop no longer has the loop. Drop this note
+	# when our version-15 takes an upstream version-15 without that loop (neoffice-maintenance#4167).
 
 
 def process_bulk_attendance_in_batches(data, chunk_size=20):

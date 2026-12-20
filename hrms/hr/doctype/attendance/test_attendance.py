@@ -255,5 +255,21 @@ class TestAttendance(FrappeTestCase):
 		finally:
 			frappe.set_user("Administrator")
 
+	def test_mark_bulk_attendance_marks_each_day_once(self):
+		# //// Neoffice — the tool marked each day, then a second loop inserted them again and the first
+		# one raised a duplicate-attendance error after the success message (neoffice-maintenance#4167).
+		employee = make_employee("test_bulk_marks_once@attendance.com", company="_Test Company")
+		days = [add_days(getdate(), -offset) for offset in (3, 2, 1)]
+
+		mark_bulk_attendance({"employee": employee, "unmarked_days": days, "status": "Present"})
+
+		marked = frappe.get_all(
+			"Attendance",
+			filters={"employee": employee, "docstatus": 1},
+			pluck="attendance_date",
+			order_by="attendance_date",
+		)
+		self.assertEqual(marked, sorted(days))
+
 	def tearDown(self):
 		frappe.db.rollback()
