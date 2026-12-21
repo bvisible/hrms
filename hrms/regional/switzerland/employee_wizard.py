@@ -407,6 +407,10 @@ def create_employee(data: str | dict):
 		}
 	)
 	employee.insert()
+	# //// Neoffice — 16 reads the holidays from an assignment, not from the field written above.
+	from hrms.regional.switzerland.public_holidays import assign_holiday_list
+
+	assign_holiday_list("Employee", employee.name, data.get("holiday_list"))
 
 	assignment = None
 	if not data.get("salary_structure") and flt(data.get("base")):
@@ -757,6 +761,10 @@ def complete_employee(employee: str, data: str | dict):
 		doc.set(COMPLETION_FIELD, 0)
 	doc.flags[ANCHOR_FLAG] = True
 	doc.save()
+	# //// Neoffice — 16: as in create_employee.
+	from hrms.regional.switzerland.public_holidays import assign_holiday_list
+
+	assign_holiday_list("Employee", doc.name, data.get("holiday_list"))
 
 	assignment = _assign_salary(doc, data)
 	allocation = None
