@@ -8,6 +8,8 @@ required_apps = ["frappe/erpnext"]
 # //// Neoffice — our fork (upstream: http://github.com/frappe/hrms), so the desk source
 # //// link and the version check point at the code the instances actually run.
 source_link = "https://github.com/bvisible/hrms"
+app_logo_url = "/assets/hrms/images/frappe-hr-logo.svg"
+app_home = "/desk/hr-setup"
 
 add_to_apps_screen = [
 	{
@@ -16,8 +18,10 @@ add_to_apps_screen = [
 		# //// the title "Frappe HR"). Customer-facing strings follow the product, not upstream.
 		"logo": "/assets/hrms/images/icon-humain-ressource-gestion.jpg",
 		"title": "HR",
-		"route": "/app/hr",
+		"route": app_home,
+		"setup_wizard_text": "Let's build a workplace your team will love.",
 		"has_permission": "hrms.hr.utils.check_app_permission",
+		"sequence_id": 2,
 	}
 ]
 
@@ -30,6 +34,8 @@ app_include_js = [
 	"hrms.bundle.js",
 ]
 app_include_css = "hrms.bundle.css"
+code_only_modules = {"HR": ["HR Setup"]}
+app_include_icons = ["/assets/hrms/icons/module-icons.svg"]
 
 # website
 
@@ -49,7 +55,7 @@ app_include_css = "hrms.bundle.css"
 
 # include js in doctype views
 doctype_js = {
-	"Employee": "public/js/erpnext/employee.js",
+	"Employee": ["public/js/erpnext/employee.js", "public/js/erpnext/employee_overview.js"],
 	"Company": "public/js/erpnext/company.js",
 	"Department": "public/js/erpnext/department.js",
 	"Timesheet": "public/js/erpnext/timesheet.js",
@@ -72,7 +78,6 @@ doctype_js = {
 # //// (public/js/erpnext/employee_list.js), on a site that runs the Swiss payroll only — the boot
 # //// says so (employee_wizard.extend_bootinfo); elsewhere "Add" keeps the form.
 doctype_list_js = {"Employee": "public/js/erpnext/employee_list.js"}
-extend_bootinfo = ["hrms.regional.switzerland.employee_wizard.extend_bootinfo"]
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -180,6 +185,8 @@ after_migrate = [
 	"hrms.hr.working_time.setup.after_migrate",
 ]
 
+setup_wizard_requires = "assets/hrms/js/setup_wizard.js"
+setup_wizard_stages = "hrms.setup_wizard.get_setup_stages"
 setup_wizard_complete = [
 	"hrms.subscription_utils.update_erpnext_access",
 	"hrms.regional.switzerland.setup.setup_after_wizard",  # //// Neoffice — see after_install above
@@ -190,6 +197,12 @@ setup_wizard_complete = [
 # //// reason}]`; the monthly cycle's preflight warns about what is announced and not on the payroll yet
 # //// (hrms.regional.switzerland.variable_pay). This app names one: the working time that pays (working_time_pay.lines_of).
 variable_pay_providers = ["hrms.regional.switzerland.working_time_pay.lines_of"]
+
+# //// Neoffice (16) — one list, ours and upstream's: a second assignment would drop ours.
+extend_bootinfo = [
+	"hrms.utils.extend_bootinfo",
+	"hrms.regional.switzerland.employee_wizard.extend_bootinfo",
+]
 
 # Uninstallation
 # ------------
@@ -235,6 +248,7 @@ before_app_uninstall = "hrms.setup.before_app_uninstall"
 # //// validated ones only, never a colleague's. The Employee DocPerm grants read and print;
 # //// these two hooks narrow it to the employee's own records.
 permission_query_conditions = {
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.get_permission_query_conditions",
 	"Swiss Salary Certificate": "hrms.payroll.doctype.swiss_salary_certificate.swiss_salary_certificate.get_permission_query_conditions",
 	# //// Neoffice — an employee reads their own monthly working-time statements, never a colleague's (lot T, #2623).
 	"Working Time Statement": "hrms.hr.working_time.statement.get_permission_query_conditions",
@@ -243,6 +257,7 @@ permission_query_conditions = {
 }
 
 has_permission = {
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.has_permission",
 	"Swiss Salary Certificate": "hrms.payroll.doctype.swiss_salary_certificate.swiss_salary_certificate.has_permission",
 	"Working Time Statement": "hrms.hr.working_time.statement.has_permission",  # //// Neoffice — lot T, as above
 	"Working Time Closing": "hrms.hr.working_time.closing.has_permission",  # //// Neoffice — lot T, as above
@@ -273,6 +288,8 @@ doc_events = {
 		"validate": "hrms.hr.careers.events.job_opening_validate",
 		"on_update": "hrms.hr.careers.events.job_opening_on_update",
 		"on_trash": "hrms.hr.careers.events.job_opening_on_trash",
+		# //// Neoffice (16) — upstream's telemetry key, merged into ours (one key per DocType).
+		"after_insert": "hrms.telemetry.on_milestone_insert",
 	},
 	"Job Applicant": {
 		"validate": "hrms.hr.careers.events.job_applicant_validate",
@@ -302,6 +319,7 @@ doc_events = {
 		"on_update": [
 			"hrms.overrides.company.make_company_fixtures",
 			"hrms.overrides.company.set_default_hr_accounts",
+			"hrms.overrides.company.set_expense_claim_type_accounts",
 		],
 		"on_trash": "hrms.overrides.company.handle_linked_docs",
 	},
@@ -349,7 +367,11 @@ doc_events = {
 			# //// insurers (EMA), so an Employee change opens the notification.
 			"hrms.regional.switzerland.ema_hooks.detect_ema_changes",
 		],
-		"after_insert": "hrms.overrides.employee_master.update_job_applicant_and_offer",
+		"after_insert": [
+			"hrms.overrides.employee_master.update_job_applicant_and_offer",
+			"hrms.telemetry.on_milestone_insert",
+			"hrms.telemetry.on_employee_from_job_offer",
+		],
 		"on_trash": "hrms.overrides.employee_master.update_employee_transfer",
 		"after_delete": "hrms.overrides.employee_master.publish_update",
 	},
@@ -368,7 +390,28 @@ doc_events = {
 		# //// Neoffice — added: a slip booked by the Swiss payroll accounting is corrected
 		# //// through its journal entries; cancelling it alone would leave the ledger wrong.
 		"before_cancel": "hrms.regional.switzerland.accounting.prevent_cancel_of_booked_slip",
+		# //// Neoffice (16) — upstream 16 added a "Salary Slip" key for its telemetry: merged here (one key per DocType).
+		"on_submit": "hrms.telemetry.on_milestone_submit",
 	},
+	# ---- Usage telemetry: recurring feature usage (see hrms/telemetry.py) ----
+	"Leave Application": {"on_submit": "hrms.telemetry.on_leave_application_submit"},
+	"Expense Claim": {"on_submit": "hrms.telemetry.on_expense_claim_submit"},
+	"Attendance Request": {"on_submit": "hrms.telemetry.on_attendance_request_submit"},
+	"Shift Request": {"on_submit": "hrms.telemetry.on_shift_request_submit"},
+	"Employee Checkin": {"after_insert": "hrms.telemetry.on_employee_checkin"},
+	"Payroll Entry": {"on_submit": "hrms.telemetry.on_payroll_entry_submit"},
+	"Job Offer": {
+		"on_submit": "hrms.telemetry.on_job_offer_submit",
+		"on_change": "hrms.telemetry.on_job_offer_change",
+	},
+	"Appraisal": {"on_submit": "hrms.telemetry.on_appraisal_submit"},
+	"Interview": {"on_submit": "hrms.telemetry.on_interview_submit"},
+	# ---- Activation telemetry: post-install setup funnel (first-time milestones) ----
+	"Shift Type": {"after_insert": "hrms.telemetry.on_milestone_insert"},
+	"Leave Type": {"after_insert": "hrms.telemetry.on_milestone_insert"},
+	"Salary Structure": {"after_insert": "hrms.telemetry.on_milestone_insert"},
+	"Appraisal Cycle": {"after_insert": "hrms.telemetry.on_milestone_insert"},
+	"Employee Onboarding": {"after_insert": "hrms.telemetry.on_milestone_insert"},
 }
 
 # Scheduled Tasks
@@ -384,7 +427,6 @@ scheduler_events = {
 		"hrms.hr.doctype.interview.interview.send_interview_reminder",
 	],
 	"hourly": [
-		"hrms.hr.doctype.daily_work_summary_group.daily_work_summary_group.trigger_emails",
 		# //// Neoffice — added: Swissdec transmissions are asynchronous; this polls the gateway
 		# //// for the ones still pending.
 		"hrms.regional.switzerland.swissdec_transmitter.poll_pending_transmissions",
@@ -397,7 +439,6 @@ scheduler_events = {
 	"daily": [
 		"hrms.controllers.employee_reminders.send_birthday_reminders",
 		"hrms.controllers.employee_reminders.send_work_anniversary_reminders",
-		"hrms.hr.doctype.daily_work_summary_group.daily_work_summary_group.send_summary",
 		"hrms.hr.doctype.interview.interview.send_daily_feedback_reminder",
 		"hrms.hr.doctype.shift_assignment.shift_assignment.mark_expired_shift_assignments_as_inactive",
 		"hrms.hr.doctype.job_opening.job_opening.close_expired_job_openings",
@@ -411,6 +452,7 @@ scheduler_events = {
 		# //// Neoffice — added (05.12.2026): a holiday list somebody is planned against gets its next year
 		# //// six months before it ends: its weekly days and the canton's public holidays.
 		"hrms.regional.switzerland.public_holidays.extend_holiday_lists_in_use",
+		"hrms.telemetry.capture_daily_attendance_pulse",
 	],
 	"daily_long": [
 		"hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry.process_expired_allocation",
@@ -429,7 +471,7 @@ scheduler_events = {
 	],
 }
 
-advance_payment_doctypes = ["Leave Encashment", "Gratuity", "Employee Advance"]
+advance_payment_payable_doctypes = ["Leave Encashment", "Gratuity", "Employee Advance"]
 
 invoice_doctypes = ["Expense Claim"]
 
@@ -446,8 +488,6 @@ accounting_dimension_doctypes = [
 bank_reconciliation_doctypes = ["Expense Claim"]
 
 audit_trail_doctypes = ["Expense Claim", "Payroll Entry", "Salary Slip", "Leave Encashment", "Gratuity"]
-
-repost_allowed_doctypes = ["Expense Claim"]
 
 # Testing
 # -------
@@ -565,3 +605,7 @@ company_data_to_be_ignored = [
 
 # List of apps whose translatable strings should be excluded from this app's translations.
 ignore_translatable_strings_from = ["frappe", "erpnext"]
+employee_holiday_list = ["hrms.utils.holiday_list.get_holiday_list_for_employee"]
+export_python_type_annotations = True
+require_type_annotated_api_methods = True
+repost_allowed_doctypes = ["Expense Claim"]

@@ -155,6 +155,7 @@ import AttendanceRequestItem from "@/components/AttendanceRequestItem.vue"
 import ShiftRequestItem from "@/components/ShiftRequestItem.vue"
 import ShiftAssignmentItem from "@/components/ShiftAssignmentItem.vue"
 import LeaveRequestItem from "@/components/LeaveRequestItem.vue"
+import CompensatoryLeaveRequestItem from "@/components/CompensatoryLeaveRequestItem.vue"
 import ExpenseClaimItem from "@/components/ExpenseClaimItem.vue"
 import EmployeeAdvanceItem from "@/components/EmployeeAdvanceItem.vue"
 import ListFiltersActionSheet from "@/components/ListFiltersActionSheet.vue"
@@ -201,6 +202,7 @@ const listItemComponent = {
 	"Shift Request": markRaw(ShiftRequestItem),
 	"Shift Assignment": markRaw(ShiftAssignmentItem),
 	"Leave Application": markRaw(LeaveRequestItem),
+	"Compensatory Leave Request": markRaw(CompensatoryLeaveRequestItem),
 	"Expense Claim": markRaw(ExpenseClaimItem),
 	"Employee Advance": markRaw(EmployeeAdvanceItem),
 }
@@ -300,6 +302,7 @@ const createPermission = createResource({
 	//// Neoffice — upstream version-15 asks with `docname: null`, which frappe 15's typed
 	//// has_permission(docname: str | int) refuses (417): "New" was on no list. Same text as
 	//// upstream's 8cc9b68d9 (version-16, develop); nothing to keep once version-15 has it.
+	//// Neoffice (16) — upstream 16 has it.
 	params: { doctype: props.doctype, docname: "", perm_type: "create" },
 	auto: true,
 })

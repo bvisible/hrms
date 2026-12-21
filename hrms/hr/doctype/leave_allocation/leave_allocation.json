@@ -4,6 +4,7 @@
  "autoname": "naming_series:",
  "creation": "2013-02-20 19:10:38",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/leave-allocation",
  "document_type": "Setup",
  "engine": "InnoDB",
  "field_order": [
@@ -30,6 +31,9 @@
   "carry_forwarded_leaves_count",
   "expired",
   "amended_from",
+  "earned_leave_schedule_section",
+  "earned_leave_schedule",
+  "retry_failed_allocations",
   "notes",
   "description"
  ],
@@ -114,7 +118,8 @@
    "bold": 1,
    "fieldname": "new_leaves_allocated",
    "fieldtype": "Float",
-   "label": "New Leaves Allocated"
+   "label": "New Leaves Allocated",
+   "non_negative": 1
   },
   {
    "default": "0",
@@ -230,14 +235,32 @@
    "options": "Company",
    "read_only": 1,
    "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.earned_leave_schedule && doc.earned_leave_schedule.length;",
+   "fieldname": "earned_leave_schedule_section",
+   "fieldtype": "Section Break",
+   "label": "Earned Leave Schedule"
+  },
+  {
+   "fieldname": "earned_leave_schedule",
+   "fieldtype": "Table",
+   "options": "Earned Leave Schedule",
+   "read_only": 1
+  },
+  {
+   "fieldname": "retry_failed_allocations",
+   "fieldtype": "Button",
+   "hidden": 1,
+   "label": "Retry Failed Allocations"
   }
  ],
- "icon": "fa fa-ok",
+ "icon": "calendar-range",
  "idx": 1,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2022-04-07 09:50:33.145825",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Leave Allocation",
@@ -275,9 +298,10 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "search_fields": "employee,employee_name,leave_type,total_leaves_allocated",
  "show_name_in_global_search": 1,
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "timeline_field": "employee",

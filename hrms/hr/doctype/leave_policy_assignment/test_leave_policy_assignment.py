@@ -2,7 +2,6 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, add_months, get_first_day, get_year_ending, get_year_start, getdate
 
 from hrms.hr.doctype.leave_allocation.test_earned_leaves import get_allocated_leaves
@@ -14,31 +13,17 @@ from hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment import (
 	create_assignment_for_multiple_employees,
 )
 from hrms.hr.doctype.leave_type.test_leave_type import create_leave_type
+from hrms.tests.utils import HRMSTestSuite
 
-test_dependencies = ["Employee"]
 
-
-class TestLeavePolicyAssignment(FrappeTestCase):
+class TestLeavePolicyAssignment(HRMSTestSuite):
 	def setUp(self):
-		for doctype in [
-			"Leave Period",
-			"Leave Application",
-			"Leave Allocation",
-			"Leave Policy",
-			"Leave Policy Assignment",
-			"Leave Ledger Entry",
-		]:
-			frappe.db.delete(doctype)
-
 		employee = get_employee()
 		self.original_doj = employee.date_of_joining
 		self.employee = employee
 
-	def tearDown(self):
-		frappe.db.set_value("Employee", self.employee.name, "date_of_joining", self.original_doj)
-
 	def test_grant_leaves(self):
-		leave_period = get_leave_period()
+		leave_period = get_leave_period(current=True)
 		leave_policy = create_leave_policy(annual_allocation=10)
 		leave_policy.submit()
 
@@ -72,7 +57,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 		self.assertEqual(leave_alloc_doc.leave_policy_assignment, assignments[0])
 
 	def test_allow_to_grant_all_leave_after_cancellation_of_every_leave_allocation(self):
-		leave_period = get_leave_period()
+		leave_period = get_leave_period(current=True)
 		leave_policy = create_leave_policy(annual_allocation=10)
 		leave_policy.submit()
 
@@ -94,7 +79,6 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 		allocation = frappe.db.get_value(
 			"Leave Allocation", {"leave_policy_assignment": assignments[0]}, "name"
 		)
-
 		leave_alloc_doc = frappe.get_doc("Leave Allocation", allocation)
 		leave_alloc_doc.cancel()
 		leave_alloc_doc.delete()
@@ -104,7 +88,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 		)
 
 	def test_pro_rated_leave_allocation(self):
-		leave_period = get_leave_period()
+		leave_period = get_leave_period(current=True)
 		leave_policy = create_leave_policy(annual_allocation=12)
 		leave_policy.submit()
 
@@ -132,7 +116,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 		leave_type = create_leave_type(
 			leave_type_name="_Test Earned Leave", is_earned_leave=True, allocate_on_day="First Day"
 		)
-		leave_policy = create_leave_policy(leave_type=leave_type, annual_allocation=annual_allocation)
+		leave_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=annual_allocation)
 		leave_policy.submit()
 
 		data = {
@@ -156,7 +140,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 		)
 		self.assertEqual(new_leaves_allocated, 30)
 
-		leave_period = create_leave_period(add_months(first_day, -23), first_day)
+		leave_period = create_leave_period(add_months(first_day, -23), first_day, "_Test Company")
 		data = {
 			"assignment_based_on": "Leave Period",
 			"leave_policy": leave_policy.name,
@@ -177,7 +161,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 				"is_earned_leave": 1,
 				"allocate_on_day": "First Day",
 			}
-		).submit()
+		).save()
 
 		leave_policy = frappe.get_doc(
 			{
@@ -193,9 +177,10 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 		).submit()
 
 		today_date = getdate()
+		frappe.flags.pop("current_date", None)
 
 		leave_policy_assignment = frappe.new_doc("Leave Policy Assignment")
-		leave_policy_assignment.employee = self.employee
+		leave_policy_assignment.employee = self.employee.name
 		leave_policy_assignment.leave_policy = leave_policy.name
 		leave_policy_assignment.effective_from = getdate(get_first_day(today_date))
 		leave_policy_assignment.effective_to = getdate(get_year_ending(today_date))
@@ -215,7 +200,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 	def test_earned_leave_allocation_if_leave_policy_assignment_submitted_after_period(self):
 		year_start_date = get_year_start(getdate())
 		year_end_date = get_year_ending(getdate())
-		leave_period = create_leave_period(year_start_date, year_end_date)
+		leave_period = create_leave_period(year_start_date, year_end_date, "_Test Company")
 
 		# assignment 10 days after the leave period
 		frappe.flags.current_date = add_days(year_end_date, 10)
@@ -223,7 +208,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 			leave_type_name="_Test Earned Leave", is_earned_leave=True, allocate_on_day="Last Day"
 		)
 		annual_earned_leaves = 10
-		leave_policy = create_leave_policy(leave_type=leave_type, annual_allocation=annual_earned_leaves)
+		leave_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=annual_earned_leaves)
 		leave_policy.submit()
 
 		data = {
@@ -242,7 +227,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 	def test_earned_leave_allocation_for_leave_period_spanning_two_years(self):
 		first_year_start_date = get_year_start(getdate())
 		second_year_end_date = get_year_ending(add_months(first_year_start_date, 12))
-		leave_period = create_leave_period(first_year_start_date, second_year_end_date)
+		leave_period = create_leave_period(first_year_start_date, second_year_end_date, "_Test Company")
 
 		# assignment during mid second year
 		frappe.flags.current_date = add_months(second_year_end_date, -6)
@@ -250,7 +235,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 			leave_type_name="_Test Earned Leave", is_earned_leave=True, allocate_on_day="Last Day"
 		)
 		annual_earned_leaves = 24
-		leave_policy = create_leave_policy(leave_type=leave_type, annual_allocation=annual_earned_leaves)
+		leave_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=annual_earned_leaves)
 		leave_policy.submit()
 
 		data = {
@@ -270,7 +255,7 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 
 	def test_skip_zero_allocation_leaves(self):
 		today = getdate()
-		leave_period = create_leave_period(get_year_start(today), get_year_ending(today))
+		leave_period = create_leave_period(get_year_start(today), get_year_ending(today), "_Test Company")
 
 		sick = create_leave_type(
 			leave_type_name="_Test Sick Leave", non_encashable_leaves=0, max_leaves_allowed=2
@@ -335,6 +320,209 @@ class TestLeavePolicyAssignment(FrappeTestCase):
 		self.assertEqual(allocations[0]["new_leaves_allocated"], 3)
 		self.assertEqual(allocations[1]["leave_type"], annual.name)
 		self.assertEqual(allocations[1]["new_leaves_allocated"], 3)
+
+	def test_half_yearly_earned_leave_schedule_based_on_leave_period(self):
+		"""
+		Leave Period: 01-Apr-2026 to 31-Mar-2027
+		Expected allocation dates: 30-Sep-2026, 31-Mar-2027
+		NOT: 30-Jun-2026, 31-Dec-2026
+		"""
+		leave_period = create_leave_period(getdate("2026-04-01"), getdate("2027-03-31"), "_Test Company")
+		leave_type = create_leave_type(
+			leave_type_name="_Test Half Yearly Earned Leave",
+			is_earned_leave=True,
+			earned_leave_frequency="Half-Yearly",
+			allocate_on_day="Last Day",
+		)
+		annual_allocation = 18
+		leave_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=annual_allocation)
+		leave_policy.submit()
+
+		# assignment created at the start of the leave period
+		frappe.flags.current_date = getdate("2026-04-01")
+
+		data = frappe._dict(
+			{
+				"assignment_based_on": "Leave Period",
+				"leave_policy": leave_policy.name,
+				"leave_period": leave_period.name,
+			}
+		)
+		assignment = create_assignment(self.employee.name, data)
+		assignment.submit()
+
+		allocation_name = frappe.db.get_value(
+			"Leave Allocation", {"leave_policy_assignment": assignment.name}, "name"
+		)
+		schedule = frappe.get_all(
+			"Earned Leave Schedule",
+			filters={"parent": allocation_name},
+			fields=["allocation_date"],
+			order_by="allocation_date asc",
+		)
+
+		allocation_dates = [getdate(row.allocation_date) for row in schedule]
+
+		self.assertIn(getdate("2026-09-30"), allocation_dates)
+		self.assertIn(getdate("2027-03-31"), allocation_dates)
+		self.assertNotIn(getdate("2026-06-30"), allocation_dates)
+		self.assertNotIn(getdate("2026-12-31"), allocation_dates)
+
+		# should be exactly 2 allocations, not 3
+		self.assertEqual(len(allocation_dates), 2)
+
+	def test_half_yearly_earned_leave_schedule_based_on_joining_date(self):
+		"""
+		Employee joins: 01-Apr-2026
+		Expected allocation dates: 30-Sep-2026, 31-Mar-2027
+		"""
+		self.employee.date_of_joining = getdate("2026-04-01")
+		self.employee.save()
+
+		leave_type = create_leave_type(
+			leave_type_name="_Test Half Yearly Earned Leave Joining Date",
+			is_earned_leave=True,
+			earned_leave_frequency="Half-Yearly",
+			allocate_on_day="Last Day",
+		)
+		annual_allocation = 18
+		leave_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=annual_allocation)
+		leave_policy.submit()
+
+		frappe.flags.current_date = getdate("2026-04-01")
+
+		data = frappe._dict(
+			{
+				"assignment_based_on": "Joining Date",
+				"leave_policy": leave_policy.name,
+				"effective_from": self.employee.date_of_joining,
+				"effective_to": getdate("2027-03-31"),
+			}
+		)
+		assignment = create_assignment(self.employee.name, data)
+		assignment.submit()
+
+		allocation_name = frappe.db.get_value(
+			"Leave Allocation", {"leave_policy_assignment": assignment.name}, "name"
+		)
+		schedule = frappe.get_all(
+			"Earned Leave Schedule",
+			filters={"parent": allocation_name},
+			fields=["allocation_date"],
+			order_by="allocation_date asc",
+		)
+
+		allocation_dates = [getdate(row.allocation_date) for row in schedule]
+
+		self.assertIn(getdate("2026-09-30"), allocation_dates)
+		self.assertIn(getdate("2027-03-31"), allocation_dates)
+		self.assertNotIn(getdate("2026-06-30"), allocation_dates)
+		self.assertEqual(len(allocation_dates), 2)
+
+	def test_half_yearly_earned_leave_schedule_based_on_joining_date_mid_month_first_day(self):
+		"""
+		Employee joins: 27-May-2026 (mid-month), assignment created: 03-Jul-2026
+		Period 1: 27-May-2026 → 26-Nov-2026, Period 2: 27-Nov-2026 → 26-May-2027
+		Expected allocation dates: 03-Jul-2026 (period 1 credited on assignment date), 27-Nov-2026
+		"""
+		self.employee.date_of_joining = getdate("2026-05-27")
+		self.employee.save()
+
+		leave_type = create_leave_type(
+			leave_type_name="_Test Half Yearly Earned Leave Joining Date First Day",
+			is_earned_leave=True,
+			earned_leave_frequency="Half-Yearly",
+			allocate_on_day="First Day",
+		)
+		annual_allocation = 18
+		leave_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=annual_allocation)
+		leave_policy.submit()
+
+		# assignment created mid-period
+		frappe.flags.current_date = getdate("2026-07-03")
+
+		data = frappe._dict(
+			{
+				"assignment_based_on": "Joining Date",
+				"leave_policy": leave_policy.name,
+				"effective_from": self.employee.date_of_joining,
+				"effective_to": getdate("2027-05-26"),
+			}
+		)
+		assignment = create_assignment(self.employee.name, data)
+		assignment.submit()
+
+		allocation_name = frappe.db.get_value(
+			"Leave Allocation", {"leave_policy_assignment": assignment.name}, "name"
+		)
+		schedule = frappe.get_all(
+			"Earned Leave Schedule",
+			filters={"parent": allocation_name},
+			fields=["allocation_date"],
+			order_by="allocation_date asc",
+		)
+
+		allocation_dates = [getdate(row.allocation_date) for row in schedule]
+
+		self.assertIn(getdate("2026-07-03"), allocation_dates)
+		self.assertIn(getdate("2026-11-27"), allocation_dates)
+		self.assertNotIn(getdate("2026-06-30"), allocation_dates)
+		self.assertNotIn(getdate("2027-05-27"), allocation_dates)
+
+		# should be exactly 2 allocations, not 3
+		self.assertEqual(len(allocation_dates), 2)
+
+	def test_half_yearly_earned_leave_schedule_based_on_joining_date_mid_month_last_day(self):
+		"""
+		Employee joins: 27-May-2026 (mid-month), assignment created: 03-Jul-2026
+		Period 1: 27-May-2026 → 26-Nov-2026, Period 2: 27-Nov-2026 → 26-May-2027
+		Expected allocation dates: 26-Nov-2026, 26-May-2027
+		"""
+		self.employee.date_of_joining = getdate("2026-05-27")
+		self.employee.save()
+
+		leave_type = create_leave_type(
+			leave_type_name="_Test Half Yearly Earned Leave Joining Date Last Day",
+			is_earned_leave=True,
+			earned_leave_frequency="Half-Yearly",
+			allocate_on_day="Last Day",
+		)
+		annual_allocation = 18
+		leave_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=annual_allocation)
+		leave_policy.submit()
+
+		# assignment created mid-period
+		frappe.flags.current_date = getdate("2026-07-03")
+
+		data = frappe._dict(
+			{
+				"assignment_based_on": "Joining Date",
+				"leave_policy": leave_policy.name,
+				"effective_from": self.employee.date_of_joining,
+				"effective_to": getdate("2027-05-26"),
+			}
+		)
+		assignment = create_assignment(self.employee.name, data)
+		assignment.submit()
+
+		allocation_name = frappe.db.get_value(
+			"Leave Allocation", {"leave_policy_assignment": assignment.name}, "name"
+		)
+		schedule = frappe.get_all(
+			"Earned Leave Schedule",
+			filters={"parent": allocation_name},
+			fields=["allocation_date"],
+			order_by="allocation_date asc",
+		)
+
+		allocation_dates = [getdate(row.allocation_date) for row in schedule]
+
+		self.assertIn(getdate("2026-11-26"), allocation_dates)
+		self.assertIn(getdate("2027-05-26"), allocation_dates)
+		self.assertNotIn(getdate("2026-06-30"), allocation_dates)
+
+		# should be exactly 2 allocations, not 3
+		self.assertEqual(len(allocation_dates), 2)
 
 	def test_max_leaves_allowed_ignores_previous_allocation_in_overlapping_leave_period(self):
 		"""

@@ -3,7 +3,6 @@
 
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
 from frappe.utils import getdate
 
 from erpnext.accounts.utils import get_fiscal_year
@@ -12,15 +11,15 @@ from erpnext.setup.doctype.employee.test_employee import make_employee
 from hrms.hr.doctype.vehicle_log.test_vehicle_log import get_vehicle, make_vehicle_log
 from hrms.hr.doctype.vehicle_log.vehicle_log import make_expense_claim
 from hrms.hr.report.vehicle_expenses.vehicle_expenses import execute
+from hrms.tests.utils import HRMSTestSuite
 
 
-class TestVehicleExpenses(FrappeTestCase):
-	@classmethod
-	def setUpClass(self):
-		super().setUpClass()
-		frappe.db.sql("delete from `tabVehicle Log`")
-
-		employee_id = frappe.db.sql("""select name from `tabEmployee` where name='testdriver@example.com'""")
+class TestVehicleExpenses(HRMSTestSuite):
+	def setUp(self):
+		employee = frappe.qb.DocType("Employee")
+		employee_id = (
+			frappe.qb.from_(employee).select(employee.name).where(employee.name == "testdriver@example.com")
+		).run()
 		self.employee_id = employee_id[0][0] if employee_id else None
 		if not self.employee_id:
 			self.employee_id = make_employee("testdriver@example.com", company="_Test Company")
@@ -70,7 +69,3 @@ class TestVehicleExpenses(FrappeTestCase):
 		vehicle_log.cancel()
 		frappe.delete_doc("Expense Claim", expense_claim.name)
 		frappe.delete_doc("Vehicle Log", vehicle_log.name)
-
-	def tearDown(self):
-		frappe.delete_doc("Vehicle", self.license_plate, force=1)
-		frappe.delete_doc("Employee", self.employee_id, force=1)

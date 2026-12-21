@@ -18,9 +18,14 @@ frappe.ui.form.on("Employee Referral", {
 				);
 			});
 
-			frm.add_custom_button(__("Create Job Applicant"), function () {
-				frm.events.create_job_applicant(frm);
-			}).addClass("btn-primary");
+			frm.add_custom_button(
+				__("Create Job Applicant"),
+				function () {
+					frm.events.create_job_applicant(frm);
+				},
+				null,
+				"primary",
+			);
 		}
 
 		// To check whether Payment is done or not
@@ -31,23 +36,30 @@ frappe.ui.form.on("Employee Referral", {
 						ref_docname: cur_frm.doc.name,
 						docstatus: 1,
 					},
-					fields: ["count(name) as additional_salary_count"],
+					fields: [{ COUNT: "name", as: "additional_salary_count" }],
 				})
 				.then((data) => {
 					let additional_salary_count = data[0].additional_salary_count;
 
 					if (frm.doc.is_applicable_for_referral_bonus && !additional_salary_count) {
-						frm.add_custom_button(__("Create Additional Salary"), function () {
-							frm.events.create_additional_salary(frm);
-						}).addClass("btn-primary");
+						frm.add_custom_button(
+							__("Create Additional Salary"),
+							function () {
+								frm.events.create_additional_salary(frm);
+							},
+							null,
+							"primary",
+						);
 					}
 				});
 		}
 	},
 	create_job_applicant: function (frm) {
-		frappe.model.open_mapped_doc({
+		frappe.call({
 			method: "hrms.hr.doctype.employee_referral.employee_referral.create_job_applicant",
-			frm: frm,
+			args: {
+				source_name: frm.docname,
+			},
 		});
 	},
 
@@ -55,7 +67,7 @@ frappe.ui.form.on("Employee Referral", {
 		frappe.call({
 			method: "hrms.hr.doctype.employee_referral.employee_referral.create_additional_salary",
 			args: {
-				doc: frm.doc,
+				employee_referral: frm.doc.name,
 			},
 			callback: function (r) {
 				var doclist = frappe.model.sync(r.message);

@@ -2,9 +2,12 @@
 # License: GNU General Public License v3. See license.txt
 
 
+from datetime import date
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.query_builder.terms import ValueWrapper
 from frappe.utils import (
 	add_days,
 	cint,
@@ -21,10 +24,11 @@ from frappe.utils.background_jobs import get_job
 import hrms
 from hrms.hr.doctype.shift_assignment.shift_assignment import has_overlapping_timings
 from hrms.hr.utils import (
-	get_holiday_dates_for_employee,
 	get_holidays_for_employee,
 	validate_active_employee,
+	validate_date_range_length,
 )
+from hrms.utils.holiday_list import get_holiday_dates_between_range
 
 
 class DuplicateAttendanceError(frappe.ValidationError):
@@ -206,9 +210,12 @@ class Attendance(Document):
 			self.leave_application = None
 
 	def validate_employee(self):
-		emp = frappe.db.sql(
-			"select name from `tabEmployee` where name = %s and status = 'Active'", self.employee
-		)
+		Employee = frappe.qb.DocType("Employee")
+		emp = (
+			frappe.qb.from_(Employee)
+			.select(Employee.name)
+			.where((Employee.name == self.employee) & (Employee.status == "Active"))
+		).run()
 		if not emp:
 			frappe.throw(_("Employee {0} is not active or does not exist").format(self.employee))
 
@@ -251,10 +258,11 @@ class Attendance(Document):
 
 
 @frappe.whitelist()
-def get_events(start, end, filters=None):
+def get_events(start: date | str, end: date | str, filters: str | list | None = None) -> list[dict]:
 	employee = frappe.db.get_value("Employee", {"user_id": frappe.session.user})
 	if not employee:
 		return []
+
 	if isinstance(filters, str):
 		import json
 
@@ -272,7 +280,7 @@ def add_attendance(filters):
 		"Attendance",
 		fields=[
 			"name",
-			"'Attendance' as doctype",
+			ValueWrapper("Attendance").as_("doctype"),
 			"attendance_date",
 			"employee_name",
 			"status",
@@ -281,7 +289,7 @@ def add_attendance(filters):
 		filters=filters,
 	)
 	for record in attendance:
-		record["title"] = f"{record.employee_name} : {record.status}"
+		record["title"] = f"{record['employee_name']} : {record['status']}"
 	return attendance
 
 
@@ -375,6 +383,13 @@ def mark_bulk_attendance(data: str | dict):
 	if isinstance(data, str):
 		data = json.loads(data)
 	data = frappe._dict(data)
+	if not isinstance(data.employee, str) or not data.employee:
+		frappe.throw(_("Employee must be a non-empty string."), frappe.ValidationError)
+	if not isinstance(data.unmarked_days, list):
+		frappe.throw(_("Unmarked days must be a list of dates."), frappe.ValidationError)
+
+	frappe.has_permission("Attendance", "create", throw=True)
+	validate_employee_access([data.employee])
 	if not data.unmarked_days:
 		frappe.throw(_("Please select a date."))
 		return
@@ -391,7 +406,7 @@ def mark_bulk_attendance(data: str | dict):
 			message = _(
 				"Bulk attendance marking is already in progress for employee {0}. You can monitor the job status {1}"
 			).format(frappe.bold(data.employee), get_link_to_form("RQ Job", get_job(job_id).id, label="here"))
-		frappe.msgprint(message)
+		frappe.msgprint(message, allow_dangerous_html=True)
 	else:
 		process_bulk_attendance_in_batches(data)
 		frappe.msgprint(_("Attendance marked successfully."), alert=True)
@@ -401,7 +416,7 @@ def mark_bulk_attendance(data: str | dict):
 	# first day raised a duplicate-attendance error after "Attendance marked successfully", and the days
 	# of a long range were written twice at once. Upstream develop no longer has the loop. Drop this note
 	# when our version-15 takes an upstream version-15 without that loop (neoffice-maintenance#4167).
-
+	# //// Neoffice (16) — upstream 16 has no such loop either.
 
 def process_bulk_attendance_in_batches(data, chunk_size=20):
 	savepoint = "mark_bulk_attendance"
@@ -423,13 +438,14 @@ def process_bulk_attendance_in_batches(data, chunk_size=20):
 				if not frappe.flags.in_test:
 					frappe.db.rollback(save_point=savepoint)
 				continue
-
 		if not frappe.flags.in_test:
 			frappe.db.commit()  # nosemgrep
 
 
 @frappe.whitelist()
-def get_unmarked_days(employee, from_date, to_date, exclude_holidays=0):
+def get_unmarked_days(
+	employee: str, from_date: str | date, to_date: str | date, exclude_holidays: str | int = 0
+) -> list:
 	frappe.has_permission("Employee", "read", employee, throw=True)
 	joining_date, relieving_date = frappe.get_cached_value(
 		"Employee", employee, ["date_of_joining", "relieving_date"]
@@ -437,6 +453,7 @@ def get_unmarked_days(employee, from_date, to_date, exclude_holidays=0):
 
 	from_date = max(getdate(from_date), joining_date or getdate(from_date))
 	to_date = min(getdate(to_date), relieving_date or getdate(to_date))
+	validate_date_range_length(from_date, to_date)
 
 	records = frappe.get_all(
 		"Attendance",
@@ -452,7 +469,9 @@ def get_unmarked_days(employee, from_date, to_date, exclude_holidays=0):
 	marked_days = [getdate(record.attendance_date) for record in records]
 
 	if cint(exclude_holidays):
-		holiday_dates = get_holiday_dates_for_employee(employee, from_date, to_date)
+		holiday_dates = get_holiday_dates_between_range(
+			employee, from_date, to_date, raise_exception_for_holiday_list=False
+		)
 		holidays = [getdate(record) for record in holiday_dates]
 		marked_days.extend(holidays)
 
@@ -465,3 +484,43 @@ def get_unmarked_days(employee, from_date, to_date, exclude_holidays=0):
 		from_date = add_days(from_date, 1)
 
 	return unmarked_days
+
+
+@frappe.whitelist()
+def get_employee_shift(employee: str, for_date: str | date | None = None) -> str | None:
+	if not employee:
+		return None
+
+	if employee and not frappe.has_permission("Employee", "read", employee):
+		return None
+
+	if not for_date:
+		for_date = nowdate()
+
+	for_date = getdate(for_date)
+
+	if not frappe.has_permission("Shift Assignment", "read"):
+		return None
+
+	shifts = frappe.get_all(
+		"Shift Assignment",
+		filters={
+			"employee": employee,
+			"docstatus": 1,
+			"status": "Active",
+			"start_date": ("<=", for_date),
+		},
+		or_filters=[["end_date", ">=", for_date], ["end_date", "is", "not set"]],
+		fields=["shift_type", "start_date"],
+		order_by="start_date desc",
+		limit=1,
+	)
+
+	if shifts:
+		return shifts[0].shift_type
+
+	default_shift = frappe.db.get_value("Employee", employee, "default_shift")
+	if default_shift:
+		return default_shift
+
+	return None

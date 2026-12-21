@@ -4,6 +4,7 @@
  "autoname": "HR-PRUN-.YYYY.-.#####",
  "creation": "2017-10-23 15:22:29.291323",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/payroll-entry",
  "document_type": "Other",
  "engine": "InnoDB",
  "field_order": [
@@ -21,7 +22,6 @@
   "start_date",
   "end_date",
   "column_break_13",
-  "deduct_tax_for_unclaimed_employee_benefits",
   "deduct_tax_for_unsubmitted_tax_exemption_proof",
   "employees_tab",
   "section_break_17",
@@ -47,6 +47,7 @@
   "bank_account",
   "salary_slips_created",
   "salary_slips_submitted",
+  "overtime_step",
   "failure_details_section",
   "error_message",
   "section_break_41",
@@ -139,12 +140,6 @@
    "fieldtype": "Date",
    "label": "End Date",
    "reqd": 1
-  },
-  {
-   "default": "0",
-   "fieldname": "deduct_tax_for_unclaimed_employee_benefits",
-   "fieldtype": "Check",
-   "label": "Deduct Tax For Unclaimed Employee Benefits"
   },
   {
    "default": "0",
@@ -330,12 +325,23 @@
    "fieldtype": "Link",
    "label": "Grade",
    "options": "Employee Grade"
+  },
+  {
+   "fieldname": "overtime_step",
+   "fieldtype": "Select",
+   "label": "Overtime Slip Step",
+   "options": "\nCreate\nSubmit"
   }
  ],
- "icon": "fa fa-cog",
+ "icon": "wallet",
  "is_submittable": 1,
- "links": [],
- "modified": "2026-07-28 20:19:41.847412",
+ "links": [
+  {
+   "link_doctype": "Overtime Slip",
+   "link_fieldname": "payroll_entry"
+  }
+ ],
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Payroll Entry",
@@ -354,7 +360,8 @@
    "write": 1
   }
  ],
- "sort_field": "modified",
+ "row_format": "Dynamic",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": []
 }

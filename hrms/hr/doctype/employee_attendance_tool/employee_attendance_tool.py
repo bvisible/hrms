@@ -13,7 +13,52 @@ from hrms.hr.doctype.attendance.attendance import validate_employee_access
 
 
 class EmployeeAttendanceTool(Document):
-	pass
+	# begin: auto-generated types
+	# This code is auto-generated. Do not modify anything in this block.
+
+	from typing import TYPE_CHECKING
+
+	if TYPE_CHECKING:
+		from frappe.types import DF
+
+		branch: DF.Link | None
+		company: DF.Link | None
+		date: DF.Date | None
+		department: DF.Link | None
+		designation: DF.Link | None
+		early_exit: DF.Check
+		employee_grade: DF.Link | None
+		employment_type: DF.Link | None
+		filter_by_shift: DF.Check
+		half_day_status: DF.Literal["Present", "Absent"]
+		late_entry: DF.Check
+		shift: DF.Link | None
+		status: DF.Literal["", "Present", "Absent", "Half Day", "Work From Home"]
+	# end: auto-generated types
+
+	def save(self):
+		return
+
+	@staticmethod
+	def get_list():
+		pass
+
+	@staticmethod
+	def get_count():
+		pass
+
+	@staticmethod
+	def get_stats():
+		pass
+
+	def db_insert(self):
+		pass
+
+	def db_update(self):
+		pass
+
+	def delete(self):
+		pass
 
 
 @frappe.whitelist()
@@ -25,6 +70,8 @@ def get_employees(
 	employment_type: str | None = None,
 	designation: str | None = None,
 	employee_grade: str | None = None,
+	shift: str | None = None,
+	filter_by_shift: bool | None = None,
 ) -> dict[str, list]:
 	filters = {"status": "Active", "date_of_joining": ["<=", date]}
 
@@ -70,6 +117,8 @@ def get_employees(
 	unmarked_attendance = _get_unmarked_attendance(
 		employee_list, [*attendance_list, *half_day_attendance_list]
 	)
+	if filter_by_shift:
+		unmarked_attendance = _get_unmarked_attendance_with_shift(unmarked_attendance, shift, date)
 	return {
 		"marked": attendance_list,
 		"half_day_marked": half_day_attendance_list,
@@ -86,6 +135,37 @@ def _get_unmarked_attendance(employee_list: list[dict], attendance_list: list[di
 			unmarked_attendance.append(entry)
 
 	return unmarked_attendance
+
+
+def _get_unmarked_attendance_with_shift(unmarked_attendance, shift, date):
+	# Fetch employees based on Shift Assignment
+	shift_assigned_employees = frappe.get_list(
+		"Shift Assignment",
+		filters={
+			"shift_type": shift,
+			"start_date": ["<=", frappe.utils.getdate(date)],
+		},
+		fields=["employee"],
+	)
+	# Fetch employees based on default shifts
+	default_shift_employees = frappe.get_list(
+		"Employee",
+		filters={
+			"default_shift": shift,
+		},
+		fields=["employee"],
+	)
+
+	all_employees_with_shift = shift_assigned_employees + default_shift_employees
+	distinct_employees_with_shift = {emp["employee"] for emp in all_employees_with_shift}
+
+	# Filter unmarked attendance based on assigned employees
+	shiftwise_unmarked_attendance = []
+	for emp in unmarked_attendance:
+		if emp["employee"] in distinct_employees_with_shift:
+			shiftwise_unmarked_attendance.append(emp)
+
+	return shiftwise_unmarked_attendance
 
 
 def get_permission_check_fields(doctype: str) -> list[str]:

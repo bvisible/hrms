@@ -41,6 +41,11 @@
 								onClick: () => (showDeleteDialog = true),
 							},
 							{ label: __('Reload'), onClick: () => reloadDoc() },
+							{
+								label: __('Download PDF'),
+								condition: () => props.showDownloadPDFButton,
+								onClick: () => (handleDownload()),
+							},
 						]"
 						:button="{
 							label: __('Menu'),
@@ -333,7 +338,9 @@ import useWorkflow from "@/composables/workflow"
 //// Neoffice — added import: the rights on the document, shares included (neoffice-maintenance#3348).
 import { createDocPermissions } from "@/composables/docPermissions"
 import { getCompanyCurrency } from "@/data/currencies"
+import { getLeaveStatus } from "@/data/leaves"
 import { formatCurrency } from "@/utils/formatters"
+import { useDownloadPDF } from "@/utils/commonUtils"
 
 const props = defineProps({
 	doctype: {
@@ -376,9 +383,15 @@ const props = defineProps({
 		required: false,
 		default: true,
 	},
+	showDownloadPDFButton: {
+		type: Boolean,
+		required: false,
+		default: false,
+	},
 })
-const emit = defineEmits(["validateForm", "update:modelValue"])
+const emit = defineEmits(["validateForm", "update:modelValue", "formReloaded"])
 const router = useRouter()
+const { downloadPDF } = useDownloadPDF()
 
 const __ = inject("$translate")
 
@@ -410,6 +423,8 @@ const status = computed(() => {
 		const stateField = workflow.value.getWorkflowStateField()
 		if (stateField) return formModel.value[stateField]
 	}
+
+	if (props.doctype === "Leave Application") return getLeaveStatus(formModel.value)
 
 	return formModel.value.status || formModel.value.approval_status
 })
@@ -543,7 +558,6 @@ const docList = createListResource({
 const documentResource = createDocumentResource({
 	doctype: props.doctype,
 	name: props.id,
-	fields: "*",
 	setValue: {
 		onSuccess() {
 			toast({
@@ -712,6 +726,15 @@ function resetForm() {
 	nextTick(() => {
 		isFormDirty.value = false
 		isFormUpdated.value = true
+		emit("formReloaded")
+	})
+}
+function handleDownload() {
+	if (!props.id) return
+	downloadPDF({
+		doctype: props.doctype,
+		docname: props.id,
+		filename: props.id,
 	})
 }
 

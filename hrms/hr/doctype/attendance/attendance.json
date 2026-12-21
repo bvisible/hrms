@@ -1,9 +1,11 @@
 {
  "actions": [],
+ "allow_bulk_edit": 1,
  "allow_import": 1,
  "autoname": "naming_series:",
  "creation": "2013-01-10 16:34:13",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/attendance",
  "document_type": "Setup",
  "engine": "InnoDB",
  "field_order": [
@@ -29,7 +31,12 @@
   "late_entry",
   "early_exit",
   "amended_from",
-  "modify_half_day_status"
+  "modify_half_day_status",
+  "overtime_section",
+  "overtime_type",
+  "actual_overtime_duration",
+  "column_break_idku",
+  "standard_working_hours"
  ],
  "fields": [
   {
@@ -157,6 +164,7 @@
    "fieldname": "attendance_request",
    "fieldtype": "Link",
    "label": "Attendance Request",
+   "no_copy": 1,
    "options": "Attendance Request",
    "read_only": 1
   },
@@ -219,13 +227,42 @@
    "fieldtype": "Check",
    "hidden": 1,
    "label": "modify_half_day_status"
+  },
+  {
+   "depends_on": "overtime_type",
+   "fieldname": "overtime_section",
+   "fieldtype": "Section Break",
+   "label": "Overtime"
+  },
+  {
+   "fieldname": "overtime_type",
+   "fieldtype": "Link",
+   "label": "Overtime Type",
+   "options": "Overtime Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_idku",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "standard_working_hours",
+   "fieldtype": "Float",
+   "label": "Standard Working Hours",
+   "read_only": 1
+  },
+  {
+   "fieldname": "actual_overtime_duration",
+   "fieldtype": "Float",
+   "label": "Actual Overtime Duration",
+   "read_only": 1
   }
  ],
- "icon": "fa fa-ok",
+ "icon": "calendar-check",
  "idx": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-12-16 17:44:13.859387",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Attendance",
@@ -286,7 +323,7 @@
  ],
  "row_format": "Dynamic",
  "search_fields": "employee,employee_name,attendance_date,status",
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "title_field": "employee_name",

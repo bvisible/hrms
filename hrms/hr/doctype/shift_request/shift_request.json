@@ -4,6 +4,7 @@
  "autoname": "HR-SHR-.YY.-.MM.-.#####",
  "creation": "2018-04-13 16:32:27.974273",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/shift-request",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
@@ -101,9 +102,10 @@
    "reqd": 1
   }
  ],
+ "icon": "calendar-clock",
  "is_submittable": 1,
  "links": [],
- "modified": "2020-08-10 17:59:31.550558",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Shift Request",
@@ -148,8 +150,9 @@
    "write": 1
   }
  ],
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
+ "states": [],
  "title_field": "employee_name",
  "track_changes": 1
 }

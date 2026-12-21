@@ -2,20 +2,20 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_months, getdate
 
 import erpnext
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.utils import DuplicateDeclarationError
+from hrms.tests.utils import HRMSTestSuite
 
 PAYROLL_PERIOD_NAME = "_Test Exemption Period"
 PAYROLL_PERIOD_START = "2022-01-01"
 PAYROLL_PERIOD_END = "2022-12-31"
 
 
-class TestEmployeeTaxExemptionDeclaration(FrappeTestCase):
+class TestEmployeeTaxExemptionDeclaration(HRMSTestSuite):
 	def setUp(self):
 		frappe.db.delete("Employee Tax Exemption Declaration")
 		frappe.db.delete("Salary Structure Assignment")
@@ -37,9 +37,9 @@ class TestEmployeeTaxExemptionDeclaration(FrappeTestCase):
 			{
 				"doctype": "Employee Tax Exemption Declaration",
 				"employee": frappe.get_value("Employee", {"user_id": "employee@taxexemption.com"}, "name"),
-				"company": erpnext.get_default_company(),
+				"company": "_Test Company",
 				"payroll_period": PAYROLL_PERIOD_NAME,
-				"currency": erpnext.get_default_currency(),
+				"currency": "INR",
 				"declarations": [
 					dict(
 						exemption_sub_category="_Test Sub Category",
@@ -61,9 +61,9 @@ class TestEmployeeTaxExemptionDeclaration(FrappeTestCase):
 			{
 				"doctype": "Employee Tax Exemption Declaration",
 				"employee": frappe.get_value("Employee", {"user_id": "employee@taxexemption.com"}, "name"),
-				"company": erpnext.get_default_company(),
+				"company": "_Test Company",
 				"payroll_period": PAYROLL_PERIOD_NAME,
-				"currency": erpnext.get_default_currency(),
+				"currency": "INR",
 				"declarations": [
 					dict(
 						exemption_sub_category="_Test Sub Category",
@@ -83,9 +83,9 @@ class TestEmployeeTaxExemptionDeclaration(FrappeTestCase):
 			{
 				"doctype": "Employee Tax Exemption Declaration",
 				"employee": frappe.get_value("Employee", {"user_id": "employee@taxexemption.com"}, "name"),
-				"company": erpnext.get_default_company(),
+				"company": "_Test Company",
 				"payroll_period": PAYROLL_PERIOD_NAME,
-				"currency": erpnext.get_default_currency(),
+				"currency": "INR",
 				"declarations": [
 					dict(
 						exemption_sub_category="_Test Sub Category",
@@ -106,9 +106,9 @@ class TestEmployeeTaxExemptionDeclaration(FrappeTestCase):
 			{
 				"doctype": "Employee Tax Exemption Declaration",
 				"employee": frappe.get_value("Employee", {"user_id": "employee@taxexemption.com"}, "name"),
-				"company": erpnext.get_default_company(),
+				"company": "_Test Company",
 				"payroll_period": PAYROLL_PERIOD_NAME,
-				"currency": erpnext.get_default_currency(),
+				"currency": "INR",
 				"declarations": [
 					dict(
 						exemption_sub_category="_Test Sub Category",
@@ -168,6 +168,29 @@ class TestEmployeeTaxExemptionDeclaration(FrappeTestCase):
 
 		# reset
 		frappe.flags.country = current_country
+
+	def test_india_hra_exemption_submitted_by_employee(self):
+		current_country = frappe.flags.country
+		frappe.flags.country = "India"
+
+		employee = frappe.get_value("Employee", {"user_id": "employee@taxexemption.com"}, "name")
+		setup_hra_exemption_prerequisites("Monthly", employee)
+
+		frappe.set_user("employee@taxexemption.com")
+		try:
+			declaration = frappe.get_doc(
+				{
+					"doctype": "Employee Tax Exemption Declaration",
+					"employee": employee,
+					"payroll_period": PAYROLL_PERIOD_NAME,
+					"monthly_house_rent": 50000,
+				}
+			).insert()
+		finally:
+			frappe.set_user("Administrator")
+			frappe.flags.country = current_country
+
+		self.assertEqual(declaration.monthly_hra_exemption, 3000)
 
 	def test_india_hra_exemption_with_daily_payroll_frequency(self):
 		# set country
@@ -429,13 +452,11 @@ def create_payroll_period(**args):
 		from datetime import date
 
 		payroll_period = frappe.get_doc(
-			dict(
-				doctype="Payroll Period",
-				name=name,
-				company=args.company or erpnext.get_default_company(),
-				start_date=args.start_date or date(date.today().year, 1, 1),
-				end_date=args.end_date or date(date.today().year, 12, 31),
-			)
+			doctype="Payroll Period",
+			name=name,
+			company=args.company or "_Test Company",
+			start_date=args.start_date or date(date.today().year, 1, 1),
+			end_date=args.end_date or date(date.today().year, 12, 31),
 		).insert()
 		return payroll_period
 	else:

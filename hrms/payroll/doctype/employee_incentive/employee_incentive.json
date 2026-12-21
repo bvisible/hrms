@@ -3,6 +3,7 @@
  "autoname": "HR-EINV-.YY.-.MM.-.#####",
  "creation": "2018-04-13 16:13:43.404546",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/employee-incentive",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
@@ -33,6 +34,7 @@
    "fieldname": "incentive_amount",
    "fieldtype": "Currency",
    "label": "Incentive Amount",
+   "non_negative": 1,
    "options": "currency",
    "reqd": 1
   },
@@ -109,9 +111,10 @@
    "fieldtype": "Column Break"
   }
  ],
+ "icon": "badge-dollar-sign",
  "is_submittable": 1,
  "links": [],
- "modified": "2023-01-05 12:00:57.942233",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Employee Incentive",
@@ -155,7 +158,7 @@
   }
  ],
  "search_fields": "employee_name",
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "title_field": "employee_name",

@@ -219,17 +219,20 @@ frappe.treeview_settings["Goal"] = {
 		$.extend(frappe.treeview_settings["Goal"].treeview, treeview);
 	},
 	get_label(node) {
+		const escape = frappe.utils.escape_html;
 		if (node.title && node.title !== node.label) {
 			return (
-				__(node.title) + ` <span class="text-muted">(${node.data.employee_name})</span>`
+				escape(__(node.title)) +
+				` <span class="text-muted">(${escape(node.data.employee_name)})</span>`
 			);
 		} else {
-			return __(node.title || node.label);
+			return escape(__(node.title || node.label));
 		}
 	},
 	toolbar: [
 		{
 			label: __("Update Progress"),
+			icon: "trending-up",
 			condition: function (node) {
 				return !node.root && !node.expandable;
 			},
@@ -255,6 +258,7 @@ frappe.treeview_settings["Goal"] = {
 		},
 		{
 			label: __("Mark as Completed"),
+			icon: "check",
 			condition: function (node) {
 				return !node.is_root && !node.expandable && node.data.status != "Completed";
 			},

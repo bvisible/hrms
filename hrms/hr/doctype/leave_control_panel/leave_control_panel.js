@@ -128,7 +128,7 @@ frappe.ui.form.on("Leave Control Panel", {
 				leave_type: null,
 				no_of_days: 0,
 				leave_policy: leave_policy || null,
-				company: frappe.defaults.get_default("company"),
+				company: frm.doc.company,
 			});
 		});
 	},

@@ -1,12 +1,15 @@
 # Copyright (c) 2018, Frappe Technologies Pvt. Ltd. and Contributors
 # See license.txt
 
+from datetime import timedelta
+
 import frappe
-from frappe.tests.utils import FrappeTestCase
-from frappe.utils import add_days, get_datetime, getdate, nowdate
+from frappe.utils import add_days, get_datetime, getdate, now_datetime, nowdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
+from hrms.hr.doctype.employee_checkin.test_employee_checkin import make_checkin
+from hrms.hr.doctype.overtime_type.test_overtime_type import create_overtime_type
 from hrms.hr.doctype.shift_assignment.shift_assignment import (
 	MultipleShiftError,
 	OverlappingShiftError,
@@ -15,20 +18,16 @@ from hrms.hr.doctype.shift_assignment.shift_assignment import (
 	mark_expired_shift_assignments_as_inactive,
 )
 from hrms.hr.doctype.shift_type.test_shift_type import make_shift_assignment, setup_shift_type
+from hrms.payroll.doctype.salary_component.test_salary_component import create_salary_component
+from hrms.tests.utils import HRMSTestSuite
 
-test_dependencies = ["Shift Type"]
 
-
-class TestShiftAssignment(FrappeTestCase):
-	def setUp(self):
-		frappe.db.delete("Shift Assignment")
-		frappe.db.delete("Shift Type")
-
+class TestShiftAssignment(HRMSTestSuite):
 	def test_overlapping_for_ongoing_shift(self):
 		shift = "Day Shift"
 		employee = "_T-Employee-00001"
 		date = nowdate()
-
+		frappe.db.set_single_value("HR Settings", "allow_multiple_shift_assignments", 1)
 		# shift should be Ongoing if Only start_date is present and status = Active
 		setup_shift_type(shift_type=shift)
 		make_shift_assignment(shift, employee, date)
@@ -61,6 +60,7 @@ class TestShiftAssignment(FrappeTestCase):
 		date = nowdate()
 
 		setup_shift_type(shift_type=shift)
+		frappe.db.set_single_value("HR Settings", "allow_multiple_shift_assignments", 1)
 		make_shift_assignment(shift, employee, date, add_days(date, 30))
 
 		assignment = make_shift_assignment(
@@ -70,7 +70,7 @@ class TestShiftAssignment(FrappeTestCase):
 
 	def test_overlapping_for_a_fixed_period_shift_and_ongoing_shift(self):
 		employee = make_employee("test_shift_assignment@example.com", company="_Test Company")
-
+		frappe.db.set_single_value("HR Settings", "allow_multiple_shift_assignments", 1)
 		# shift setup for 8-12
 		shift_type = setup_shift_type(shift_type="Shift 1", start_time="08:00:00", end_time="12:00:00")
 		date = getdate()
@@ -88,6 +88,7 @@ class TestShiftAssignment(FrappeTestCase):
 	def test_overlap_for_shifts_on_same_day_with_overlapping_timeslots(self):
 		employee = make_employee("test_shift_assignment@example.com", company="_Test Company")
 		date = getdate()
+		frappe.db.set_single_value("HR Settings", "allow_multiple_shift_assignments", 1)
 
 		# shift setup for 8-12
 		setup_shift_type(shift_type="Shift 1", start_time="08:00:00", end_time="12:00:00")
@@ -118,7 +119,7 @@ class TestShiftAssignment(FrappeTestCase):
 			[("01:00:00", "02:00:00"), ("01:30:00", "03:00:00")],
 			[("21:00:00", "23:00:00"), ("22:00:00", "03:00:00")],
 		]
-
+		frappe.db.set_single_value("HR Settings", "allow_multiple_shift_assignments", 1)
 		for i, pair in enumerate(overlapping_shifts):
 			s1 = setup_shift_type(shift_type=f"Shift 1-{i}", start_time=pair[0][0], end_time=pair[0][1])
 			s2 = setup_shift_type(shift_type=f"Shift 2-{i}", start_time=pair[1][0], end_time=pair[1][1])
@@ -168,11 +169,19 @@ class TestShiftAssignment(FrappeTestCase):
 		events = get_events(
 			start=date,
 			end=add_days(date, 30),
-			filters=[["Shift Assignment", "employee", "!=", employee2, False]],
+			filters=[["Shift Assignment", "employee", "!=", employee2]],
 		)
 		self.assertEqual(len(events), 6)
 		for shift in events:
 			self.assertIn(shift["name"], [shift1.name, shift2.name, shift3.name, shift4.name])
+
+		# the calendar view sends filters as a JSON string
+		events = get_events(
+			start=date,
+			end=add_days(date, 30),
+			filters=frappe.as_json([["Shift Assignment", "employee", "!=", employee2]]),
+		)
+		self.assertEqual(len(events), 6)
 
 	def test_calendar_for_night_shift(self):
 		employee1 = make_employee("test_shift_assignment1@example.com", company="_Test Company")
@@ -247,6 +256,55 @@ class TestShiftAssignment(FrappeTestCase):
 		self.assertTrue(checkin.shift_type.name == checkout.shift_type.name == "Morning")
 		self.assertEqual(checkin.actual_start, get_datetime(f"{yesterday} 06:00:00"))
 		self.assertEqual(checkout.actual_end, get_datetime(f"{yesterday} 13:00:00"))
+
+	def test_auto_attendance_calculates_ot_for_default_shift(self):
+		"""Ensure overtime is calculated when employee works beyond default shift hours."""
+		salary_component = create_salary_component("Overtime")
+
+		overtime_type = create_overtime_type(
+			name="_Test Overtime Type",
+			maximum_overtime_hours_allowed=5,
+			overtime_calculation_method="Fixed Hourly Rate",
+			overtime_salary_component=salary_component.name,
+		)
+
+		shift_type = setup_shift_type(
+			shift_type="_Test OT Shift",
+			start_time="08:00:00",
+			end_time="17:00:00",
+			allow_overtime=1,
+			overtime_type=overtime_type.name,
+			enable_auto_attendance=1,
+			allow_check_out_after_shift_end_time=300,
+			last_sync_of_checkin=now_datetime() + timedelta(days=2),
+		)
+
+		employee = make_employee(
+			"test_ot_default_shift@example.com",
+			company="_Test Company",
+			default_shift=shift_type.name,
+		)
+
+		make_checkin(employee, get_datetime(f"{getdate()} 08:00:00"))
+		make_checkin(employee, get_datetime(f"{getdate()} 19:00:00"), log_type="OUT")
+
+		shift_type.process_auto_attendance()
+
+		attendance = frappe.db.get_value(
+			"Attendance",
+			{
+				"employee": employee,
+				"attendance_date": getdate(),
+				"docstatus": ["!=", 2],
+			},
+			["overtime_type", "working_hours", "actual_overtime_duration"],
+			as_dict=True,
+		)
+
+		self.assertIsNotNone(attendance)
+		self.assertEqual(attendance.overtime_type, shift_type.overtime_type)
+		self.assertEqual(attendance.working_hours, 11.0)
+		self.assertEqual(attendance.actual_overtime_duration, 2.0)
 
 	def test_mark_expired_shift_assignments_as_inactive(self):
 		today = getdate()

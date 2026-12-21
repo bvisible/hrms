@@ -2,18 +2,20 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
 from frappe.utils import nowdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
+from hrms.hr.doctype.interview.test_interview import create_interview_type
+from hrms.hr.doctype.job_applicant.job_applicant import create_interview
 from hrms.hr.doctype.job_applicant.job_applicant import make_employee as map_applicant_to_employee
 from hrms.hr.doctype.job_offer.test_job_offer import create_job_offer
 from hrms.hr.doctype.job_opening.test_job_opening import get_job_opening
 from hrms.tests.test_utils import create_job_applicant
+from hrms.tests.utils import HRMSTestSuite, make_user
 
 
-class TestJobApplicant(FrappeTestCase):
+class TestJobApplicant(HRMSTestSuite):
 	def test_onload_filters_out_cancelled_job_offer(self):
 		applicant = create_job_applicant()
 		job_offer = create_job_offer(job_applicant=applicant.name)
@@ -55,15 +57,17 @@ class TestJobApplicant(FrappeTestCase):
 
 	def test_update_applicant_to_employee(self):
 		applicant = create_job_applicant()
-		job_offer = create_job_offer(job_applicant=applicant.name, status="Awaiting Response")
+		job_offer = create_job_offer(
+			job_applicant=applicant.name, status="Awaiting Response", company="_Test Company"
+		)
 		job_offer.save()
 
 		# before creating employee
 		self.assertEqual(applicant.status, "Open")
-		self.assertEqual(job_offer.status, "Awaiting Response")
+		self.assertEqual(job_offer.status, "Draft")
 
 		# create employee
-		make_employee(user=applicant.name, job_applicant=applicant.name)
+		make_employee(user=applicant.name, job_applicant=applicant.name, company="_Test Company")
 
 		# after creating employee
 		applicant.reload()
@@ -106,5 +110,15 @@ class TestJobApplicant(FrappeTestCase):
 		self.assertEqual(employee.company, "_Test Company")
 		self.assertEqual(employee.department, "_Test Department - _TC")
 
-	def tearDown(self):
-		frappe.db.rollback()
+	def test_create_interview_permission(self):
+		applicant = create_job_applicant()
+		interviewer = make_user("test_interviewer1@example.com", "Interviewer")
+		hr_user = make_user("test_hr_user_interview@example.com", "HR User")
+		interview_type = create_interview_type("Technical Round", ["Python"], [interviewer])
+
+		with self.set_user(interviewer):
+			self.assertRaises(frappe.PermissionError, create_interview, applicant.name, interview_type.name)
+
+		with self.set_user(hr_user):
+			interview = create_interview(applicant.name, interview_type.name)
+			self.assertEqual(interview.job_applicant, applicant.name)

@@ -201,16 +201,6 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Upload Attendance",
-   "link_count": 0,
-   "link_to": "Upload Attendance",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
    "label": "Shifts",
    "link_count": 0,
    "link_type": "DocType",
@@ -321,7 +311,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-08-20 11:55:42.668585",
+ "modified": "2026-12-21 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Leaves and Attendance",

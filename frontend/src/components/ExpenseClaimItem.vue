@@ -11,11 +11,11 @@
 					{{ claimTitle }}
 				</div>
 				<div class="text-xs font-normal text-gray-500">
-					<span>{{ claimDates }}</span>
+					<bdi>{{ claimDates }}</bdi>
 					<span class="whitespace-pre"> &middot; </span>
-					<span class="whitespace-nowrap">
-						{{ formatCurrency(props.doc.total_claimed_amount, currency) }}
-					</span>
+					<bdi class="whitespace-nowrap">
+						{{ formatCurrency(props.doc.total_claimed_amount, props.doc.currency) }}
+					</bdi>
 				</div>
 			</div>
 		</template>
@@ -33,10 +33,9 @@ import { computed, inject } from "vue"
 import ListItem from "@/components/ListItem.vue"
 import ExpenseIcon from "@/components/icons/ExpenseIcon.vue"
 
-import { getCompanyCurrency } from "@/data/currencies"
 import { formatCurrency } from "@/utils/formatters"
+import { formatListDate } from "@/utils/dayjs"
 
-const dayjs = inject("$dayjs")
 const __ = inject("$translate")
 const props = defineProps({
 	doc: {
@@ -88,18 +87,15 @@ const claimTitle = computed(() => {
 
 const claimDates = computed(() => {
 	if (!props.doc.from_date && !props.doc.to_date)
-		return dayjs(props.doc.posting_date).format("D MMM")
+		return formatListDate(props.doc.posting_date)
 
 	if (props.doc.from_date === props.doc.to_date) {
-		return dayjs(props.doc.from_date).format("D MMM")
+		return formatListDate(props.doc.from_date)
 	} else {
-		return `${dayjs(props.doc.from_date).format("D MMM")} - ${dayjs(props.doc.to_date).format(
-			"D MMM"
-		)}`
+		return `${formatListDate(props.doc.from_date)} - ${formatListDate(props.doc.to_date)}`
 	}
 })
 
-const currency = computed(() => getCompanyCurrency(props.doc.company))
 
 const approvalStatus = computed(() => {
 	return props.doc.approval_status === "Draft" ? "Pending" : props.doc.approval_status

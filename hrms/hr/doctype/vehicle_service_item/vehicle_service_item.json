@@ -1,5 +1,6 @@
 {
  "actions": [],
+ "allow_import": 1,
  "allow_rename": 1,
  "autoname": "field:service_item",
  "creation": "2023-08-02 18:01:01.161734",
@@ -22,9 +23,10 @@
    "unique": 1
   }
  ],
+ "icon": "wrench",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2023-08-02 18:01:01.161734",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Vehicle Service Item",
@@ -44,7 +46,7 @@
    "write": 1
   }
  ],
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": []
 }

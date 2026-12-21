@@ -7,7 +7,7 @@ import random
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.model.document import Document
-from frappe.tests.utils import FrappeTestCase, change_settings
+from frappe.query_builder.functions import Sum
 from frappe.utils import (
 	add_days,
 	add_months,
@@ -43,30 +43,28 @@ from hrms.payroll.doctype.salary_slip.salary_slip import (
 	TAX_COMPONENTS_BY_COMPANY,
 	SalarySlip,
 	_safe_eval,
+	generate_password_for_pdf,
 	make_salary_slip_from_timesheet,
 )
-from hrms.payroll.doctype.salary_slip.salary_slip_loan_utils import if_lending_app_installed
 from hrms.payroll.doctype.salary_structure.salary_structure import make_salary_slip
-from hrms.tests.test_utils import get_email_by_subject, get_first_sunday
+from hrms.tests.test_utils import add_date_to_holiday_list, get_email_by_subject, get_first_sunday
+from hrms.tests.utils import HRMSTestSuite
 
 
-class TestSalarySlip(FrappeTestCase):
+class TestSalarySlip(HRMSTestSuite):
 	def setUp(self):
-		setup_test()
-		frappe.flags.pop("via_payroll_entry", None)
+		make_payroll_period(company="_Test Company")
+		frappe.db.set_single_value("Payroll Settings", "email_salary_slip_to_employee", 0)
+		frappe.db.set_single_value("HR Settings", "leave_status_notification_template", None)
+		frappe.db.set_single_value("HR Settings", "leave_approval_notification_template", None)
 		create_ss_email_template()
-		clear_cache()
+		frappe.flags.pop("via_payroll_entry", None)
 
-	def tearDown(self):
-		frappe.db.set_single_value("Payroll Settings", "include_holidays_in_total_working_days", 0)
-		frappe.set_user("Administrator")
-		clear_cache()
-
-	@change_settings("Payroll Settings", {"show_leave_balances_in_salary_slip": True})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"show_leave_balances_in_salary_slip": True})
 	def test_leave_details(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
-		emp_id = make_employee("test_leave_details@salary.com")
+		emp_id = make_employee("test_leave_details@salary.com", company="_Test Company")
 
 		first_sunday = get_first_sunday()
 		alloc = create_leave_allocation(
@@ -94,7 +92,7 @@ class TestSalarySlip(FrappeTestCase):
 	def test_employee_status_inactive(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
-		employee = make_employee("test_employee_status@company.com")
+		employee = make_employee("test_employee_status@company.com", company="_Test Company")
 		employee_doc = frappe.get_doc("Employee", employee)
 		employee_doc.status = "Inactive"
 		employee_doc.save()
@@ -105,7 +103,8 @@ class TestSalarySlip(FrappeTestCase):
 			"Company", employee_doc.company, "default_holiday_list", "Salary Slip Test Holiday List"
 		)
 
-		frappe.db.sql("""delete from `tabSalary Structure` where name='Test Inactive Employee Salary Slip'""")
+		ss = frappe.qb.DocType("Salary Structure")
+		frappe.qb.from_(ss).delete().where(ss.name == "Test Inactive Employee Salary Slip").run()
 		salary_structure = make_salary_structure(
 			"Test Inactive Employee Salary Slip",
 			"Monthly",
@@ -116,13 +115,13 @@ class TestSalarySlip(FrappeTestCase):
 
 		self.assertRaises(InactiveEmployeeStatusError, salary_slip.save)
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings", {"payroll_based_on": "Attendance", "daily_wages_fraction_for_half_day": 0.75}
 	)
 	def test_payment_days_based_on_attendance(self):
 		no_of_days = get_no_of_days()
 
-		emp_id = make_employee("test_payment_days_based_on_attendance@salary.com")
+		emp_id = make_employee("test_payment_days_based_on_attendance@salary.com", company="_Test Company")
 		frappe.db.set_value("Employee", emp_id, {"relieving_date": None, "status": "Active"})
 
 		frappe.db.set_value("Leave Type", "Leave Without Pay", "include_holiday", 0)
@@ -180,7 +179,7 @@ class TestSalarySlip(FrappeTestCase):
 
 		self.assertEqual(rounded(ss.gross_pay), rounded(gross_pay))
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -191,7 +190,7 @@ class TestSalarySlip(FrappeTestCase):
 	def test_payment_days_considering_half_days_unmarked_as_absent(self):
 		no_of_days = get_no_of_days()
 
-		emp_id = make_employee("test_payment_days_based_on_attendance1@salary.com")
+		emp_id = make_employee("test_payment_days_based_on_attendance1@salary.com", company="_Test Company")
 
 		first_sunday = get_first_sunday()
 		mark_attendance(
@@ -244,7 +243,7 @@ class TestSalarySlip(FrappeTestCase):
 		# half day (when absent) from checkins is considered as 0.5 lwp but half day (absent) from leave application is considered as absent
 		self.assertEqual(rounded(ss.gross_pay), rounded(gross_pay))
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -255,7 +254,7 @@ class TestSalarySlip(FrappeTestCase):
 	def test_payment_days_considering_half_days_unmarked_as_present(self):
 		no_of_days = get_no_of_days()
 
-		emp_id = make_employee("test_payment_days_based_on_attendance2@salary.com")
+		emp_id = make_employee("test_payment_days_based_on_attendance2@salary.com", company="_Test Company")
 
 		first_sunday = get_first_sunday()
 		mark_attendance(
@@ -309,7 +308,7 @@ class TestSalarySlip(FrappeTestCase):
 		# half day (when absent) from checkins is considered as 0.5 lwp but half day (absent) from leave application is considered as absent
 		self.assertEqual(rounded(ss.gross_pay), rounded(gross_pay))
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -321,7 +320,9 @@ class TestSalarySlip(FrappeTestCase):
 		no_of_days = get_no_of_days()
 		month_start_date, month_end_date = get_first_day(nowdate()), get_last_day(nowdate())
 
-		new_emp_id = make_employee("test_payment_days_based_on_joining_date@salary.com")
+		new_emp_id = make_employee(
+			"test_payment_days_based_on_joining_date@salary.com", company="_Test Company"
+		)
 		joining_date, relieving_date = add_days(month_start_date, 3), add_days(month_end_date, -5)
 
 		for days in range(date_diff(month_end_date, month_start_date) + 1):
@@ -374,7 +375,7 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(new_ss.total_working_days, no_of_days[0])
 		self.assertEqual(new_ss.payment_days, no_of_days[0] - 8)
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -389,7 +390,9 @@ class TestSalarySlip(FrappeTestCase):
 		no_of_days = get_no_of_days()
 		month_start_date, month_end_date = get_first_day(nowdate()), get_last_day(nowdate())
 
-		new_emp_id = make_employee("test_payment_days_based_on_joining_date@salary.com")
+		new_emp_id = make_employee(
+			"test_payment_days_based_on_joining_date@salary.com", company="_Test Company"
+		)
 		joining_date, relieving_date = add_days(month_start_date, 3), add_days(month_end_date, -5)
 
 		for days in range(date_diff(relieving_date, joining_date) + 1):
@@ -412,7 +415,7 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(new_ss.total_working_days, no_of_days[0])
 		self.assertEqual(new_ss.payment_days, no_of_days[0] - 8)
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -426,7 +429,9 @@ class TestSalarySlip(FrappeTestCase):
 		no_of_days = get_no_of_days()
 		month_start_date, month_end_date = get_first_day(nowdate()), get_last_day(nowdate())
 
-		new_emp_id = make_employee("test_payment_days_based_on_joining_date@salary.com")
+		new_emp_id = make_employee(
+			"test_payment_days_based_on_joining_date@salary.com", company="_Test Company"
+		)
 		joining_date, relieving_date = add_days(month_start_date, 3), add_days(month_end_date, -5)
 		frappe.db.set_value(
 			"Employee",
@@ -452,11 +457,13 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(new_ss.total_working_days, no_of_days[0] - no_of_days[1])
 		self.assertEqual(new_ss.payment_days, no_of_days[0] - holidays - 8)
 
-	@change_settings("Payroll Settings", {"payroll_based_on": "Leave"})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"payroll_based_on": "Leave"})
 	def test_payment_days_based_on_leave_application(self):
 		no_of_days = get_no_of_days()
 
-		emp_id = make_employee("test_payment_days_based_on_leave_application@salary.com")
+		emp_id = make_employee(
+			"test_payment_days_based_on_leave_application@salary.com", company="_Test Company"
+		)
 		frappe.db.set_value("Employee", emp_id, {"relieving_date": None, "status": "Active"})
 
 		frappe.db.set_value("Leave Type", "Leave Without Pay", "include_holiday", 0)
@@ -501,8 +508,72 @@ class TestSalarySlip(FrappeTestCase):
 
 		self.assertEqual(ss.payment_days, days_in_month - no_of_holidays - 3.75)
 
-	@change_settings("Payroll Settings", {"payroll_based_on": "Leave"})
+	def _get_lwp_for_partially_paid_leave(self, payroll_based_on, email, leave_type, half_day=False):
+		emp_id = make_employee(email, company="_Test Company")
+		frappe.db.set_value("Employee", emp_id, {"relieving_date": None, "status": "Active"})
+
+		leave_date = add_days(get_first_sunday(), 4)
+		alloc = create_leave_allocation(
+			employee=emp_id,
+			from_date=leave_date,
+			to_date=add_days(leave_date, 6),
+			new_leaves_allocated=3,
+			leave_type=leave_type,
+		)
+		alloc.save()
+		alloc.submit()
+
+		make_leave_application(
+			emp_id,
+			leave_date,
+			leave_date,
+			leave_type,
+			half_day=half_day,
+			half_day_date=leave_date if half_day else None,
+		)
+
+		with self.change_settings("Payroll Settings", {"payroll_based_on": payroll_based_on}):
+			ss = make_employee_salary_slip(
+				emp_id,
+				"Monthly",
+				"Test Payment Based On Leave Application",
+			)
+
+		return ss.leave_without_pay
+
+	def test_partially_paid_leave_lwp_is_consistent_across_payroll_based_on(self):
+		"""
+		Fraction of Daily Salary per Leave is the share of the day that is paid,
+		so LWP must be (1 - fraction) whether payroll is based on Leave or Attendance
+		"""
+		test_cases = (
+			# fraction, half day, expected LWP for the day
+			(0.6, False, 0.4),
+			(0.6, True, 0.2),
+			(0.25, False, 0.75),
+			(1, False, 0),
+		)
+
+		for fraction, half_day, expected_lwp in test_cases:
+			leave_type = f"Test PPL {int(fraction * 100)}"
+			create_leave_type(
+				leave_type_name=leave_type, is_ppl=1, fraction_of_daily_salary_per_leave=fraction
+			)
+
+			for payroll_based_on in ("Leave", "Attendance"):
+				with self.subTest(fraction=fraction, half_day=half_day, payroll_based_on=payroll_based_on):
+					email = f"test_ppl_{payroll_based_on}_{int(fraction * 100)}_{int(half_day)}@salary.com".lower()
+					lwp = self._get_lwp_for_partially_paid_leave(
+						payroll_based_on, email, leave_type, half_day=half_day
+					)
+					self.assertEqual(flt(lwp, 2), expected_lwp)
+
+	@HRMSTestSuite.change_settings("Payroll Settings", {"payroll_based_on": "Leave"})
 	def test_payment_days_calculation_for_lwp_on_month_boundaries(self):
+		from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
+			create_holiday_list_assignment,
+		)
+
 		"""Tests LWP calculation leave applications created on month boundaries"""
 		holiday_list = make_holiday_list(
 			"Test Holiday List",
@@ -510,9 +581,11 @@ class TestSalarySlip(FrappeTestCase):
 			"2024-12-31",
 		)
 		emp_id = make_employee(
-			"test_payment_days_based_on_leave_application@salary.com", holiday_list=holiday_list
+			"test_payment_days_based_on_leave_application@salary.com",
+			holiday_list=holiday_list,
+			company="_Test Company",
 		)
-
+		create_holiday_list_assignment("Employee", emp_id, holiday_list)
 		make_leave_application(emp_id, "2024-06-28", "2024-07-03", "Leave Without Pay")  # 3 days in July
 		make_leave_application(emp_id, "2024-07-10", "2024-07-13", "Leave Without Pay")  # 4 days in July
 		make_leave_application(emp_id, "2024-07-28", "2024-08-05", "Leave Without Pay")  # 3 days in July
@@ -524,7 +597,172 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(ss.leave_without_pay, 10)
 		self.assertEqual(ss.payment_days, 17)
 
-	@change_settings("Payroll Settings", {"payroll_based_on": "Attendance"})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"payroll_based_on": "Leave"})
+	def test_component_condition_based_on_leave_without_pay(self):
+		"""A condition on a slip value (leave_without_pay) is false in the Salary Structure
+		Assignment's full-cycle context, so the slip must evaluate it with its own values."""
+		from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
+			create_holiday_list_assignment,
+		)
+		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
+		from hrms.payroll.report.employee_ctc_break_up.employee_ctc_break_up import SalaryBreakupReport
+
+		holiday_list = make_holiday_list("Test LWP Condition Holiday List", "2024-01-01", "2024-12-31")
+		make_salary_component(
+			[
+				{"salary_component": "LWP Cond Basic", "abbr": "LCB", "type": "Earning"},
+				{
+					"salary_component": "LWP Cond Bonus",
+					"abbr": "LCBN",
+					"type": "Earning",
+					"depends_on_payment_days": 0,
+				},
+				{
+					"salary_component": "LWP Cond Accrual",
+					"abbr": "LCA",
+					"type": "Earning",
+					"accrual_component": 1,
+				},
+				{
+					"salary_component": "LWP Cond Fixed",
+					"abbr": "LCF",
+					"type": "Deduction",
+					"depends_on_payment_days": 0,
+				},
+				{
+					"salary_component": "LWP Cond Formula",
+					"abbr": "LCFM",
+					"type": "Deduction",
+					"depends_on_payment_days": 0,
+				},
+				{
+					"salary_component": "LWP Cond Basic Share",
+					"abbr": "LCBS",
+					"type": "Deduction",
+					"depends_on_payment_days": 0,
+				},
+				{
+					"salary_component": "LWP Cond Employer",
+					"abbr": "LCE",
+					"type": "Employer Contribution",
+				},
+			],
+			test_tax=False,
+			company_list=["_Test Company"],
+		)
+		earnings = [
+			{
+				"salary_component": "LWP Cond Basic",
+				"abbr": "LCB",
+				"amount_based_on_formula": 1,
+				"formula": "base",
+			},
+			{
+				"salary_component": "LWP Cond Accrual",
+				"abbr": "LCA",
+				"condition": "leave_without_pay == 0",
+				"amount": 1000,
+			},
+			{
+				"salary_component": "LWP Cond Bonus",
+				"abbr": "LCBN",
+				"condition": "leave_without_pay > 0",
+				"amount_based_on_formula": 1,
+				"formula": "LCB * 0.1 + 500",
+			},
+		]
+		deductions = [
+			{
+				"salary_component": "LWP Cond Fixed",
+				"abbr": "LCF",
+				"condition": "leave_without_pay > 0",
+				"amount": 500,
+			},
+			{
+				"salary_component": "LWP Cond Formula",
+				"abbr": "LCFM",
+				"condition": "leave_without_pay > 0",
+				"amount_based_on_formula": 1,
+				"formula": "leave_without_pay * 100",
+			},
+			{
+				"salary_component": "LWP Cond Basic Share",
+				"abbr": "LCBS",
+				"condition": "leave_without_pay > 0",
+				"amount_based_on_formula": 1,
+				"formula": "LCB * 0.1",
+			},
+		]
+		employer_contributions = [
+			{
+				"salary_component": "LWP Cond Employer",
+				"abbr": "LCE",
+				"condition": "leave_without_pay > 0",
+				"amount": 300,
+			},
+		]
+
+		def make_slip(email, with_lwp):
+			emp_id = make_employee(email, holiday_list=holiday_list, company="_Test Company")
+			create_holiday_list_assignment("Employee", emp_id, holiday_list)
+			if with_lwp:
+				make_leave_application(emp_id, "2024-07-10", "2024-07-13", "Leave Without Pay")
+
+			structure = make_salary_structure(
+				"Test LWP Condition Structure",
+				"Monthly",
+				employee=emp_id,
+				company="_Test Company",
+				from_date="2024-07-01",
+				base=30000,
+				earnings=earnings,
+				deductions=deductions,
+				other_details={"employer_contributions": employer_contributions},
+			)
+			ss = make_salary_slip(structure.name, employee=emp_id, posting_date="2024-07-01")
+			ss.insert()
+			return ss
+
+		ss = make_slip("test_lwp_condition@salary.com", with_lwp=True)
+		self.assertEqual(ss.leave_without_pay, 4)
+		deductions_by_component = {d.salary_component: d.amount for d in ss.deductions}
+		self.assertEqual(deductions_by_component.get("LWP Cond Fixed"), 500)
+		self.assertEqual(deductions_by_component.get("LWP Cond Formula"), 400)
+		basic = next(d for d in ss.earnings if d.salary_component == "LWP Cond Basic")
+		basic_share = next(d for d in ss.deductions if d.salary_component == "LWP Cond Basic Share")
+		self.assertEqual(basic_share.amount, flt(basic.amount * 0.1, 2))
+		self.assertEqual(basic_share.default_amount, 3000)
+		bonus = next(d for d in ss.earnings if d.salary_component == "LWP Cond Bonus")
+		self.assertEqual(bonus.amount, flt(basic.amount * 0.1 + 500, 2))
+		self.assertEqual(bonus.default_amount, 3500)
+		preview = make_salary_slip(
+			"Test LWP Condition Structure", employee=ss.employee, posting_date="2024-07-01"
+		)
+		preview_bonus = next(d for d in preview.earnings if d.salary_component == "LWP Cond Bonus")
+		self.assertEqual(preview_bonus.default_amount, 3500)
+		self.assertIn("LWP Cond Employer", [d.salary_component for d in ss.employer_contributions])
+		# condition false on the slip, so the accrual must not be recorded
+		self.assertNotIn("LWP Cond Accrual", [d.salary_component for d in ss.accrued_benefits])
+
+		ss = make_slip("test_no_lwp_condition@salary.com", with_lwp=False)
+		self.assertEqual(ss.leave_without_pay, 0)
+		self.assertNotIn("LWP Cond Fixed", [d.salary_component for d in ss.deductions])
+		self.assertNotIn("LWP Cond Formula", [d.salary_component for d in ss.deductions])
+		self.assertIn("LWP Cond Accrual", [d.salary_component for d in ss.accrued_benefits])
+		self.assertNotIn("LWP Cond Employer", [d.salary_component for d in ss.employer_contributions])
+
+		frappe.flags.posting_date = getdate("2024-07-01")
+		self.addCleanup(frappe.flags.pop, "posting_date", None)
+		report = SalaryBreakupReport(ss.employee, ss._salary_structure_assignment.name)
+		report.get_data()
+		self.assertFalse(
+			any(
+				"LWP Cond Employer" in c.get("salary_component")
+				for c in report.employer_contribution_components
+			)
+		)
+
+	@HRMSTestSuite.change_settings("Payroll Settings", {"payroll_based_on": "Attendance"})
 	def test_payment_days_in_salary_slip_based_on_timesheet(self):
 		from erpnext.projects.doctype.timesheet.test_timesheet import make_timesheet
 
@@ -541,7 +779,7 @@ class TestSalarySlip(FrappeTestCase):
 		mark_attendance(emp, add_days(first_sunday, 1), "Absent", ignore_validate=True)  # counted as absent
 
 		# salary structure based on timesheet
-		make_salary_structure_for_timesheet(emp)
+		make_salary_structure_for_timesheet(emp, "_Test Company")
 		timesheet = make_timesheet(emp, simulate=True, is_billable=1)
 		salary_slip = make_salary_slip_from_timesheet(timesheet.name)
 		salary_slip.start_date = get_first_day(nowdate())
@@ -568,7 +806,7 @@ class TestSalarySlip(FrappeTestCase):
 
 		self.assertEqual(amount, expected_amount)
 
-	@change_settings("Payroll Settings", {"payroll_based_on": "Attendance"})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"payroll_based_on": "Attendance"})
 	def test_component_amount_dependent_on_another_payment_days_based_component(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 			create_salary_structure_assignment,
@@ -615,13 +853,14 @@ class TestSalarySlip(FrappeTestCase):
 
 		self.assertEqual(actual_amount, expected_amount)
 
-	@change_settings("Payroll Settings", {"include_holidays_in_total_working_days": 1})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"include_holidays_in_total_working_days": 1})
 	def test_salary_slip_with_holidays_included(self):
 		no_of_days = get_no_of_days()
 		emp_id = make_employee(
 			"test_salary_slip_with_holidays_included@salary.com",
 			relieving_date=None,
 			status="Active",
+			company="_Test Company",
 		)
 
 		ss = make_employee_salary_slip(
@@ -636,13 +875,14 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(ss.earnings[1].amount, 3000)
 		self.assertEqual(ss.gross_pay, 78000)
 
-	@change_settings("Payroll Settings", {"include_holidays_in_total_working_days": 0})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"include_holidays_in_total_working_days": 0})
 	def test_salary_slip_with_holidays_excluded(self):
 		no_of_days = get_no_of_days()
 		emp_id = make_employee(
 			"test_salary_slip_with_holidays_excluded@salary.com",
 			relieving_date=None,
 			status="Active",
+			company="_Test Company",
 		)
 
 		ss = make_employee_salary_slip(
@@ -658,7 +898,188 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(ss.earnings[1].amount, 3000)
 		self.assertEqual(ss.gross_pay, 78000)
 
-	@change_settings(
+	@HRMSTestSuite.change_settings("Payroll Settings", {"include_holidays_in_total_working_days": 0})
+	def test_holidays_resolved_from_holiday_list_assigned_during_slip_period(self):
+		from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
+			create_holiday_list_assignment,
+		)
+
+		emp_id = make_employee(
+			"test_holiday_list_assigned_during_slip_period@salary.com",
+			relieving_date=None,
+			status="Active",
+			company="_Test Company",
+		)
+		year_start, year_end = get_year_start(getdate()), get_year_ending(getdate())
+		sunday_off_list = make_holiday_list("Test Slip Period Sunday Off", year_start, year_end)
+		no_off_list = make_holiday_list(
+			"Test Slip Period No Off", year_start, year_end, add_weekly_offs=False
+		)
+		create_holiday_list_assignment("Employee", emp_id, sunday_off_list, from_date=year_start)
+		create_holiday_list_assignment("Employee", emp_id, no_off_list, from_date=getdate())
+
+		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Salary Slip Holiday List Assigned Period")
+
+		# holidays before today come from the Sunday off list, none after the assignment changes
+		sundays_before_today = len(
+			[
+				d
+				for d in range(date_diff(getdate(), get_first_day(getdate())))
+				if add_days(get_first_day(getdate()), d).weekday() == 6
+			]
+		)
+		days_in_month = get_no_of_days()[0]
+		self.assertEqual(ss.total_working_days, days_in_month - sundays_before_today)
+		self.assertEqual(ss.payment_days, days_in_month - sundays_before_today)
+
+	@HRMSTestSuite.change_settings(
+		"Payroll Settings", {"include_holidays_in_total_working_days": 0, "payroll_based_on": "Leave"}
+	)
+	def test_salary_slip_with_half_day_holiday(self):
+		"""Tests that a holiday marked as half day is counted as half a working day"""
+		no_of_days = get_no_of_days()
+		emp_id, _half_day_holiday = setup_employee_with_half_day_holiday(
+			"Test Half Day Holiday List", "test_half_day_holiday@salary.com"
+		)
+
+		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Salary Slip With Half Day Holiday")
+
+		# weekly offs are excluded in full, the half day holiday is excluded by half only
+		expected_working_days = no_of_days[0] - no_of_days[1] - 0.5
+		self.assertEqual(ss.total_working_days, expected_working_days)
+		self.assertEqual(ss.payment_days, expected_working_days)
+
+	@HRMSTestSuite.change_settings(
+		"Payroll Settings", {"include_holidays_in_total_working_days": 0, "payroll_based_on": "Leave"}
+	)
+	def test_lwp_on_half_day_holiday(self):
+		"""Tests that leave without pay on a half day holiday is unpaid for half the day only"""
+		no_of_days = get_no_of_days()
+		emp_id, half_day_holiday = setup_employee_with_half_day_holiday(
+			"Test LWP Half Day Holiday List", "test_lwp_on_half_day_holiday@salary.com"
+		)
+		frappe.db.set_value("Leave Type", "Leave Without Pay", "include_holiday", 0)
+
+		# leave on the half day holiday and on the working day after it
+		make_leave_application(emp_id, half_day_holiday, add_days(half_day_holiday, 1), "Leave Without Pay")
+
+		ss = make_employee_salary_slip(emp_id, "Monthly", "Test LWP On Half Day Holiday")
+
+		# 0.5 for the half day holiday + 1 for the full working day
+		expected_working_days = no_of_days[0] - no_of_days[1] - 0.5
+		self.assertEqual(ss.leave_without_pay, 1.5)
+		self.assertEqual(ss.total_working_days, expected_working_days)
+		self.assertEqual(ss.payment_days, expected_working_days - 1.5)
+
+	@HRMSTestSuite.change_settings(
+		"Payroll Settings",
+		{
+			"include_holidays_in_total_working_days": 0,
+			"payroll_based_on": "Attendance",
+			"consider_unmarked_attendance_as": "Present",
+		},
+	)
+	def test_absent_on_half_day_holiday(self):
+		"""Tests that being absent on a half day holiday deducts half a day"""
+		no_of_days = get_no_of_days()
+		emp_id, half_day_holiday = setup_employee_with_half_day_holiday(
+			"Test Absent Half Day Holiday List", "test_absent_on_half_day_holiday@salary.com"
+		)
+
+		mark_attendance(emp_id, half_day_holiday, "Absent", ignore_validate=True)
+
+		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Absent On Half Day Holiday")
+
+		expected_working_days = no_of_days[0] - no_of_days[1] - 0.5
+		self.assertEqual(ss.absent_days, 0.5)
+		self.assertEqual(ss.total_working_days, expected_working_days)
+		self.assertEqual(ss.payment_days, expected_working_days - 0.5)
+
+	@HRMSTestSuite.change_settings(
+		"Payroll Settings",
+		{
+			"include_holidays_in_total_working_days": 0,
+			"payroll_based_on": "Attendance",
+			"consider_unmarked_attendance_as": "Absent",
+		},
+	)
+	def test_marked_attendance_on_half_day_holiday_with_unmarked_days_as_absent(self):
+		"""Tests that attendance marked on a half day holiday accounts for half a working day"""
+		no_of_days = get_no_of_days()
+		emp_id, half_day_holiday = setup_employee_with_half_day_holiday(
+			"Test Marked Half Day Holiday List", "test_marked_on_half_day_holiday@salary.com"
+		)
+
+		# only the half day holiday is marked, every other working day stays unmarked
+		mark_attendance(emp_id, half_day_holiday, "Present", ignore_validate=True)
+
+		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Marked Attendance On Half Day Holiday")
+
+		# the half day holiday is the only day worked, and it is worth half a day
+		expected_working_days = no_of_days[0] - no_of_days[1] - 0.5
+		self.assertEqual(ss.total_working_days, expected_working_days)
+		self.assertEqual(ss.absent_days, expected_working_days - 0.5)
+		self.assertEqual(ss.payment_days, 0.5)
+
+	@HRMSTestSuite.change_settings(
+		"Payroll Settings",
+		{
+			"include_holidays_in_total_working_days": 0,
+			"payroll_based_on": "Attendance",
+			"consider_unmarked_attendance_as": "Present",
+			"daily_wages_fraction_for_half_day": 0.5,
+		},
+	)
+	def test_half_day_absent_on_half_day_holiday(self):
+		"""Tests that being absent for the working half of a half day holiday deducts half a day"""
+		no_of_days = get_no_of_days()
+		emp_id, half_day_holiday = setup_employee_with_half_day_holiday(
+			"Test Half Absent Half Day Holiday List", "test_half_absent_on_half_day_holiday@salary.com"
+		)
+
+		mark_attendance(emp_id, half_day_holiday, "Half Day", ignore_validate=True, half_day_status="Absent")
+
+		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Half Absent On Half Day Holiday")
+
+		expected_working_days = no_of_days[0] - no_of_days[1] - 0.5
+		self.assertEqual(ss.absent_days, 0.5)
+		self.assertEqual(ss.total_working_days, expected_working_days)
+		self.assertEqual(ss.payment_days, expected_working_days - 0.5)
+
+	@HRMSTestSuite.change_settings(
+		"Payroll Settings",
+		{
+			"include_holidays_in_total_working_days": 0,
+			"payroll_based_on": "Attendance",
+			"consider_unmarked_attendance_as": "Present",
+			"daily_wages_fraction_for_half_day": 0.5,
+		},
+	)
+	def test_half_day_lwp_on_half_day_holiday(self):
+		"""Tests that a half day leave without pay on a half day holiday is unpaid for half a day"""
+		no_of_days = get_no_of_days()
+		emp_id, half_day_holiday = setup_employee_with_half_day_holiday(
+			"Test Half LWP Half Day Holiday List", "test_half_lwp_on_half_day_holiday@salary.com"
+		)
+		frappe.db.set_value("Leave Type", "Leave Without Pay", "include_holiday", 0)
+
+		mark_attendance(
+			emp_id,
+			half_day_holiday,
+			"Half Day",
+			leave_type="Leave Without Pay",
+			ignore_validate=True,
+			half_day_status="Present",
+		)
+
+		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Half LWP On Half Day Holiday")
+
+		expected_working_days = no_of_days[0] - no_of_days[1] - 0.5
+		self.assertEqual(ss.leave_without_pay, 0.5)
+		self.assertEqual(ss.total_working_days, expected_working_days)
+		self.assertEqual(ss.payment_days, expected_working_days - 0.5)
+
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -673,6 +1094,7 @@ class TestSalarySlip(FrappeTestCase):
 			"test_salary_slip_with_holidays_included@salary.com",
 			relieving_date=None,
 			status="Active",
+			company="_Test Company",
 		)
 
 		# mark absent on holiday
@@ -694,7 +1116,7 @@ class TestSalarySlip(FrappeTestCase):
 		ss.save()
 		self.assertEqual(ss.total_working_days, no_of_days[0])
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -715,6 +1137,7 @@ class TestSalarySlip(FrappeTestCase):
 			status="Active",
 			date_of_joining=joining_date,
 			relieving_date=None,
+			company="_Test Company",
 		)
 
 		for days in range(date_diff(month_end_date, joining_date) + 1):
@@ -746,7 +1169,7 @@ class TestSalarySlip(FrappeTestCase):
 		# no_of_days - period before DOJ
 		self.assertEqual(ss.payment_days, no_of_days[0] - 3 - 1)
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -767,6 +1190,7 @@ class TestSalarySlip(FrappeTestCase):
 			status="Active",
 			date_of_joining=joining_date,
 			relieving_date=None,
+			company="_Test Company",
 		)
 
 		for days in range(date_diff(month_end_date, joining_date) + 1):
@@ -801,7 +1225,7 @@ class TestSalarySlip(FrappeTestCase):
 		# no_of_days - period before DOJ - 0.5 LWP on holiday (half day present)
 		self.assertEqual(ss.payment_days, no_of_days[0] - 3 - 0.5)
 
-	@change_settings("Payroll Settings", {"include_holidays_in_total_working_days": 1})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"include_holidays_in_total_working_days": 1})
 	def test_payment_days(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 			create_salary_structure_assignment,
@@ -810,7 +1234,7 @@ class TestSalarySlip(FrappeTestCase):
 		no_of_days = get_no_of_days()
 
 		# set joinng date in the same month
-		emp_id = make_employee("test_payment_days@salary.com")
+		emp_id = make_employee("test_payment_days@salary.com", company="_Test Company")
 		if getdate(nowdate()).day >= 15:
 			relieving_date = getdate(add_days(nowdate(), -10))
 			date_of_joining = getdate(add_days(nowdate(), -10))
@@ -850,7 +1274,7 @@ class TestSalarySlip(FrappeTestCase):
 		if date_of_joining.day > 1:
 			self.assertRaises(frappe.ValidationError, ss.save)
 
-		create_salary_structure_assignment(emp_id, salary_structure)
+		create_salary_structure_assignment(emp_id, salary_structure, currency="INR")
 		ss.reload()
 		ss.save()
 
@@ -867,7 +1291,9 @@ class TestSalarySlip(FrappeTestCase):
 		)
 
 	def test_employee_salary_slip_read_permission(self):
-		emp_id = make_employee("test_employee_salary_slip_read_permission@salary.com")
+		emp_id = make_employee(
+			"test_employee_salary_slip_read_permission@salary.com", company="_Test Company"
+		)
 
 		salary_slip_test_employee = make_employee_salary_slip(
 			emp_id,
@@ -881,10 +1307,10 @@ class TestSalarySlip(FrappeTestCase):
 		# //// first: an employee still reads their own payslip. Drop this once the fork stops installing
 		# //// the theme in its CI, or the theme drops the rule.
 		salary_slip_test_employee.submit()
-		frappe.set_user("test_employee_salary_slip_read_permission@salary.com")
-		self.assertTrue(salary_slip_test_employee.has_permission("read"))
+		with self.set_user("test_employee_salary_slip_read_permission@salary.com"):
+			self.assertTrue(salary_slip_test_employee.has_permission("read"))
 
-	@change_settings("Payroll Settings", {"email_salary_slip_to_employee": 1})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"email_salary_slip_to_employee": 1})
 	def test_email_salary_slip(self):
 		frappe.db.delete("Email Queue")
 
@@ -896,7 +1322,7 @@ class TestSalarySlip(FrappeTestCase):
 
 		self.assertIsNotNone(get_email_by_subject("Salary Slip - from"))
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings", {"email_salary_slip_to_employee": 1, "email_template": "Salary Slip"}
 	)
 	def test_email_salary_slip_with_email_template(self):
@@ -910,7 +1336,7 @@ class TestSalarySlip(FrappeTestCase):
 
 		self.assertIsNotNone(get_email_by_subject("Test Salary Slip Email Template"))
 
-	@change_settings("Payroll Settings", {"email_salary_slip_to_employee": 1})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"email_salary_slip_to_employee": 1})
 	def test_cancel_salary_slip_deletes_unsent_email(self):
 		emp_id = make_employee("test_email_salary_slip@salary.com", company="_Test Company")
 		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Salary Slip Email")
@@ -927,7 +1353,7 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertFalse(frappe.db.exists("Email Queue", email_filters))
 		self.assertFalse(frappe.db.exists("Email Queue Recipient", {"parent": email_queue}))
 
-	@change_settings("Payroll Settings", {"email_salary_slip_to_employee": 1})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"email_salary_slip_to_employee": 1})
 	def test_cancel_salary_slip_keeps_sent_email(self):
 		emp_id = make_employee("test_email_salary_slip@salary.com", company="_Test Company")
 		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Salary Slip Email")
@@ -942,7 +1368,7 @@ class TestSalarySlip(FrappeTestCase):
 
 		self.assertTrue(frappe.db.exists("Email Queue", email_filters))
 
-	@change_settings("Payroll Settings", {"email_salary_slip_to_employee": 1})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"email_salary_slip_to_employee": 1})
 	def test_delete_salary_slip_deletes_unsent_email(self):
 		emp_id = make_employee("test_email_salary_slip@salary.com", company="_Test Company")
 		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Salary Slip Email")
@@ -967,82 +1393,26 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertFalse(frappe.db.exists("Email Queue", email_filters))
 		self.assertFalse(frappe.db.exists("Email Queue Recipient", {"parent": email_queue}))
 
-	@if_lending_app_installed
-	def test_loan_repayment_salary_slip(self):
-		from lending.loan_management.doctype.loan.test_loan import (
-			create_loan,
-			create_loan_accounts,
-			create_loan_product,
-			make_loan_disbursement_entry,
-			set_loan_settings_in_company,
-		)
-		from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_interest_accrual import (
-			process_loan_interest_accrual_for_term_loans,
-		)
+	@HRMSTestSuite.change_settings("System Settings", {"date_format": "dd-mm-yyyy"})
+	def test_pdf_password_uses_system_date_format(self):
+		emp_id = make_employee("test_pdf_password@salary.com", company="_Test Company")
 
-		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
+		# the format is cached per request, reset it so that the changed setting is picked up
+		frappe.local.user_date_format = None
+		self.addCleanup(setattr, frappe.local, "user_date_format", None)
 
-		set_loan_settings_in_company("_Test Company")
-		applicant = make_employee("test_loan_repayment_salary_slip@salary.com", company="_Test Company")
-
-		create_loan_accounts()
-
-		create_loan_product(
-			"Car Loan",
-			"Car Loan",
-			500000,
-			8.4,
-			is_term_loan=1,
-			disbursement_account="Disbursement Account - _TC",
-			payment_account="Payment Account - _TC",
-			loan_account="Loan Account - _TC",
-			interest_income_account="Interest Income Account - _TC",
-			penalty_income_account="Penalty Income Account - _TC",
-			repayment_schedule_type="Monthly as per repayment start date",
-		)
-
-		payroll_period = create_payroll_period(name="_Test Payroll Period", company="_Test Company")
-
-		make_salary_structure(
-			"Test Loan Repayment Salary Structure",
-			"Monthly",
-			employee=applicant,
-			currency="INR",
-			payroll_period=payroll_period,
-			company="_Test Company",
-		)
-
-		frappe.db.sql("delete from tabLoan where applicant = 'test_loan_repayment_salary_slip@salary.com'")
-		loan = create_loan(
-			applicant,
-			"Car Loan",
-			11000,
-			"Repay Over Number of Periods",
-			20,
-			posting_date=add_months(nowdate(), -1),
-		)
-		loan.repay_from_salary = 1
-		loan.submit()
-
-		make_loan_disbursement_entry(loan.name, loan.loan_amount, disbursement_date=add_months(nowdate(), -1))
-
-		process_loan_interest_accrual_for_term_loans(posting_date=nowdate())
-
-		ss = make_employee_salary_slip(applicant, "Monthly", "Test Loan Repayment Salary Structure")
-		ss.submit()
-
-		self.assertEqual(ss.total_loan_repayment, 592)
-		self.assertEqual(
-			ss.net_pay, (flt(ss.gross_pay) - (flt(ss.total_deduction) + flt(ss.total_loan_repayment)))
-		)
+		self.assertEqual(generate_password_for_pdf("{date_of_birth}", emp_id), "08-05-1990")
+		# the value is still a date, so attribute access and format specs keep working
+		self.assertEqual(generate_password_for_pdf("SAL-{date_of_birth.year}", emp_id), "SAL-1990")
+		self.assertEqual(generate_password_for_pdf("{date_of_birth:%d%m%Y}", emp_id), "08051990")
 
 	def test_payroll_frequency(self):
-		fiscal_year = get_fiscal_year(nowdate(), company=erpnext.get_default_company())[0]
+		fiscal_year = get_fiscal_year(nowdate(), company="_Test Company")[0]
 		month = "%02d" % getdate(nowdate()).month
 		m = get_month_details(fiscal_year, month)
 
 		for payroll_frequency in ["Monthly", "Bimonthly", "Fortnightly", "Weekly", "Daily"]:
-			emp_id = make_employee(payroll_frequency + "_test_employee@salary.com")
+			emp_id = make_employee(payroll_frequency + "_test_employee@salary.com", company="_Test Company")
 			ss = make_employee_salary_slip(
 				emp_id,
 				payroll_frequency,
@@ -1062,99 +1432,12 @@ class TestSalarySlip(FrappeTestCase):
 			elif payroll_frequency == "Daily":
 				self.assertEqual(ss.end_date, nowdate())
 
-	@if_lending_app_installed
-	def test_loan_write_off_salary_slip(self):
-		from lending.loan_management.doctype.loan.loan import make_loan_write_off
-		from lending.loan_management.doctype.loan.test_loan import (
-			create_loan,
-			create_loan_accounts,
-			create_loan_product,
-			create_repayment_entry,
-			make_loan_disbursement_entry,
-			set_loan_settings_in_company,
-		)
-		from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_interest_accrual import (
-			process_loan_interest_accrual_for_term_loans,
-		)
-
-		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
-
-		applicant = make_employee("test_loan_repayment_salary_slip@salary.com", company="_Test Company")
-		frappe.db.delete("Loan", {"applicant": applicant})
-		frappe.db.delete("Loan Application", {"applicant": applicant})
-		set_loan_settings_in_company("_Test Company")
-
-		create_loan_accounts()
-
-		create_loan_product(
-			"Personal Loan",
-			"Personal Loan",
-			12000,
-			0,
-			is_term_loan=1,
-			disbursement_account="Disbursement Account - _TC",
-			payment_account="Payment Account - _TC",
-			loan_account="Loan Account - _TC",
-			interest_income_account="Interest Income Account - _TC",
-			penalty_income_account="Penalty Income Account - _TC",
-			repayment_schedule_type="Monthly as per repayment start date",
-		)
-
-		payroll_period = create_payroll_period(name="_Test Payroll Period", company="_Test Company")
-
-		make_salary_structure(
-			"Test Loan Repayment Salary Structure",
-			"Monthly",
-			employee=applicant,
-			company="_Test Company",
-			currency="INR",
-			payroll_period=payroll_period,
-			from_date=payroll_period.start_date,
-		)
-
-		loan = create_loan(
-			applicant,
-			"Personal Loan",
-			12000,
-			"Repay Over Number of Periods",
-			12,
-			posting_date=payroll_period.start_date,
-			repayment_start_date=payroll_period.start_date,
-		)
-		loan.repay_from_salary = 1
-		loan.submit()
-
-		make_loan_disbursement_entry(loan.name, loan.loan_amount, disbursement_date=payroll_period.start_date)
-
-		process_loan_interest_accrual_for_term_loans(posting_date=add_months(payroll_period.start_date, 12))
-
-		repayment_entry = create_repayment_entry(
-			loan.name, applicant, add_months(payroll_period.start_date, 7), 7000
-		)
-		repayment_entry.submit()
-
-		we = make_loan_write_off(
-			loan.name, posting_date=add_months(payroll_period.start_date, 8), amount=5000
-		)
-		we.submit()
-
-		self.assertEqual(frappe.db.get_value("Loan", loan.name, "status"), "Closed")
-
-		ss = make_employee_salary_slip(
-			applicant,
-			"Monthly",
-			"Test Loan Repayment Salary Structure",
-			posting_date=add_months(payroll_period.start_date, 8),
-		)
-		ss.submit()
-
-		self.assertEqual(ss.total_loan_repayment, 0)
-
 	def test_multi_currency_salary_slip(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
 		applicant = make_employee("test_multi_currency_salary_slip@salary.com", company="_Test Company")
-		frappe.db.sql("""delete from `tabSalary Structure` where name='Test Multi Currency Salary Slip'""")
+		ss = frappe.qb.DocType("Salary Structure")
+		frappe.qb.from_(ss).delete().where(ss.name == "Test Multi Currency Salary Slip").run()
 		salary_structure = make_salary_structure(
 			"Test Multi Currency Salary Slip",
 			"Monthly",
@@ -1194,7 +1477,8 @@ class TestSalarySlip(FrappeTestCase):
 		)
 
 		# clear salary slip for this employee
-		frappe.db.sql("DELETE FROM `tabSalary Slip` where employee_name = 'test_ytd@salary.com'")
+		ss = frappe.qb.DocType("Salary Slip")
+		frappe.qb.from_(ss).delete().where(ss.employee_name == "test_ytd@salary.com").run()
 
 		create_salary_slips_for_payroll_period(
 			applicant, salary_structure.name, payroll_period, deduct_random=False, num=6
@@ -1238,7 +1522,8 @@ class TestSalarySlip(FrappeTestCase):
 		)
 
 		# clear salary slip for this employee
-		frappe.db.sql("DELETE FROM `tabSalary Slip` where employee_name = '%s'" % employee_name)
+		ss = frappe.qb.DocType("Salary Slip")
+		frappe.qb.from_(ss).delete().where(ss.employee_name == employee_name).run()
 
 		create_salary_slips_for_payroll_period(
 			applicant, salary_structure.name, payroll_period, deduct_random=False, num=3
@@ -1266,24 +1551,10 @@ class TestSalarySlip(FrappeTestCase):
 		# test the impact of tax exemption declaration, tax exemption proof submission
 		# and deduct check boxes in annual tax calculation
 		# as per assigned salary structure 40500 in monthly salary so 236000*5/100/12
-		frappe.db.sql("""delete from `tabPayroll Period`""")
-		frappe.db.sql("""delete from `tabSalary Component`""")
 
 		payroll_period = create_payroll_period()
-
-		create_tax_slab(payroll_period, allow_tax_exemption=True)
-
-		employee = make_employee("test_tax@salary.slip")
-		delete_docs = [
-			"Salary Slip",
-			"Additional Salary",
-			"Employee Tax Exemption Declaration",
-			"Employee Tax Exemption Proof Submission",
-			"Employee Benefit Claim",
-			"Salary Structure Assignment",
-		]
-		for doc in delete_docs:
-			frappe.db.sql(f"DELETE FROM `tab{doc}` WHERE employee='{employee}'")
+		create_tax_slab(payroll_period, allow_tax_exemption=True, currency="INR")
+		employee = make_employee("test_tax@salary.slip", company="_Test Company")
 
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
@@ -1292,9 +1563,9 @@ class TestSalarySlip(FrappeTestCase):
 			"Monthly",
 			other_details={"max_benefits": 100000},
 			test_tax=True,
-			include_flexi_benefits=True,
 			employee=employee,
 			payroll_period=payroll_period,
+			company="_Test Company",
 		)
 
 		# create salary slip for whole period deducting tax only on last period
@@ -1304,13 +1575,14 @@ class TestSalarySlip(FrappeTestCase):
 		)
 		tax_paid = get_tax_paid_in_period(employee)
 
-		annual_tax = 113589.0
+		annual_tax = 92789.0
 		try:
 			self.assertEqual(tax_paid, annual_tax)
 		except AssertionError:
 			print("\nSalary Slip - Annual tax calculation failed\n")
 			raise
-		frappe.db.sql("""delete from `tabSalary Slip` where employee=%s""", (employee))
+		ss = frappe.qb.DocType("Salary Slip")
+		frappe.qb.from_(ss).delete().where(ss.employee == employee).run()
 
 		# create exemption declaration so the tax amount varies
 		create_exemption_declaration(employee, payroll_period.name)
@@ -1321,7 +1593,7 @@ class TestSalarySlip(FrappeTestCase):
 		)
 		tax_paid = get_tax_paid_in_period(employee)
 
-		# No proof, benefit claim sumitted, total tax paid, should not change
+		# No proof, total tax paid, should not change
 		try:
 			self.assertEqual(tax_paid, annual_tax)
 		except AssertionError:
@@ -1331,11 +1603,8 @@ class TestSalarySlip(FrappeTestCase):
 		# Submit proof for total 120000
 		data["proof"] = create_proof_submission(employee, payroll_period, 120000)
 
-		# Submit benefit claim for total 50000
-		data["benefit-1"] = create_benefit_claim(employee, payroll_period, 15000, "Medical Allowance")
-		data["benefit-2"] = create_benefit_claim(employee, payroll_period, 35000, "Leave Travel Allowance")
-
-		frappe.db.sql("""delete from `tabSalary Slip` where employee=%s""", (employee))
+		ss = frappe.qb.DocType("Salary Slip")
+		frappe.qb.from_(ss).delete().where(ss.employee == employee).run()
 		data["deducted_dates"] = create_salary_slips_for_payroll_period(
 			employee, salary_structure.name, payroll_period
 		)
@@ -1343,18 +1612,20 @@ class TestSalarySlip(FrappeTestCase):
 
 		# total taxable income 416000, 166000 @ 5% ie. 8300
 		try:
-			self.assertEqual(tax_paid, 82389.0)
+			self.assertEqual(tax_paid, 71989.0)
 		except AssertionError:
 			print("\nSalary Slip - Tax calculation failed on following case\n", data, "\n")
 			raise
 
 		# create additional salary of 150000
-		frappe.db.sql("""delete from `tabSalary Slip` where employee=%s""", (employee))
-		data["additional-1"] = create_additional_salary(employee, payroll_period, 150000)
+		ss = frappe.qb.DocType("Salary Slip")
+		frappe.qb.from_(ss).delete().where(ss.employee == employee).run()
+		data["additional-1"] = create_additional_salary(employee, payroll_period, 150000, "_Test Company")
 		data["deducted_dates"] = create_salary_slips_for_payroll_period(
 			employee, salary_structure.name, payroll_period
 		)
 
+		annual_tax = 103189.0
 		# total taxable income 566000, 250000 @ 5%, 66000 @ 20%, 12500 + 13200
 		tax_paid = get_tax_paid_in_period(employee)
 		try:
@@ -1362,12 +1633,13 @@ class TestSalarySlip(FrappeTestCase):
 		except AssertionError:
 			print("\nSalary Slip - Tax calculation failed on following case\n", data, "\n")
 			raise
-		frappe.db.sql("""delete from `tabAdditional Salary` where employee=%s""", (employee))
+		add_sal = frappe.qb.DocType("Additional Salary")
+		frappe.qb.from_(add_sal).delete().where(add_sal.employee == employee).run()
 
 		# undelete fixture data
 		frappe.db.rollback()
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
 			"payroll_based_on": "Attendance",
@@ -1384,7 +1656,9 @@ class TestSalarySlip(FrappeTestCase):
 
 		month_start_date = get_first_day(nowdate())
 		joining_date = add_days(month_start_date, 3)
-		employee = make_employee("test_tax_for_mid_joinee@salary.com", date_of_joining=joining_date)
+		employee = make_employee(
+			"test_tax_for_mid_joinee@salary.com", date_of_joining=joining_date, company="_Test Company"
+		)
 
 		salary_structure = make_salary_structure(
 			"Structure to test tax",
@@ -1392,6 +1666,7 @@ class TestSalarySlip(FrappeTestCase):
 			test_tax=True,
 			from_date=joining_date,
 			employee=employee,
+			company="_Test Company",
 		)
 
 		ss = make_salary_slip(salary_structure.name, employee=employee)
@@ -1403,14 +1678,11 @@ class TestSalarySlip(FrappeTestCase):
 		)
 
 	def test_tax_for_recurring_additional_salary(self):
-		frappe.db.sql("""delete from `tabPayroll Period`""")
-		frappe.db.sql("""delete from `tabSalary Component`""")
+		payroll_period = create_payroll_period(company="_Test Company")
 
-		payroll_period = create_payroll_period()
+		create_tax_slab(payroll_period, allow_tax_exemption=True, currency="INR")
 
-		create_tax_slab(payroll_period, allow_tax_exemption=True)
-
-		employee = make_employee("test_tax@salary.slip")
+		employee = make_employee("test_tax@salary.slip", company="_Test Company")
 		delete_docs = [
 			"Salary Slip",
 			"Additional Salary",
@@ -1420,7 +1692,8 @@ class TestSalarySlip(FrappeTestCase):
 			"Salary Structure Assignment",
 		]
 		for doc in delete_docs:
-			frappe.db.sql(f"DELETE FROM `tab{doc}` WHERE employee='{employee}'")
+			dt = frappe.qb.DocType(doc)
+			frappe.qb.from_(dt).delete().where(dt.employee == employee).run()
 
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
@@ -1429,9 +1702,9 @@ class TestSalarySlip(FrappeTestCase):
 			"Monthly",
 			other_details={"max_benefits": 100000},
 			test_tax=True,
-			include_flexi_benefits=True,
 			employee=employee,
 			payroll_period=payroll_period,
+			company="_Test Company",
 		)
 
 		create_salary_slips_for_payroll_period(
@@ -1443,15 +1716,19 @@ class TestSalarySlip(FrappeTestCase):
 		annual_tax = 23196.0
 		self.assertEqual(tax_paid, annual_tax)
 
-		frappe.db.sql("""delete from `tabSalary Slip` where employee=%s""", (employee))
+		ss = frappe.qb.DocType("Salary Slip")
+		frappe.qb.from_(ss).delete().where(ss.employee == employee).run()
 
 		# ------------------------------------
 		# Recurring additional salary
 		start_date = add_months(payroll_period.start_date, 3)
 		end_date = add_months(payroll_period.start_date, 5)
-		create_recurring_additional_salary(employee, "Performance Bonus", 20000, start_date, end_date)
+		create_recurring_additional_salary(
+			employee, "Performance Bonus", 20000, start_date, end_date, "_Test Company"
+		)
 
-		frappe.db.sql("""delete from `tabSalary Slip` where employee=%s""", (employee))
+		ss = frappe.qb.DocType("Salary Slip")
+		frappe.qb.from_(ss).delete().where(ss.employee == employee).run()
 
 		create_salary_slips_for_payroll_period(
 			employee, salary_structure.name, payroll_period, deduct_random=False, num=4
@@ -1468,7 +1745,7 @@ class TestSalarySlip(FrappeTestCase):
 		from erpnext.projects.doctype.timesheet.test_timesheet import make_timesheet
 
 		emp = make_employee("test_employee_6@salary.com", company="_Test Company")
-		make_salary_structure_for_timesheet(emp)
+		make_salary_structure_for_timesheet(emp, "_Test Company")
 		timesheet = make_timesheet(emp, simulate=True, is_billable=1)
 		salary_slip = make_salary_slip_from_timesheet(timesheet.name)
 		salary_slip.submit()
@@ -1488,7 +1765,7 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(timesheet.status, "Submitted")
 
 	def test_do_not_show_statistical_component_in_slip(self):
-		emp_id = make_employee("test_statistical_component@salary.com")
+		emp_id = make_employee("test_statistical_component@salary.com", company="_Test Company")
 		new_ss = make_employee_salary_slip(
 			emp_id,
 			"Monthly",
@@ -1497,7 +1774,7 @@ class TestSalarySlip(FrappeTestCase):
 		components = [row.salary_component for row in new_ss.get("earnings")]
 		self.assertNotIn("Statistical Component", components)
 
-	@change_settings(
+	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{"payroll_based_on": "Attendance", "consider_unmarked_attendance_as": "Present"},
 	)
@@ -1510,7 +1787,7 @@ class TestSalarySlip(FrappeTestCase):
 			create_salary_structure_assignment,
 		)
 
-		emp = make_employee("test_statistical_component@salary.com")
+		emp = make_employee("test_statistical_component@salary.com", company="_Test Company")
 		first_sunday = get_first_sunday()
 		mark_attendance(emp, add_days(first_sunday, 1), "Absent", ignore_validate=True)
 		salary_structure = make_salary_structure_for_payment_days_based_component_dependency(
@@ -1548,8 +1825,10 @@ class TestSalarySlip(FrappeTestCase):
 		from hrms.payroll.doctype.payroll_period.payroll_period import get_period_factor
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
-		frappe.db.sql("DELETE FROM `tabPayroll Period` where company = '_Test Company'")
-		frappe.db.sql("DELETE FROM `tabIncome Tax Slab` where currency = 'INR'")
+		payroll_period_dt = frappe.qb.DocType("Payroll Period")
+		frappe.qb.from_(payroll_period_dt).delete().where(payroll_period_dt.company == "_Test Company").run()
+		income_tax_slab_dt = frappe.qb.DocType("Income Tax Slab")
+		frappe.qb.from_(income_tax_slab_dt).delete().where(income_tax_slab_dt.currency == "INR").run()
 
 		payroll_period = create_payroll_period(
 			name="_Test Payroll Period for Tax",
@@ -1565,7 +1844,9 @@ class TestSalarySlip(FrappeTestCase):
 		)
 		employee_doc = frappe.get_doc("Employee", emp)
 
-		tax_slab = create_tax_slab(payroll_period, effective_date="2022-04-01", allow_tax_exemption=True)
+		tax_slab = create_tax_slab(
+			payroll_period, effective_date="2022-04-01", allow_tax_exemption=True, currency="INR"
+		)
 
 		effective_date = frappe.db.get_value("Income Tax Slab", tax_slab, "effective_from")
 
@@ -1634,8 +1915,10 @@ class TestSalarySlip(FrappeTestCase):
 			if deduction.salary_component == "TDS":
 				self.assertEqual(deduction.amount, 7691.0)
 
-		frappe.db.sql("DELETE FROM `tabPayroll Period` where company = '_Test Company'")
-		frappe.db.sql("DELETE FROM `tabIncome Tax Slab` where currency = 'INR'")
+		payroll_period_dt = frappe.qb.DocType("Payroll Period")
+		frappe.qb.from_(payroll_period_dt).delete().where(payroll_period_dt.company == "_Test Company").run()
+		income_tax_slab_dt = frappe.qb.DocType("Income Tax Slab")
+		frappe.qb.from_(income_tax_slab_dt).delete().where(income_tax_slab_dt.currency == "INR").run()
 
 	def test_income_tax_breakup_fields(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
@@ -1647,8 +1930,11 @@ class TestSalarySlip(FrappeTestCase):
 			date_of_joining="2021-01-01",
 		)
 
-		payroll_period = frappe.get_last_doc("Payroll Period", filters={"company": "_Test Company"})
-		create_tax_slab(payroll_period, effective_date=payroll_period.start_date, allow_tax_exemption=True)
+		payroll_period = frappe.get_doc("Payroll Period", "_Test Payroll Period")
+
+		create_tax_slab(
+			payroll_period, effective_date=payroll_period.start_date, allow_tax_exemption=True, currency="INR"
+		)
 
 		salary_structure_name = "Test Salary Structure to test Income Tax Breakup"
 		if not frappe.db.exists("Salary Structure", salary_structure_name):
@@ -1686,21 +1972,24 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(salary_slip.annual_taxable_amount, 1063600.0)
 		self.assertEqual(flt(salary_slip.income_tax_deducted_till_date, 2), monthly_tax_amount)
 		self.assertEqual(flt(salary_slip.current_month_income_tax, 2), monthly_tax_amount)
-		self.assertEqual(flt(salary_slip.future_income_tax_deductions, 2), 125439.65)
-		self.assertEqual(flt(salary_slip.total_income_tax, 2), 136843.25)
+		self.assertEqual(flt(salary_slip.future_income_tax_deductions, 2), 125439.6)
+		self.assertEqual(flt(salary_slip.total_income_tax, 2), 136843.2)
 
 	def test_income_tax_breakup_when_tax_added_via_additional_salary(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
-		# frappe.db.delete("Income Tax Slab", {"currency": "INR"})
+		frappe.db.delete("Income Tax Slab", {"currency": "INR"})
 		emp = make_employee(
 			"test_employee_ss_income_tax_breakup_added_via_addnl_salary@salary.com",
 			company="_Test Company",
 			date_of_joining="2021-01-01",
 		)
 
-		payroll_period = frappe.get_last_doc("Payroll Period", filters={"company": "_Test Company"})
-		create_tax_slab(payroll_period, effective_date=payroll_period.start_date, allow_tax_exemption=True)
+		payroll_period = frappe.get_doc("Payroll Period", "_Test Payroll Period")
+
+		create_tax_slab(
+			payroll_period, effective_date=payroll_period.start_date, allow_tax_exemption=True, currency="INR"
+		)
 
 		salary_structure_name = "Test Salary Structure to test Income Tax Breakup added via addnl salary"
 		if not frappe.db.exists("Salary Structure", salary_structure_name):
@@ -1741,8 +2030,182 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(salary_slip.annual_taxable_amount, 1063600.0)
 		self.assertEqual(flt(salary_slip.income_tax_deducted_till_date, 2), monthly_tax_amount)
 		self.assertEqual(flt(salary_slip.current_month_income_tax, 2), monthly_tax_amount)
-		self.assertEqual(flt(salary_slip.future_income_tax_deductions, 2), 124843.25)  # as 136843.25 - 12000
-		self.assertEqual(flt(salary_slip.total_income_tax, 2), 136843.25)
+		self.assertEqual(flt(salary_slip.future_income_tax_deductions, 2), 124843.2)  # as 136843.2 - 12000
+		self.assertEqual(flt(salary_slip.total_income_tax, 2), 136843.2)
+
+	def test_income_tax_unchanged_on_submit_with_exempted_additional_deduction(self):
+		from hrms.payroll.doctype.payroll_entry.test_payroll_entry import make_payroll_entry
+		from hrms.payroll.doctype.salary_structure.test_salary_structure import (
+			create_salary_structure_assignment,
+			make_salary_structure,
+		)
+		from hrms.tests.test_utils import create_department
+
+		frappe.db.delete("Income Tax Slab", {"currency": "INR"})
+		# Two dedicated departments so the Payroll Entry below can filter to only emp2.
+		emp1_department = create_department("Issue 70232 Direct Submission Department")
+		emp2_department = create_department("Issue 70232 Payroll Entry Department")
+
+		emp = make_employee(
+			"test_employee_ss_exempted_addnl_deduction@salary.com",
+			company="_Test Company",
+			department=emp1_department,
+			date_of_joining="2021-01-01",
+		)
+		# Force the department even if the employee existed from a prior test run.
+		frappe.db.set_value("Employee", emp, "department", emp1_department)
+
+		# Clean up any state left from prior runs of this test so the slip/payroll-entry
+		# inserts below don't collide with the "already created for this period" check.
+		for table in ("Salary Slip", "Additional Salary", "Salary Structure Assignment"):
+			dt = frappe.qb.DocType(table)
+			frappe.qb.from_(dt).delete().where(dt.employee == emp).run()
+
+		payroll_period = frappe.get_doc("Payroll Period", "_Test Payroll Period")
+
+		create_tax_slab(
+			payroll_period,
+			effective_date=payroll_period.start_date,
+			allow_tax_exemption=True,
+			currency="INR",
+		)
+
+		salary_structure_name = "Test Salary Structure - Exempted Additional Deduction"
+		if frappe.db.exists("Salary Structure", salary_structure_name):
+			frappe.db.delete("Salary Structure", salary_structure_name)
+
+		salary_structure_doc = make_salary_structure(
+			salary_structure_name,
+			"Monthly",
+			company="_Test Company",
+			employee=emp,
+			from_date=payroll_period.start_date,
+			payroll_period=payroll_period,
+			test_tax=True,
+			base=200000,  # high base so TDS is non-zero under the default slabs
+		)
+
+		# Deduction component marked as exempted from income tax (e.g., Car Lease Deduction).
+		exempted_component = "Car Lease Deduction"
+		make_salary_component(
+			[
+				{
+					"salary_component": exempted_component,
+					"abbr": "CLD",
+					"type": "Deduction",
+					"exempted_from_income_tax": 1,
+					"depends_on_payment_days": 0,
+				}
+			],
+			False,
+			company_list=["_Test Company"],
+		)
+
+		def create_exempted_additional_salary(employee):
+			frappe.get_doc(
+				{
+					"doctype": "Additional Salary",
+					"employee": employee,
+					"company": "_Test Company",
+					"salary_component": exempted_component,
+					"amount": 25000,
+					"type": "Deduction",
+					"payroll_date": payroll_period.start_date,
+					"currency": "INR",
+				}
+			).submit()
+
+		create_exempted_additional_salary(emp)
+
+		salary_slip = make_salary_slip(
+			salary_structure_doc.name, employee=emp, posting_date=payroll_period.start_date
+		)
+
+		def get_tds(doc):
+			for d in doc.deductions:
+				if d.salary_component == "TDS":
+					return flt(d.amount, 2)
+			return 0.0
+
+		salary_slip.submit()
+		salary_slip.reload()
+
+		tds_after_save = get_tds(salary_slip)
+		current_month_tax_after = flt(salary_slip.current_month_income_tax, 2)
+		total_income_tax_after = flt(salary_slip.total_income_tax, 2)
+		annual_taxable_after = flt(salary_slip.annual_taxable_amount, 2)
+		deductions_before_tax_after = flt(salary_slip.deductions_before_tax_calculation, 2)
+
+		# Reproduce the same scenario via Payroll Entry for a second employee
+		# and verify both submitted slips produce identical income tax values.
+		default_payable = frappe.db.get_value("Company", "_Test Company", "default_payroll_payable_account")
+		if not default_payable:
+			create_account(
+				account_name="_Test Payroll Payable",
+				company="_Test Company",
+				parent_account="Current Liabilities - _TC",
+				account_type="Payable",
+			)
+			default_payable = "_Test Payroll Payable - _TC"
+			frappe.db.set_value(
+				"Company", "_Test Company", "default_payroll_payable_account", default_payable
+			)
+		if frappe.db.get_value("Account", default_payable, "account_type") != "Payable":
+			frappe.db.set_value("Account", default_payable, "account_type", "Payable")
+
+		emp2 = make_employee(
+			"test_employee2_ss_exempted_addnl_deduction@salary.com",
+			company="_Test Company",
+			department=emp2_department,
+			date_of_joining="2021-01-01",
+		)
+		# Force the department even if the employee existed from a prior test run.
+		frappe.db.set_value("Employee", emp2, "department", emp2_department)
+
+		# Clean up any state left from prior runs of this test for emp2 too.
+		for table in ("Salary Slip", "Additional Salary", "Salary Structure Assignment"):
+			dt = frappe.qb.DocType(table)
+			frappe.qb.from_(dt).delete().where(dt.employee == emp2).run()
+
+		create_salary_structure_assignment(
+			emp2,
+			salary_structure_doc.name,
+			from_date=payroll_period.start_date,
+			company="_Test Company",
+			currency="INR",
+			payroll_period=payroll_period,
+			base=200000,
+		)
+		create_exempted_additional_salary(emp2)
+
+		payroll_entry = make_payroll_entry(
+			start_date=payroll_period.start_date,
+			end_date=get_last_day(payroll_period.start_date),
+			payable_account=default_payable,
+			currency="INR",
+			company="_Test Company",
+			department=emp2_department,
+			cost_center="Main - _TC",
+		)
+
+		emp2_slip_name = frappe.db.get_value(
+			"Salary Slip", {"payroll_entry": payroll_entry.name, "employee": emp2}
+		)
+		self.assertTrue(
+			emp2_slip_name,
+			"Payroll Entry did not create a Salary Slip for the second employee",
+		)
+		emp2_slip = frappe.get_doc("Salary Slip", emp2_slip_name)
+
+		self.assertEqual(
+			get_tds(emp2_slip),
+			tds_after_save,
+			"TDS on Payroll-Entry-submitted slip does not match the directly-submitted slip",
+		)
+		self.assertEqual(flt(emp2_slip.current_month_income_tax, 2), current_month_tax_after)
+		self.assertEqual(flt(emp2_slip.total_income_tax, 2), total_income_tax_after)
+		self.assertEqual(flt(emp2_slip.annual_taxable_amount, 2), annual_taxable_after)
+		self.assertEqual(flt(emp2_slip.deductions_before_tax_calculation, 2), deductions_before_tax_after)
 
 	def test_consistent_future_earnings_irrespective_of_payment_days(self):
 		"""
@@ -1776,7 +2239,7 @@ class TestSalarySlip(FrappeTestCase):
 			start_date="2024-07-16",
 			end_date="2025-07-15",
 		)
-		emp_id = make_employee("test_mid_month_payroll@salary.com")
+		emp_id = make_employee("test_mid_month_payroll@salary.com", company="_Test Company")
 
 		period_factor = get_period_factor(
 			emp_id,
@@ -1852,8 +2315,6 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(rounded(salary_slip.current_month_income_tax), tax)
 		self.assertEqual(rounded(salary_slip.income_tax_deducted_till_date), tax)
 
-		frappe.db.rollback()
-
 	def test_tax_in_relieving_month_when_tax_depends_on_payment_days(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
@@ -1880,11 +2341,9 @@ class TestSalarySlip(FrappeTestCase):
 		tax = next(d.amount for d in salary_slip.deductions if d.salary_component == "TDS")
 		self.assertEqual(tax, rounded(salary_slip.total_structured_tax_amount))
 
-		frappe.db.rollback()
-
-	@change_settings("Payroll Settings", {"payroll_based_on": "Leave"})
+	@HRMSTestSuite.change_settings("Payroll Settings", {"payroll_based_on": "Leave"})
 	def test_lwp_calculation_based_on_relieving_date(self):
-		emp_id = make_employee("test_lwp_based_on_relieving_date@salary.com")
+		emp_id = make_employee("test_lwp_based_on_relieving_date@salary.com", company="_Test Company")
 		frappe.db.set_value("Employee", emp_id, {"relieving_date": None, "status": "Active"})
 		frappe.db.set_value("Leave Type", "Leave Without Pay", "include_holiday", 0)
 
@@ -1982,36 +2441,36 @@ class TestSalarySlip(FrappeTestCase):
 
 				self.assertEqual(earning.default_amount, 19000)
 
-	@change_settings("Payroll Settings", {"payroll_based_on": "Attendance"})
-	def test_default_amount_unaffected_by_leave_without_pay(self):
+	def test_ctc_in_statistical_component_formula(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 			create_salary_structure_assignment,
 		)
 
-		emp = make_employee("test_default_amount_lwp@salary.com", company="_Test Company")
-		first_sunday = get_first_sunday()
-		mark_attendance(emp, add_days(first_sunday, 1), "Absent", ignore_validate=True)
-
-		# base = 50000
-		salary_structure = make_salary_structure_for_payment_days_based_component_dependency(
-			test_payment_days_in_formula=True
+		emp = make_employee(
+			"test_ctc_statistical_component@salary.com",
+			company="_Test Company",
+			ctc=15000,
 		)
+
+		salary_structure_doc = make_salary_structure_for_statistical_component(
+			"_Test Company", sc_formula="ctc"
+		)
+
 		create_salary_structure_assignment(
-			emp, salary_structure.name, company="_Test Company", currency="INR"
+			employee=emp,
+			salary_structure=salary_structure_doc.name,
+			company="_Test Company",
+			currency="INR",
+			base=40000,
 		)
 
-		ss = make_salary_slip_for_payment_days_dependency_test(
-			"test_default_amount_lwp@salary.com", salary_structure.name
-		)
-		self.assertLess(ss.payment_days, ss.total_working_days)
+		salary_slip = make_salary_slip(salary_structure_doc.name, employee=emp, posting_date=nowdate())
 
-		other_allowance = next(
-			e for e in ss.earnings if e.salary_component == "Other Allowance - Payment Days"
-		)
-
-		# default_amount = base - P_HRA = 50000 - (50000 * 0.20) = 40000, unaffected by lwp
-		self.assertEqual(other_allowance.default_amount, 40000)
-		self.assertLess(other_allowance.amount, other_allowance.default_amount)
+		for earning in salary_slip.earnings:
+			if earning.salary_component == "Leave Travel Allowance":
+				# SC (statistical) = ctc = 15000
+				# LTA = base - SC = 40000 - 15000 = 25000
+				self.assertEqual(earning.amount, 25000)
 
 	def test_variable_tax_component(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
@@ -2140,9 +2599,11 @@ class TestSalarySlip(FrappeTestCase):
 			date_of_joining="2021-01-01",
 		)
 
-		payroll_period = frappe.get_last_doc("Payroll Period", filters={"company": "_Test Company"})
+		payroll_period = frappe.get_doc("Payroll Period", "_Test Payroll Period")
 
-		create_tax_slab(payroll_period, effective_date=payroll_period.start_date, apply_tax_relief=True)
+		create_tax_slab(
+			payroll_period, effective_date=payroll_period.start_date, apply_tax_relief=True, currency="INR"
+		)
 
 		salary_structure_doc = make_salary_structure(
 			"Test Tax Relief",
@@ -2170,6 +2631,13 @@ class TestSalarySlip(FrappeTestCase):
 		total_income_tax += total_income_tax * 0.04  # add cess
 
 		self.assertEqual(salary_slip.total_income_tax, total_income_tax)
+
+	def test_status_on_discard(self):
+		salary_slip = make_salary_slip_with_non_taxable_component()
+		salary_slip.save()
+		salary_slip.discard()
+		salary_slip.reload()
+		self.assertEqual(salary_slip.status, "Cancelled")
 
 	def test_salary_component_for_payment_days_zero(self):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import (
@@ -2282,7 +2750,7 @@ class TestSalarySlip(FrappeTestCase):
 				"overwrite_salary_structure_amount": 1,
 				"amount": 0,
 				"payroll_date": payroll_period.start_date,
-				"currency": erpnext.get_default_currency(),
+				"currency": "INR",
 			}
 		).submit()
 
@@ -2295,7 +2763,7 @@ class TestSalarySlip(FrappeTestCase):
 		self.assertEqual(earnings["Allowance"], 0.0)
 
 
-class TestSalarySlipSafeEval(FrappeTestCase):
+class TestSalarySlipSafeEval(HRMSTestSuite):
 	def test_safe_eval_for_salary_slip(self):
 		TEST_CASES = {
 			"1+1": 2,
@@ -2380,6 +2848,7 @@ def make_employee_salary_slip(
 		company=employee.company,
 		from_date=posting_date,
 		payroll_period=payroll_period,
+		currency="INR",
 	)
 	salary_slip_name = frappe.db.get_value("Salary Slip", {"employee": emp_id})
 
@@ -2412,6 +2881,8 @@ def make_salary_component(salary_components, test_tax, company_list=None):
 				salary_component["condition"] = ""
 
 		salary_component["salary_component_abbr"] = salary_component["abbr"]
+		if salary_component.get("arrear_component"):
+			salary_component["arrear_component"] = 1
 		doc = frappe.new_doc("Salary Component")
 		doc.update(salary_component)
 		doc.insert()
@@ -2420,10 +2891,13 @@ def make_salary_component(salary_components, test_tax, company_list=None):
 
 
 def set_salary_component_account(sal_comp, company_list=None):
-	company = erpnext.get_default_company()
+	company = "_Test Company"
 
 	if company_list and company and company not in company_list:
 		company_list.append(company)
+	# sometimes company_list is [] and not None and that's intended (yes it's a tech debt, no I didn't write it and yes I'll fix it) hence the explicit None check
+	if company_list is None:
+		company_list = ["_Test Company"]
 
 	if not isinstance(sal_comp, Document):
 		sal_comp = frappe.get_doc("Salary Component", sal_comp)
@@ -2464,7 +2938,8 @@ def make_earning_salary_component(
 	setup=False,
 	test_tax=False,
 	company_list=None,
-	include_flexi_benefits=False,
+	test_accrual_component=False,
+	test_arrear=False,
 	test_statistical_comp=False,
 ):
 	data = [
@@ -2475,6 +2950,8 @@ def make_earning_salary_component(
 			"formula": "base",
 			"type": "Earning",
 			"amount_based_on_formula": 1,
+			"arrear_component": 1 if test_arrear else 0,
+			"depends_on_payment_days": 1,
 		},
 		{"salary_component": "HRA", "abbr": "H", "amount": 3000, "type": "Earning"},
 		{
@@ -2486,6 +2963,7 @@ def make_earning_salary_component(
 			"type": "Earning",
 			"amount_based_on_formula": 1,
 			"depends_on_payment_days": 0,
+			"arrear_component": 1 if test_arrear else 0,
 		},
 		{"salary_component": "Leave Encashment", "abbr": "LE", "type": "Earning"},
 		{
@@ -2520,29 +2998,21 @@ def make_earning_salary_component(
 			"remove_if_zero_valued": 1,
 		},
 	]
-	if include_flexi_benefits:
+
+	if test_accrual_component:
 		data.extend(
 			[
 				{
-					"salary_component": "Leave Travel Allowance",
-					"abbr": "B",
-					"is_flexible_benefit": 1,
+					"salary_component": "Accrued Earnings",
+					"abbr": "AC",
 					"type": "Earning",
-					"pay_against_benefit_claim": 1,
-					"max_benefit_amount": 100000,
-					"depends_on_payment_days": 0,
-				},
-				{
-					"salary_component": "Medical Allowance",
-					"abbr": "B",
-					"is_flexible_benefit": 1,
-					"pay_against_benefit_claim": 0,
-					"type": "Earning",
-					"max_benefit_amount": 15000,
-					"depends_on_payment_days": 1,
-				},
+					"accrual_component": 1,
+					"amount": 1000,
+					"arrear_component": 1,
+				}
 			]
 		)
+
 	if test_tax:
 		data.extend(
 			[
@@ -2553,27 +3023,22 @@ def make_earning_salary_component(
 	if setup or test_tax:
 		make_salary_component(data, test_tax, company_list)
 
-	data.append(
-		{
-			"salary_component": "Basic Salary",
-			"abbr": "BS",
-			"condition": "base < 10000",
-			"formula": "base*.2",
-			"type": "Earning",
-			"amount_based_on_formula": 1,
-		}
-	)
 	return data
 
 
-def make_deduction_salary_component(setup=False, test_tax=False, company_list=None):
+def make_deduction_salary_component(
+	setup=False, test_tax=False, company_list=None, test_salary_structure_arrear=False
+):
 	data = [
 		{
 			"salary_component": "Professional Tax",
 			"abbr": "PT",
 			"type": "Deduction",
-			"amount": 200,
+			"amount": 300
+			if test_salary_structure_arrear
+			else 200,  # setting a different amount to test salary structure arrear calculation
 			"exempted_from_income_tax": 1,
+			"arrear_component": 1,
 		}
 	]
 	if not test_tax:
@@ -2604,13 +3069,77 @@ def make_deduction_salary_component(setup=False, test_tax=False, company_list=No
 	return data
 
 
+def make_employee_benefit_earning_components(
+	setup=False, test_tax=False, company_list=None, test_arrear=False
+):
+	if setup:
+		data = [
+			{
+				"salary_component": "Leave Travel Allowance",
+				"abbr": "LTA",
+				"is_flexible_benefit": 1,
+				"type": "Earning",
+				"payout_method": "Allow claim for full benefit amount",
+				"max_benefit_amount": 50000,
+				"accrual_component": 0,
+			},
+			{
+				"salary_component": "Mediclaim Allowance",
+				"abbr": "MA",
+				"is_flexible_benefit": 1,
+				"type": "Earning",
+				"payout_method": "Accrue per cycle, pay only on claim",
+				"final_cycle_accrual_payout": 1,
+				"accrual_component": 1,
+			},
+			{
+				"salary_component": "Internet Reimbursement",
+				"abbr": "IR",
+				"is_flexible_benefit": 1,
+				"type": "Earning",
+				"payout_method": "Accrue and payout at end of payroll period",
+				"accrual_component": 1,
+			},
+		]
+
+		if test_arrear:
+			data[1].update(
+				{
+					"arrear_component": 1,
+					"depends_on_payment_days": 1,
+				}
+			)
+
+		make_salary_component(data, test_tax, company_list)
+
+	data = [
+		{
+			"salary_component": "Leave Travel Allowance",
+			"amount": 50000,
+		},
+		{
+			"salary_component": "Mediclaim Allowance",
+			"amount": 24000,
+		},
+		{
+			"salary_component": "Internet Reimbursement",
+			"amount": 12000,
+		},
+	]
+
+	return data
+
+
 def get_tax_paid_in_period(employee):
-	tax_paid_amount = frappe.db.sql(
-		"""select sum(sd.amount) from `tabSalary Detail`
-		sd join `tabSalary Slip` ss where ss.name=sd.parent and ss.employee=%s
-		and ss.docstatus=1 and sd.salary_component='TDS'""",
-		(employee),
-	)
+	sd = frappe.qb.DocType("Salary Detail")
+	ss = frappe.qb.DocType("Salary Slip")
+	tax_paid_amount = (
+		frappe.qb.from_(sd)
+		.join(ss)
+		.on(ss.name == sd.parent)
+		.select(Sum(sd.amount))
+		.where((ss.employee == employee) & (ss.docstatus == 1) & (sd.salary_component == "TDS"))
+	).run()
 	return tax_paid_amount[0][0]
 
 
@@ -2621,8 +3150,8 @@ def create_exemption_declaration(employee, payroll_period):
 			"doctype": "Employee Tax Exemption Declaration",
 			"employee": employee,
 			"payroll_period": payroll_period,
-			"company": erpnext.get_default_company(),
-			"currency": erpnext.get_default_currency(),
+			"company": "_Test Company",
+			"currency": "INR",
 		}
 	)
 	declaration.append(
@@ -2644,7 +3173,7 @@ def create_proof_submission(employee, payroll_period, amount):
 			"employee": employee,
 			"payroll_period": payroll_period.name,
 			"submission_date": submission_date,
-			"currency": erpnext.get_default_currency(),
+			"currency": "INR",
 		}
 	)
 	proof_submission.append(
@@ -2660,21 +3189,6 @@ def create_proof_submission(employee, payroll_period, amount):
 	return submission_date
 
 
-def create_benefit_claim(employee, payroll_period, amount, component):
-	claim_date = add_months(payroll_period.start_date, random.randint(0, 11))
-	frappe.get_doc(
-		{
-			"doctype": "Employee Benefit Claim",
-			"employee": employee,
-			"claimed_amount": amount,
-			"claim_date": claim_date,
-			"earning_component": component,
-			"currency": erpnext.get_default_currency(),
-		}
-	).submit()
-	return claim_date
-
-
 def create_tax_slab(
 	payroll_period,
 	effective_date=None,
@@ -2685,7 +3199,7 @@ def create_tax_slab(
 	apply_tax_relief=False,
 ):
 	if not currency:
-		currency = erpnext.get_default_currency()
+		currency = "INR"
 
 	if company:
 		currency = erpnext.get_company_currency(company)
@@ -2752,7 +3266,6 @@ def create_salary_slips_for_payroll_period(
 			posting_date = add_months(posting_date, 1)
 		if i == 11:
 			slip.deduct_tax_for_unsubmitted_tax_exemption_proof = 1
-			slip.deduct_tax_for_unclaimed_employee_benefits = 1
 		if deduct_random and not random.randint(0, 2):
 			slip.deduct_tax_for_unsubmitted_tax_exemption_proof = 1
 			deducted_dates.append(posting_date)
@@ -2765,18 +3278,18 @@ def create_salary_slips_for_payroll_period(
 	return deducted_dates
 
 
-def create_additional_salary(employee, payroll_period, amount):
+def create_additional_salary(employee, payroll_period, amount, company):
 	salary_date = add_months(payroll_period.start_date, random.randint(0, 11))
 	frappe.get_doc(
 		{
 			"doctype": "Additional Salary",
 			"employee": employee,
-			"company": erpnext.get_default_company(),
+			"company": company,
 			"salary_component": "Performance Bonus",
 			"payroll_date": salary_date,
 			"amount": amount,
 			"type": "Earning",
-			"currency": erpnext.get_default_currency(),
+			"currency": "INR",
 		}
 	).submit()
 	return salary_date
@@ -2797,18 +3310,16 @@ def make_leave_application(
 	create_user("test@example.com")
 
 	leave_application = frappe.get_doc(
-		dict(
-			doctype="Leave Application",
-			employee=employee,
-			leave_type=leave_type,
-			from_date=from_date,
-			to_date=to_date,
-			half_day=half_day,
-			half_day_date=half_day_date,
-			company=company or erpnext.get_default_company() or "_Test Company",
-			status="Approved",
-			leave_approver="test@example.com",
-		)
+		doctype="Leave Application",
+		employee=employee,
+		leave_type=leave_type,
+		from_date=from_date,
+		to_date=to_date,
+		half_day=half_day,
+		half_day_date=half_day_date,
+		company=company or "_Test Company" or "_Test Company",
+		status=status or "Approved",
+		leave_approver=leave_approver or "test@example.com",
 	).insert()
 
 	if submit:
@@ -2817,38 +3328,8 @@ def make_leave_application(
 	return leave_application
 
 
-def setup_test():
-	make_earning_salary_component(setup=True, company_list=["_Test Company"])
-	make_deduction_salary_component(setup=True, company_list=["_Test Company"])
-
-	for dt in [
-		"Leave Application",
-		"Leave Allocation",
-		"Salary Slip",
-		"Attendance",
-		"Additional Salary",
-		"Employee Tax Exemption Declaration",
-		"Employee Tax Exemption Proof Submission",
-		"Employee Benefit Claim",
-		"Salary Structure Assignment",
-		"Payroll Period",
-	]:
-		frappe.db.sql("delete from `tab%s`" % dt)
-
-	make_holiday_list()
-	make_payroll_period()
-
-	frappe.db.set_value(
-		"Company", erpnext.get_default_company(), "default_holiday_list", "Salary Slip Test Holiday List"
-	)
-
-	frappe.db.set_single_value("Payroll Settings", "email_salary_slip_to_employee", 0)
-	frappe.db.set_single_value("HR Settings", "leave_status_notification_template", None)
-	frappe.db.set_single_value("HR Settings", "leave_approval_notification_template", None)
-
-
-def make_payroll_period():
-	default_company = erpnext.get_default_company()
+def make_payroll_period(company=None):
+	default_company = company or "_Test Company"
 	company_based_payroll_period = {
 		default_company: f"_Test Payroll Period {default_company}",
 		"_Test Company": "_Test Payroll Period",
@@ -2867,10 +3348,35 @@ def make_payroll_period():
 			create_payroll_period(company=company, name=company_based_payroll_period[company])
 
 
+def setup_employee_with_half_day_holiday(list_name: str, employee_email: str) -> tuple[str, str]:
+	"""Creates a holiday list with weekly offs and one half day holiday, assigned to a new employee.
+
+	Returns the employee and the half day holiday date."""
+	from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
+		create_holiday_list_assignment,
+	)
+
+	holiday_list = make_holiday_list(list_name)
+	# the day after the first weekly off, so that it does not fall on one
+	half_day_holiday = add_days(get_first_sunday(holiday_list), 1)
+	add_date_to_holiday_list(half_day_holiday, holiday_list, is_half_day=1)
+
+	emp_id = make_employee(
+		employee_email,
+		relieving_date=None,
+		status="Active",
+		company="_Test Company",
+		holiday_list=holiday_list,
+	)
+	create_holiday_list_assignment("Employee", emp_id, holiday_list)
+
+	return emp_id, half_day_holiday
+
+
 def make_holiday_list(
 	list_name=None, from_date=None, to_date=None, add_weekly_offs=True, weekly_off_days=None
 ):
-	fiscal_year = get_fiscal_year(nowdate(), company=erpnext.get_default_company())
+	fiscal_year = get_fiscal_year(nowdate(), company="_Test Company")
 	name = list_name or "Salary Slip Test Holiday List"
 
 	frappe.delete_doc_if_exists("Holiday List", name, force=True)
@@ -2897,9 +3403,7 @@ def make_holiday_list(
 	return holiday_list
 
 
-def make_salary_structure_for_payment_days_based_component_dependency(
-	test_statistical_comp=False, test_payment_days_in_formula=False
-):
+def make_salary_structure_for_payment_days_based_component_dependency(test_statistical_comp=False):
 	earnings = [
 		{
 			"salary_component": "Basic Salary - Payment Days",
@@ -2937,17 +3441,6 @@ def make_salary_structure_for_payment_days_based_component_dependency(
 					"depends_on_payment_days": 0,
 				},
 			]
-		)
-	if test_payment_days_in_formula:
-		earnings.append(
-			{
-				"salary_component": "Other Allowance - Payment Days",
-				"abbr": "P_OA",
-				"type": "Earning",
-				"amount_based_on_formula": 1,
-				"depends_on_payment_days": 0,
-				"formula": "(base/total_working_days*payment_days) - P_HRA",
-			}
 		)
 
 	make_salary_component(earnings, False, company_list=["_Test Company"])
@@ -3024,14 +3517,14 @@ def create_recurring_additional_salary(employee, salary_component, amount, from_
 		{
 			"doctype": "Additional Salary",
 			"employee": employee,
-			"company": company or erpnext.get_default_company(),
+			"company": company or "_Test Company",
 			"salary_component": salary_component,
 			"is_recurring": 1,
 			"from_date": from_date,
 			"to_date": to_date,
 			"amount": amount,
 			"type": "Earning",
-			"currency": erpnext.get_default_currency(),
+			"currency": "INR",
 		}
 	).submit()
 
@@ -3059,7 +3552,7 @@ def make_salary_structure_for_timesheet(employee, company=None):
 
 	if not frappe.db.get_value("Salary Structure Assignment", {"employee": employee, "docstatus": 1}):
 		frappe.db.set_value("Employee", employee, "date_of_joining", add_months(nowdate(), -5))
-		create_salary_structure_assignment(employee, salary_structure.name)
+		create_salary_structure_assignment(employee, salary_structure.name, currency="INR")
 
 	return salary_structure
 
@@ -3146,7 +3639,7 @@ def create_additional_salary_for_income_tax(employee, payroll_period, company):
 	add_sal.submit()
 
 
-def make_salary_structure_for_statistical_component(company):
+def make_salary_structure_for_statistical_component(company, sc_formula="base - BSC - HRAC"):
 	earnings = [
 		{
 			"salary_component": "Basic Component",
@@ -3160,7 +3653,7 @@ def make_salary_structure_for_statistical_component(company):
 			"salary_component": "Statistical Component",
 			"abbr": "SC",
 			"type": "Earning",
-			"formula": "base - BSC - HRAC",
+			"formula": sc_formula,
 			"statistical_component": 1,
 			"amount_based_on_formula": 1,
 			"depends_on_payment_days": 0,
@@ -3229,8 +3722,10 @@ def make_salary_slip_with_non_taxable_component() -> SalarySlip:
 		date_of_joining="2021-01-01",
 	)
 
-	payroll_period = frappe.get_last_doc("Payroll Period", filters={"company": "_Test Company"})
-	create_tax_slab(payroll_period, effective_date=payroll_period.start_date, allow_tax_exemption=True)
+	payroll_period = frappe.get_doc("Payroll Period", "_Test Payroll Period")
+	create_tax_slab(
+		payroll_period, effective_date=payroll_period.start_date, allow_tax_exemption=True, currency="INR"
+	)
 
 	earnings = [
 		{
@@ -3355,3 +3850,139 @@ def clear_cache():
 		TAX_COMPONENTS_BY_COMPANY,
 	]:
 		frappe.cache().delete_value(key)
+
+
+class TestSalarySlipEmployerContributions(HRMSTestSuite):
+	COMPONENTS = (
+		("Test Slip Employer PF", "TSEPF", {"amount": 6000}, 1),
+		(
+			"Test Slip Employer NPS",
+			"TSENPS",
+			{"amount_based_on_formula": 1, "formula": "BS * 0.12"},
+			0,
+		),
+	)
+
+	def setUp(self):
+		make_payroll_period(company="_Test Company")
+		frappe.db.set_single_value("Payroll Settings", "email_salary_slip_to_employee", 0)
+		frappe.flags.pop("via_payroll_entry", None)
+
+		for component, abbr, _details, depends_on_payment_days in self.COMPONENTS:
+			if frappe.db.exists("Salary Component", component):
+				frappe.delete_doc("Salary Component", component, force=True)
+			frappe.get_doc(
+				{
+					"doctype": "Salary Component",
+					"salary_component": component,
+					"salary_component_abbr": abbr,
+					"type": "Employer Contribution",
+					"depends_on_payment_days": depends_on_payment_days,
+				}
+			).insert()
+
+	def make_structure(self, name, employee, with_contributions=True):
+		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
+
+		other_details = None
+		if with_contributions:
+			other_details = {
+				"employer_contributions": [
+					{"salary_component": component, "abbr": abbr, **details}
+					for component, abbr, details, _dopd in self.COMPONENTS
+				]
+			}
+
+		return make_salary_structure(
+			name,
+			"Monthly",
+			employee=employee,
+			company="_Test Company",
+			currency="INR",
+			other_details=other_details,
+		)
+
+	def make_slip(self, name, email, with_contributions=True):
+		employee = make_employee(email, company="_Test Company")
+		structure = self.make_structure(name, employee, with_contributions)
+		return make_salary_slip(structure.name, employee=employee)
+
+	def test_employer_contributions_populated_on_slip(self):
+		slip = self.make_slip("Salary Structure Employer Contribution", "ec_populated@salary.com")
+
+		rows = {d.salary_component: d for d in slip.employer_contributions}
+		self.assertEqual(len(rows), 2)
+		self.assertEqual(rows["Test Slip Employer PF"].amount, 6000)
+		self.assertEqual(rows["Test Slip Employer PF"].abbr, "TSEPF")
+
+		basic = next(d.amount for d in slip.earnings if d.salary_component == "Basic Salary")
+		self.assertEqual(rows["Test Slip Employer NPS"].amount, flt(basic * 0.12, 2))
+
+	def test_employer_contributions_excluded_from_totals(self):
+		with_ec = self.make_slip("Salary Structure With EC", "ec_totals_with@salary.com")
+		without_ec = self.make_slip(
+			"Salary Structure Without EC", "ec_totals_without@salary.com", with_contributions=False
+		)
+
+		self.assertTrue(with_ec.employer_contributions)
+		self.assertFalse(without_ec.employer_contributions)
+
+		for field in ("gross_pay", "total_deduction", "net_pay", "rounded_total"):
+			self.assertEqual(
+				flt(with_ec.get(field), 2),
+				flt(without_ec.get(field), 2),
+				msg=f"{field} changed because of employer contributions",
+			)
+
+	def test_employer_contribution_not_in_taxable_ctc(self):
+		with_ec = self.make_slip("Salary Structure EC Tax", "ec_tax_with@salary.com")
+		without_ec = self.make_slip(
+			"Salary Structure EC Tax Control", "ec_tax_without@salary.com", with_contributions=False
+		)
+
+		self.assertEqual(flt(with_ec.ctc, 2), flt(without_ec.ctc, 2))
+		self.assertEqual(flt(with_ec.annual_taxable_amount, 2), flt(without_ec.annual_taxable_amount, 2))
+
+	def test_no_additional_salary_leaks_into_employer_contributions(self):
+		employee = make_employee("ec_additional_salary@salary.com", company="_Test Company")
+		structure = self.make_structure("Salary Structure EC Additional", employee)
+
+		additional_salary = frappe.get_doc(
+			{
+				"doctype": "Additional Salary",
+				"employee": employee,
+				"company": "_Test Company",
+				"salary_component": "Professional Tax",
+				"payroll_date": nowdate(),
+				"amount": 1000,
+				"type": "Deduction",
+				"currency": "INR",
+				"overwrite_salary_structure_amount": 1,
+			}
+		).submit()
+
+		slip = make_salary_slip(structure.name, employee=employee)
+
+		self.assertNotIn("Professional Tax", [d.salary_component for d in slip.employer_contributions])
+		self.assertIn("Professional Tax", [d.salary_component for d in slip.deductions])
+		self.assertEqual(len(slip.employer_contributions), 2)
+
+		additional_salary.cancel()
+
+	def test_employer_contributions_not_printed(self):
+		"""Employer cost stays on the record, not on the employee's payslip."""
+		slip = self.make_slip("Salary Structure EC Print", "ec_print@salary.com")
+		slip.insert()
+		self.assertEqual(len(slip.employer_contributions), 2)
+
+		html = frappe.get_print("Salary Slip", slip.name, print_format="Salary Slip Classic")
+		self.assertNotIn('data-fieldname="employer_contributions"', html)
+		self.assertNotIn("Test Slip Employer PF", html)
+		self.assertNotIn("Test Slip Employer NPS", html)
+
+	def test_employer_contributions_reset_on_reload(self):
+		slip = self.make_slip("Salary Structure EC Reload", "ec_reload@salary.com")
+		self.assertEqual(len(slip.employer_contributions), 2)
+
+		slip.get_emp_and_working_day_details()
+		self.assertEqual(len(slip.employer_contributions), 2)

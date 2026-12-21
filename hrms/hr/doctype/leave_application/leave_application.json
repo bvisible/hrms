@@ -5,6 +5,7 @@
  "creation": "2013-02-20 11:18:11",
  "description": "Apply / Approve Leaves",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/leave-application",
  "document_type": "Document",
  "engine": "InnoDB",
  "field_order": [
@@ -250,12 +251,12 @@
    "label": "Other Details"
   }
  ],
- "icon": "fa fa-calendar",
+ "icon": "plane",
  "idx": 1,
  "is_submittable": 1,
  "links": [],
  "max_attachments": 3,
- "modified": "2024-04-08 13:56:03.818019",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Leave Application",
@@ -283,7 +284,6 @@
    "read": 1,
    "report": 1,
    "role": "HR Manager",
-   "set_user_permissions": 1,
    "share": 1,
    "submit": 1,
    "write": 1
@@ -303,13 +303,11 @@
    "read": 1,
    "report": 1,
    "role": "HR User",
-   "set_user_permissions": 1,
    "share": 1,
    "submit": 1,
    "write": 1
   },
   {
-   "amend": 1,
    "cancel": 1,
    "delete": 1,
    "email": 1,
@@ -347,8 +345,9 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "search_fields": "employee,employee_name,leave_type,from_date,to_date,total_leave_days",
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "timeline_field": "employee",

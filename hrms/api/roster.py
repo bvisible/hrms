@@ -7,6 +7,50 @@ from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employe
 from hrms.hr.doctype.shift_assignment.shift_assignment import ShiftAssignment
 from hrms.hr.doctype.shift_assignment_tool.shift_assignment_tool import create_shift_assignment
 from hrms.hr.doctype.shift_schedule.shift_schedule import get_or_insert_shift_schedule
+from hrms.telemetry import capture
+
+ALLOWED_EMPLOYEE_FILTERS = {
+	"status",
+	"company",
+	"department",
+	"branch",
+	"designation",
+	"employee_name",
+}
+
+ALLOWED_SHIFT_FILTERS = {
+	"shift_type",
+	"status",
+	"shift_location",
+}
+
+
+def _validate_employee_filters(employee_filters: dict[str, str]) -> None:
+	for key in employee_filters:
+		if key not in ALLOWED_EMPLOYEE_FILTERS:
+			frappe.throw(
+				_("Invalid employee filter: {0}").format(frappe.bold(key)),
+				frappe.PermissionError,
+			)
+
+
+def _validate_shift_filters(shift_filters: dict[str, str]) -> None:
+	for key in shift_filters:
+		if key not in ALLOWED_SHIFT_FILTERS:
+			frappe.throw(
+				_("Invalid shift filter: {0}").format(frappe.bold(key)),
+				frappe.PermissionError,
+			)
+
+
+FILTER_DOCTYPES = (
+	"Company",
+	"Department",
+	"Branch",
+	"Designation",
+	"Shift Type",
+	"Shift Location",
+)
 
 
 @frappe.whitelist()
@@ -15,9 +59,17 @@ def get_default_company() -> str:
 
 
 @frappe.whitelist()
+def get_permitted_filter_doctypes() -> list[str]:
+	"""Return the filter doctypes the user can list, so the roster only loads those filters."""
+	return [doctype for doctype in FILTER_DOCTYPES if frappe.has_permission(doctype, "select")]
+
+
+@frappe.whitelist()
 def get_events(
 	month_start: str, month_end: str, employee_filters: dict[str, str], shift_filters: dict[str, str]
 ) -> dict[str, list[dict]]:
+	_validate_employee_filters(employee_filters)
+	_validate_shift_filters(shift_filters)
 	holidays = get_holidays(month_start, month_end, employee_filters)
 	# //// Neoffice — the leaves and shifts of the employees the caller may see. Upstream read them
 	# //// with frappe.qb, which applies no permission: any employee received every colleague's
@@ -40,6 +92,7 @@ def get_events(
 
 @frappe.whitelist()
 def get_schedule_from_assignment(shift_schedule_assignment: str):
+	frappe.has_permission("Shift Schedule Assignment", "read", shift_schedule_assignment, throw=True)
 	shift_schedule = frappe.db.get_value(
 		"Shift Schedule Assignment", shift_schedule_assignment, "shift_schedule"
 	)
@@ -60,6 +113,8 @@ def create_shift_schedule_assignment(
 	frequency: str,
 	shift_location: str | None = None,
 ) -> None:
+	frappe.has_permission("Employee", "read", employee, throw=True)
+	frappe.has_permission("Shift Schedule Assignment", "create", throw=True)
 	shift_schedule = get_or_insert_shift_schedule(shift_type, frequency, repeat_on_days)
 	shift_schedule_assignment = frappe.get_doc(
 		{
@@ -73,6 +128,16 @@ def create_shift_schedule_assignment(
 		}
 	).insert()
 
+	capture(
+		"shift_schedule_assignment_created",
+		{
+			"frequency": frequency,
+			"status": status,
+			"has_end_date": bool(end_date),
+			"repeat_on_days": len(repeat_on_days or []),
+		},
+	)
+
 	if not end_date or date_diff(end_date, start_date) <= 90:
 		return shift_schedule_assignment.create_shifts(start_date, end_date)
 
@@ -83,14 +148,19 @@ def create_shift_schedule_assignment(
 
 @frappe.whitelist(methods=["POST"])
 def delete_shift_schedule_assignment(shift_schedule_assignment: str) -> None:
-	for shift_assignment in frappe.get_all(
+	shift_schedule_assignment_doc = frappe.get_doc("Shift Schedule Assignment", shift_schedule_assignment)
+	shift_schedule_assignment_doc.check_permission("delete")
+
+	for shift_assignment_name in frappe.get_all(
 		"Shift Assignment", {"shift_schedule_assignment": shift_schedule_assignment}, pluck="name"
 	):
-		doc = frappe.get_doc("Shift Assignment", shift_assignment)
-		if doc.docstatus == 1:
-			doc.cancel()
-		frappe.delete_doc("Shift Assignment", shift_assignment)
-	frappe.delete_doc("Shift Schedule Assignment", shift_schedule_assignment)
+		shift_assignment_doc = frappe.get_doc("Shift Assignment", shift_assignment_name)
+		frappe.has_permission("Employee", "read", shift_assignment_doc.employee, throw=True)
+		shift_assignment_doc.check_permission("cancel" if shift_assignment_doc.docstatus == 1 else "delete")
+		if shift_assignment_doc.docstatus == 1:
+			shift_assignment_doc.cancel()
+		frappe.delete_doc("Shift Assignment", shift_assignment_name, ignore_permissions=True)
+	frappe.delete_doc("Shift Schedule Assignment", shift_schedule_assignment, ignore_permissions=True)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -100,14 +170,25 @@ def swap_shift(
 	if src_shift == tgt_shift:
 		frappe.throw(_("Source and target shifts cannot be the same"))
 
+	src_shift_doc = frappe.get_doc("Shift Assignment", src_shift)
+	frappe.has_permission("Employee", "read", src_shift_doc.employee, throw=True)
+	src_shift_doc.check_permission("write")
+
+	frappe.has_permission("Employee", "read", tgt_employee, throw=True)
+	frappe.has_permission("Shift Assignment", "create", throw=True)
+
 	if tgt_shift:
 		tgt_shift_doc = frappe.get_doc("Shift Assignment", tgt_shift)
+		frappe.has_permission("Employee", "read", tgt_shift_doc.employee, throw=True)
+		tgt_shift_doc.check_permission("write")
 		tgt_company = tgt_shift_doc.company
 		break_shift(tgt_shift_doc, tgt_date)
 	else:
 		tgt_company = frappe.db.get_value("Employee", tgt_employee, "company")
 
-	src_shift_doc = frappe.get_doc("Shift Assignment", src_shift)
+	# All guards passed and the swap is proceeding — capture only successful attempts.
+	capture("shift_swapped", {"mutual_swap": bool(tgt_shift)})
+
 	break_shift(src_shift_doc, src_date)
 	insert_shift(
 		tgt_employee,
@@ -135,6 +216,9 @@ def swap_shift(
 def break_shift(assignment: str | ShiftAssignment, date: str) -> None:
 	if isinstance(assignment, str):
 		assignment = frappe.get_doc("Shift Assignment", assignment)
+
+	frappe.has_permission("Employee", "read", assignment.employee, throw=True)
+	assignment.check_permission("write")
 
 	if assignment.end_date and date_diff(assignment.end_date, date) < 0:
 		frappe.throw(_("Cannot break shift after end date"))
@@ -187,6 +271,10 @@ def insert_shift(
 		frappe.db.exists(dict({"start_date": add_days(end_date, 1)}, **filters)) if end_date else None
 	)
 
+	if prev_shift or next_shift:
+		# Adjacent assignments are extended with db.set_value, which skips validation.
+		validate_new_shift_dates(employee, company, shift_type, start_date, end_date, status, shift_location)
+
 	if prev_shift:
 		frappe.has_permission("Shift Assignment", "write", prev_shift, throw=True)
 		if next_shift:
@@ -205,12 +293,38 @@ def insert_shift(
 		create_shift_assignment(employee, company, shift_type, start_date, end_date, status, shift_location)
 
 
+def validate_new_shift_dates(
+	employee: str,
+	company: str,
+	shift_type: str,
+	start_date: str,
+	end_date: str | None,
+	status: str,
+	shift_location: str | None = None,
+) -> None:
+	frappe.get_doc(
+		{
+			"doctype": "Shift Assignment",
+			"employee": employee,
+			"company": company,
+			"shift_type": shift_type,
+			"start_date": start_date,
+			"end_date": end_date,
+			"status": status,
+			"shift_location": shift_location,
+		}
+	).validate()
+
+
 def get_holidays(month_start: str, month_end: str, employee_filters: dict[str, str]) -> dict[str, list[dict]]:
+	_validate_employee_filters(employee_filters)
 	holidays = {}
 	holiday_lists = {}
 
 	for employee in frappe.get_list("Employee", filters=employee_filters, pluck="name"):
-		if not (holiday_list := get_holiday_list_for_employee(employee, raise_exception=False)):
+		if not (
+			holiday_list := get_holiday_list_for_employee(employee, raise_exception=False, as_on=month_end)
+		):
 			continue
 		if holiday_list not in holiday_lists:
 			holiday_lists[holiday_list] = frappe.get_all(
@@ -227,6 +341,7 @@ def get_holidays(month_start: str, month_end: str, employee_filters: dict[str, s
 def get_leaves(
 	month_start: str, month_end: str, employee_filters: dict[str, str], employees: list[str] | None = None
 ) -> dict[str, list[dict]]:
+	_validate_employee_filters(employee_filters)
 	if employees is not None and not employees:
 		return {}
 	LeaveApplication = frappe.qb.DocType("Leave Application")
@@ -247,6 +362,7 @@ def get_leaves(
 			"from_date": ("<=", month_end),
 			"to_date": (">=", month_start),
 		},
+		ignore_permissions=False,
 	)
 
 	query = query.left_join(Employee).on(LeaveApplication.employee == Employee.name)
@@ -268,6 +384,8 @@ def get_shifts(
 	shift_filters: dict[str, str],
 	employees: list[str] | None = None,
 ) -> dict[str, list[dict]]:
+	_validate_employee_filters(employee_filters)
+	_validate_shift_filters(shift_filters)
 	# //// Neoffice — see the block marker above: empty employee list guard
 	if employees is not None and not employees:
 		return {}
@@ -291,6 +409,7 @@ def get_shifts(
 			"docstatus": 1,
 			"start_date": ("<=", month_end),
 		},
+		ignore_permissions=False,
 	)
 
 	# end_date is open-ended (None for shifts with no defined end) — must be

@@ -3,6 +3,7 @@
  "allow_copy": 1,
  "creation": "2016-01-27 14:59:47.849379",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/employee-attendance-tool",
  "engine": "InnoDB",
  "field_order": [
   "date",
@@ -14,6 +15,7 @@
   "company",
   "branch",
   "department",
+  "filter_by_shift",
   "column_break_bhny",
   "employment_type",
   "designation",
@@ -102,6 +104,7 @@
    "fieldname": "shift",
    "fieldtype": "Link",
    "label": "Shift",
+   "mandatory_depends_on": "filter_by_shift",
    "options": "Shift Type"
   },
   {
@@ -172,13 +175,21 @@
    "fieldtype": "HTML",
    "label": "Horizontal Break",
    "options": "<hr>"
+  },
+  {
+   "default": "0",
+   "fieldname": "filter_by_shift",
+   "fieldtype": "Check",
+   "label": "Filter by Shift"
   }
  ],
  "grid_page_length": 50,
  "hide_toolbar": 1,
+ "icon": "list-checks",
+ "is_virtual": 1,
  "issingle": 1,
  "links": [],
- "modified": "2025-05-26 09:42:36.888216",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Attendance Tool",

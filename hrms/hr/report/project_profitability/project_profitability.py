@@ -48,6 +48,7 @@ def get_rows(filters):
 			Timesheet.total_billed_hours,
 			Timesheet.name.as_("timesheet"),
 			SalarySlip.base_gross_pay,
+			SalarySlip.name.as_("salary_slip"),
 			SalarySlip.total_working_days,
 			Timesheet.total_billed_hours,
 		)
@@ -88,6 +89,7 @@ def calculate_cost_and_profit(data):
 		# //// line. Utilisation is undefined without working time — 0 is the honest
 		# //// answer, and it keeps the rest of the row (cost, profit) readable.
 		# //// Upstream divides unguarded; the nightly caught it on a Saturday.
+		# //// Neoffice (16) — upstream 16 throws here instead; ours is kept: the report shows the line with 0.
 		available_hours = flt(row.total_working_days) * flt(standard_working_hours)
 		row.utilization = flt(flt(row.total_billed_hours) / available_hours, precision) if available_hours else 0.0
 		row.fractional_cost = flt(flt(row.base_gross_pay) * flt(row.utilization), precision)

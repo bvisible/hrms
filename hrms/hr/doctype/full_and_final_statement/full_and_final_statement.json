@@ -3,6 +3,7 @@
  "autoname": "HR-FNF-.YYYY.-.#####",
  "creation": "2021-06-28 13:17:36.050459",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/full-and-final-statement",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
@@ -64,7 +65,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Paid\nUnpaid",
+   "options": "Paid\nUnpaid\nCancelled",
    "read_only": 1
   },
   {
@@ -185,6 +186,7 @@
    "read_only": 1
   }
  ],
+ "icon": "file-check",
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [
@@ -196,7 +198,7 @@
    "table_fieldname": "accounts"
   }
  ],
- "modified": "2024-04-19 15:45:04.206575",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Full and Final Statement",
@@ -242,7 +244,8 @@
    "write": 1
   }
  ],
- "sort_field": "modified",
+ "row_format": "Dynamic",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "title_field": "employee_name",

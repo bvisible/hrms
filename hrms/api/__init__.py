@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model import get_permitted_fields
+from frappe.model.meta import get_parent_dt
 from frappe.model.workflow import get_workflow_name
 from frappe.query_builder import Order
 from frappe.utils import add_days, date_diff, getdate, strip_html
@@ -104,6 +105,7 @@ def get_hr_settings() -> dict:
 		allow_employee_checkin_from_mobile_app=settings.allow_employee_checkin_from_mobile_app,
 		allow_geolocation_tracking=settings.allow_geolocation_tracking,
 		prevent_self_leave_approval=settings.prevent_self_leave_approval,
+		enable_multi_currency_expense_claim=settings.enable_multi_currency_expense_claim,
 	)
 
 
@@ -139,6 +141,9 @@ def are_push_notifications_enabled() -> bool:
 # Attendance
 @frappe.whitelist()
 def get_attendance_calendar_events(from_date: str, to_date: str) -> dict[str, str]:
+	from hrms.hr.utils import validate_date_range_length
+
+	validate_date_range_length(from_date, to_date)
 	employee = get_current_employee()
 	holidays = get_holidays_for_calendar(employee, from_date, to_date)
 	attendance = get_attendance_for_calendar(employee, from_date, to_date)
@@ -166,14 +171,11 @@ def get_attendance_for_calendar(employee: str, from_date: str, to_date: str) -> 
 
 
 def get_holidays_for_calendar(employee: str, from_date: str, to_date: str) -> list[str]:
-	if holiday_list := get_holiday_list_for_employee(employee, raise_exception=False):
-		return frappe.get_all(
-			"Holiday",
-			filters={"parent": holiday_list, "holiday_date": ["between", [from_date, to_date]]},
-			pluck="holiday_date",
-		)
+	from hrms.utils.holiday_list import get_holiday_dates_between_range
 
-	return []
+	return get_holiday_dates_between_range(
+		employee, from_date, to_date, raise_exception_for_holiday_list=False
+	)
 
 
 @frappe.whitelist()
@@ -357,6 +359,7 @@ def get_leave_applications(
 		"employee_name",
 		"leave_type",
 		"status",
+		"docstatus",
 		"from_date",
 		"to_date",
 		"half_day",
@@ -524,6 +527,7 @@ def get_expense_claims(
 		"`tabExpense Claim`.posting_date",
 		"`tabExpense Claim`.employee",
 		"`tabExpense Claim`.employee_name",
+		"`tabExpense Claim`.currency",
 		"`tabExpense Claim`.approval_status",
 		"`tabExpense Claim`.status",
 		"`tabExpense Claim`.expense_approver",
@@ -532,7 +536,7 @@ def get_expense_claims(
 		"`tabExpense Claim`.company",
 		"`tabExpense Claim`.creation",
 		"`tabExpense Claim Detail`.expense_type",
-		"count(`tabExpense Claim Detail`.expense_type) as total_expenses",
+		{"COUNT": "`tabExpense Claim Detail`.expense_type", "as": "total_expenses"},
 	]
 
 	if workflow_state_field := get_workflow_state_field("Expense Claim"):
@@ -604,14 +608,13 @@ def get_expense_claim_summary() -> dict:
 
 @frappe.whitelist()
 def get_expense_type_description(expense_type: str) -> str:
+	frappe.has_permission("Expense Claim Type", "read", throw=True)
 	return frappe.db.get_value("Expense Claim Type", expense_type, "description")
 
 
 @frappe.whitelist()
 def get_expense_claim_types() -> list[dict]:
-	ClaimType = frappe.qb.DocType("Expense Claim Type")
-
-	return (frappe.qb.from_(ClaimType).select(ClaimType.name, ClaimType.description)).run(as_dict=True)
+	return frappe.get_list("Expense Claim Type", fields=["name", "description"])
 
 
 @frappe.whitelist()
@@ -667,17 +670,12 @@ def get_employee_advance_balance() -> list[dict]:
 			& (Advance.paid_amount)
 			& (Advance.employee == employee)
 			# don't need claimed & returned advances, only partly or completely paid ones
-			& (Advance.status.isin(["Paid", "Unpaid"]))
+			& (Advance.status.isin(["Paid", "Partially Paid", "Unpaid"]))
 		)
 		.orderby(Advance.posting_date, order=Order.desc)
 	).run(as_dict=True)
 
 	return advances
-
-
-@frappe.whitelist()
-def get_advance_account(company: str) -> str | None:
-	return frappe.db.get_value("Company", company, "default_employee_advance_account", cache=True)
 
 
 # Company
@@ -686,6 +684,7 @@ def get_company_currencies() -> dict:
 	# //// Neoffice — the query builder read every company for any signed-in user (listing the companies of the
 	# //// site). get_list applies the caller's rights and user permissions. Port of upstream develop; drop when
 	# //// the next v15 release carries it (contract in NEOFFICE_FORK_MARKERS.md).
+	# //// Neoffice (16) — upstream 16 now does the same; the reason is kept with our history.
 	companies = frappe.get_list("Company", fields=["name", "default_currency"])
 	symbols = get_currency_symbols()
 	return {
@@ -706,15 +705,21 @@ def get_currency_symbols() -> dict:
 
 @frappe.whitelist()
 def get_company_cost_center_and_expense_account(company: str) -> dict:
+	frappe.has_permission("Company", "read", company, throw=True)
 	return frappe.db.get_value(
-		"Company", company, ["cost_center", "default_expense_claim_payable_account"], as_dict=True
+		"Company",
+		company,
+		["cost_center", "default_expense_claim_payable_account", "default_payroll_payable_account"],
+		as_dict=True,
 	)
 
 
 # Form View APIs
 @frappe.whitelist()
 def get_doctype_fields(doctype: str) -> list[dict]:
-	fields = frappe.get_meta(doctype).fields
+	meta = frappe.get_meta(doctype)
+	frappe.has_permission(get_parent_dt(doctype) if meta.istable else doctype, "read", throw=True)
+	fields = meta.fields
 	return [
 		field
 		for field in fields
@@ -740,7 +745,9 @@ def get_attachments(dt: str, dn: str):
 
 
 @frappe.whitelist(methods=["POST"])
-def upload_base64_file(content, filename, dt=None, dn=None, fieldname=None):
+def upload_base64_file(
+	content: str, filename: str, dt: str | None = None, dn: str | None = None, fieldname: str | None = None
+):
 	import base64
 	import io
 	from mimetypes import guess_type
@@ -754,23 +761,23 @@ def upload_base64_file(content, filename, dt=None, dn=None, fieldname=None):
 
 	check_write_permission(dt, dn)
 
+	frappe.has_permission(dt, "write", dn, throw=True)
+
 	decoded_content = base64.b64decode(content)
 	content_type = guess_type(filename)[0]
 	if content_type not in ALLOWED_MIMETYPES:
 		frappe.throw(_("You can only upload JPG, PNG, PDF, TXT or Microsoft documents."))
 
+	file_content = decoded_content
 	if content_type.startswith("image/jpeg"):
-		# transpose the image according to the orientation tag, and remove the orientation data
 		with Image.open(io.BytesIO(decoded_content)) as image:
-			transpose_img = ImageOps.exif_transpose(image)
-			# convert the image back to bytes
-			file_content = io.BytesIO()
-			transpose_img.save(file_content, format="JPEG")
-			file_content = file_content.getvalue()
-	else:
-		file_content = decoded_content
-
-	frappe.has_permission(dt, "write", dn, throw=True)
+			if image.width * image.height <= Image.MAX_IMAGE_PIXELS:
+				# transpose the image according to the orientation tag, and remove the orientation data
+				transpose_img = ImageOps.exif_transpose(image)
+				# convert the image back to bytes
+				file_content = io.BytesIO()
+				transpose_img.save(file_content, format="JPEG")
+				file_content = file_content.getvalue()
 
 	return frappe.get_doc(
 		{
@@ -788,21 +795,26 @@ def upload_base64_file(content, filename, dt=None, dn=None, fieldname=None):
 
 @frappe.whitelist(methods=["POST"])
 def delete_attachment(filename: str):
+	attached_to_doctype, attached_to_name = frappe.db.get_value(
+		"File", filename, ["attached_to_doctype", "attached_to_name"]
+	)
+	if attached_to_doctype and attached_to_name:
+		frappe.has_permission(attached_to_doctype, "write", attached_to_name, throw=True)
 	frappe.delete_doc("File", filename)
 
 
 @frappe.whitelist()
-def download_salary_slip(name: str):
+def _download_pdf(doctype: str, docname: str) -> str:
 	import base64
 
 	from frappe.utils.print_format import download_pdf
 
-	default_print_format = frappe.get_meta("Salary Slip").default_print_format or "Standard"
+	default_print_format = frappe.get_meta(doctype).default_print_format or "Standard"
 
 	try:
-		download_pdf("Salary Slip", name, format=default_print_format)
-	except Exception:
-		frappe.throw(_("Failed to download Salary Slip PDF"))
+		download_pdf(doctype, docname, format=default_print_format)
+	except Exception as e:
+		frappe.throw(_("Failed to download PDF: {0}").format(str(e)))
 
 	base64content = base64.b64encode(frappe.local.response.filecontent)
 	content_type = frappe.local.response.type
@@ -813,6 +825,7 @@ def download_salary_slip(name: str):
 # Workflow
 @frappe.whitelist()
 def get_workflow(doctype: str) -> dict:
+	frappe.has_permission(doctype, "read", throw=True)
 	workflow = get_workflow_name(doctype)
 	if not workflow:
 		return frappe._dict()

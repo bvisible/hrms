@@ -5,6 +5,7 @@
  "autoname": "Prompt",
  "creation": "2013-03-07 18:50:29",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/salary-structure",
  "document_type": "Document",
  "engine": "InnoDB",
  "field_order": [
@@ -24,8 +25,11 @@
   "salary_component",
   "hour_rate",
   "earning_deduction",
+  "column_break_besp",
   "earnings",
   "deductions",
+  "employer_contributions",
+  "employee_benefits",
   "conditions_and_formula_variable_and_example",
   "net_pay_detail",
   "total_earning",
@@ -120,6 +124,7 @@
    "fieldname": "hour_rate",
    "fieldtype": "Currency",
    "label": "Hour Rate",
+   "non_negative": 1,
    "options": "currency"
   },
   {
@@ -127,12 +132,14 @@
    "fieldname": "leave_encashment_amount_per_day",
    "fieldtype": "Currency",
    "label": "Leave Encashment Amount Per Day",
+   "non_negative": 1,
    "options": "currency"
   },
   {
    "fieldname": "max_benefits",
    "fieldtype": "Currency",
    "label": "Max Benefits (Amount)",
+   "non_negative": 1,
    "options": "currency"
   },
   {
@@ -158,6 +165,12 @@
    "label": "Deductions",
    "oldfieldname": "deduction_details",
    "oldfieldtype": "Table",
+   "options": "Salary Detail"
+  },
+  {
+   "fieldname": "employer_contributions",
+   "fieldtype": "Table",
+   "label": "Employer Contributions",
    "options": "Salary Detail"
   },
   {
@@ -236,13 +249,24 @@
    "options": "Currency",
    "reqd": 1,
    "search_index": 1
+  },
+  {
+   "description": "Enter yearly benefit amounts",
+   "fieldname": "employee_benefits",
+   "fieldtype": "Table",
+   "label": "Flexible Benefits",
+   "options": "Employee Benefit Detail"
+  },
+  {
+   "fieldname": "column_break_besp",
+   "fieldtype": "Column Break"
   }
  ],
- "icon": "fa fa-file-text",
+ "icon": "layout-list",
  "idx": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2024-11-22 11:17:28.384386",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Salary Structure",
@@ -280,8 +304,9 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "show_name_in_global_search": 1,
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "track_changes": 1

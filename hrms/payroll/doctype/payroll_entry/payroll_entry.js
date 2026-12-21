@@ -18,6 +18,16 @@ frappe.ui.form.on("Payroll Entry", {
 		frm.events.department_filters(frm);
 		frm.events.payroll_payable_account_filters(frm);
 
+		frappe.realtime.off("completed_overtime_slip_creation");
+		frappe.realtime.on("completed_overtime_slip_creation", function () {
+			frm.reload_doc();
+		});
+
+		frappe.realtime.off("completed_overtime_slip_submission");
+		frappe.realtime.on("completed_overtime_slip_submission", function () {
+			frm.reload_doc();
+		});
+
 		frappe.realtime.off("completed_salary_slip_creation");
 		frappe.realtime.on("completed_salary_slip_creation", function () {
 			frm.reload_doc();
@@ -51,14 +61,19 @@ frappe.ui.form.on("Payroll Entry", {
 		});
 	},
 
-	refresh: function (frm) {
+	refresh: (frm) => {
 		if (frm.doc.status === "Queued") frm.page.btn_secondary.hide();
 
 		if (frm.doc.docstatus === 0 && !frm.is_new()) {
 			frm.page.clear_primary_action();
-			frm.add_custom_button(__("Get Employees"), function () {
-				frm.events.get_employee_details(frm);
-			}).toggleClass("btn-primary", !(frm.doc.employees || []).length);
+			frm.add_custom_button(
+				__("Get Employees"),
+				function () {
+					frm.events.get_employee_details(frm);
+				},
+				null,
+				(frm.doc.employees || []).length ? "default" : "primary",
+			);
 		}
 
 		if (
@@ -69,12 +84,28 @@ frappe.ui.form.on("Payroll Entry", {
 		) {
 			if (frm.doc.docstatus == 0 && !frm.is_new()) {
 				frm.page.clear_primary_action();
-				frm.page.set_primary_action(__("Create Salary Slips"), () => {
-					frm.save("Submit").then(() => {
-						frm.page.clear_primary_action();
-						frm.refresh();
+				if (frm.doc.overtime_step === "Create") {
+					frm.add_custom_button(__("Create Overtime Slips"), () => {
+						frm.call({
+							doc: frm.doc,
+							method: "create_overtime_slips",
+						});
 					});
-				});
+				} else if (frm.doc.overtime_step === "Submit") {
+					frm.add_custom_button(__("Submit Overtime Slips"), () => {
+						frm.call({
+							doc: frm.doc,
+							method: "submit_overtime_slips",
+						});
+					});
+				} else {
+					frm.page.set_primary_action(__("Create Salary Slips"), () => {
+						frm.save("Submit").then(() => {
+							frm.page.clear_primary_action();
+							frm.refresh();
+						});
+					});
+				}
 			}
 		}
 
@@ -142,32 +173,60 @@ frappe.ui.form.on("Payroll Entry", {
 		) {
 			frm.events.add_bank_entry_button(frm);
 		} else if (frm.doc.salary_slips_created && frm.doc.status !== "Queued") {
-			frm.add_custom_button(__("Submit Salary Slip"), function () {
-				submit_salary_slip(frm);
-			}).addClass("btn-primary");
+			frm.add_custom_button(
+				__("Submit Salary Slip"),
+				function () {
+					submit_salary_slip(frm);
+				},
+				null,
+				"primary",
+			);
 		} else if (!frm.doc.salary_slips_created && frm.doc.status === "Failed") {
-			frm.add_custom_button(__("Create Salary Slips"), function () {
-				frm.trigger("create_salary_slip");
-			}).addClass("btn-primary");
+			frm.add_custom_button(
+				__("Create Salary Slips"),
+				function () {
+					frm.trigger("create_salary_slip");
+				},
+				null,
+				"primary",
+			);
 		}
 	},
 
 	add_bank_entry_button: function (frm) {
 		frm.call("has_bank_entries").then((r) => {
+			if (frm.is_dirty()) return;
+
 			if (!r.message.has_bank_entries) {
-				frm.add_custom_button(__("Make Bank Entry"), function () {
-					make_bank_entry(frm);
-				}).addClass("btn-primary");
+				frm.add_custom_button(
+					__("Make Bank Entry"),
+					function () {
+						make_bank_entry(frm);
+					},
+					null,
+					"primary",
+				);
 			} else if (!r.message.has_bank_entries_for_withheld_salaries) {
-				frm.add_custom_button(__("Release Withheld Salaries"), function () {
-					make_bank_entry(frm, (for_withheld_salaries = 1));
-				}).addClass("btn-primary");
+				frm.add_custom_button(
+					__("Release Withheld Salaries"),
+					function () {
+						make_bank_entry(frm, (for_withheld_salaries = 1));
+					},
+					null,
+					"primary",
+				);
 			}
 		});
 	},
 
 	setup: function (frm) {
 		frm.add_fetch("company", "cost_center", "cost_center");
+
+		// bank entries are made from the saved document, so hide the buttons until it is updated
+		$(frm.wrapper).on("dirty", () => {
+			frm.remove_custom_button(__("Make Bank Entry"));
+			frm.remove_custom_button(__("Release Withheld Salaries"));
+		});
 
 		frm.set_query("payment_account", function () {
 			var account_types = ["Bank", "Cash"];

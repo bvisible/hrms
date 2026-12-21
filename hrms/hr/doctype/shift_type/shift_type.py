@@ -12,6 +12,7 @@ from frappe.utils import (
 	add_days,
 	cint,
 	create_batch,
+	flt,
 	get_datetime,
 	get_link_to_form,
 	get_time,
@@ -20,7 +21,7 @@ from frappe.utils import (
 )
 
 from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee
-from erpnext.setup.doctype.holiday_list.holiday_list import is_holiday
+from erpnext.setup.doctype.holiday_list.holiday_list import is_half_holiday, is_holiday
 
 from hrms.hr.doctype.attendance.attendance import mark_attendance
 from hrms.hr.doctype.employee_checkin.employee_checkin import (
@@ -34,7 +35,7 @@ from hrms.hr.doctype.shift_assignment.shift_assignment import (
 	get_valid_shifts_for_time,
 )
 from hrms.utils import get_date_range
-from hrms.utils.holiday_list import get_holiday_dates_between
+from hrms.utils.holiday_list import get_holiday_dates_between, get_holiday_dates_between_range
 
 EMPLOYEE_CHUNK_SIZE = 50
 
@@ -122,14 +123,18 @@ class ShiftType(Document):
 			if len(logs) > 1000 or frappe.flags.test_bg_job:
 				job_id = "process_auto_attendance_" + self.name
 				job = frappe.enqueue(self._process, logs=logs, timeout=1200, job_id=job_id, deduplicate=True)
-				return f"Attendance marking has been queued. It may take a few minutes. You can monitor the job status {get_link_to_form('RQ Job',job.id,label='here')}"
+				return _(
+					"Attendance marking has been queued. It may take a few minutes. You can monitor the job status {0}"
+				).format(get_link_to_form("RQ Job", job.id, label=_("here")))
 			else:
 				try:
 					self._process(logs)
-					return "Attendance has been marked as per employee check-ins."
+					return _("Attendance has been marked as per employee check-ins.")
 				except Exception as e:
 					error_log = frappe.log_error(e)
-					return f"An error occured during marking attendance. Refer the full error log {get_link_to_form('Error Log',error_log.name,label='here')}"
+					return _(
+						"An error occurred during marking attendance. Refer the full error log {0}"
+					).format(get_link_to_form("Error Log", error_log.name, label=_("here")))
 		else:
 			self._process(logs)
 
@@ -150,6 +155,14 @@ class ShiftType(Document):
 			if not self.should_mark_attendance(employee, attendance_date):
 				continue
 
+			working_hours_threshold_for_half_day = flt(self.working_hours_threshold_for_half_day)
+			working_hours_threshold_for_absent = flt(self.working_hours_threshold_for_absent)
+
+			if self.is_half_holiday(employee, attendance_date):
+				working_hours_threshold_for_half_day = flt(self.working_hours_threshold_for_half_day) / 2
+				working_hours_threshold_for_absent = flt(self.working_hours_threshold_for_absent) / 2
+
+			overtime_type = single_shift_logs[0].get("overtime_type")
 			(
 				attendance_status,
 				working_hours,
@@ -157,7 +170,9 @@ class ShiftType(Document):
 				early_exit,
 				in_time,
 				out_time,
-			) = self.get_attendance(single_shift_logs)
+			) = self.get_attendance(
+				single_shift_logs, working_hours_threshold_for_absent, working_hours_threshold_for_half_day
+			)
 
 			mark_attendance_and_link_log(
 				single_shift_logs,
@@ -169,10 +184,12 @@ class ShiftType(Document):
 				in_time,
 				out_time,
 				self.name,
+				overtime_type,
 			)
 
 		# commit after processing checkin logs to avoid losing progress
-		frappe.db.commit()  # nosemgrep
+		if not frappe.in_test:
+			frappe.db.commit()  # nosemgrep
 
 		assigned_employees = self.get_assigned_employees(self.process_attendance_after, True)
 		# mark absent in batches & commit to avoid losing progress since this tries to process remaining attendance
@@ -182,7 +199,14 @@ class ShiftType(Document):
 				self.mark_absent_for_dates_with_no_attendance(employee)
 				self.mark_absent_for_half_day_dates(employee)
 
-			frappe.db.commit()  # nosemgrep
+			if not frappe.in_test:
+				frappe.db.commit()  # nosemgrep
+
+	def is_half_holiday(self, employee, attendance_date):
+		holiday_list = self.get_holiday_list(employee, attendance_date)
+		if is_half_holiday(holiday_list, attendance_date):
+			return True
+		return False
 
 	def get_employee_checkins(self) -> list[dict]:
 		return frappe.get_all(
@@ -198,6 +222,7 @@ class ShiftType(Document):
 				"shift_actual_start",
 				"shift_actual_end",
 				"device_id",
+				"overtime_type",
 			],
 			filters={
 				"skip_auto_attendance": 0,
@@ -210,7 +235,7 @@ class ShiftType(Document):
 			order_by="employee,time",
 		)
 
-	def get_attendance(self, logs):
+	def get_attendance(self, logs, working_hours_threshold_for_absent, working_hours_threshold_for_half_day):
 		"""Return attendance_status, working_hours, late_entry, early_exit, in_time, out_time
 		for a set of logs belonging to a single shift.
 		Assumptions:
@@ -235,15 +260,12 @@ class ShiftType(Document):
 		):
 			early_exit = True
 
-		if (
-			self.working_hours_threshold_for_absent
-			and total_working_hours < self.working_hours_threshold_for_absent
-		):
+		if working_hours_threshold_for_absent and total_working_hours < working_hours_threshold_for_absent:
 			return "Absent", total_working_hours, late_entry, early_exit, in_time, out_time
 
 		if (
-			self.working_hours_threshold_for_half_day
-			and total_working_hours < self.working_hours_threshold_for_half_day
+			working_hours_threshold_for_half_day
+			and total_working_hours < working_hours_threshold_for_half_day
 		):
 			return "Half Day", total_working_hours, late_entry, early_exit, in_time, out_time
 
@@ -286,8 +308,12 @@ class ShiftType(Document):
 		date_range = get_date_range(start_date, end_date)
 
 		# skip marking absent on holidays
-		holiday_list = self.get_holiday_list(employee)
-		holiday_dates = get_holiday_dates_between(holiday_list, start_date, end_date)
+		if self.holiday_list:
+			holiday_dates = get_holiday_dates_between(self.holiday_list, start_date, end_date)
+		else:
+			holiday_dates = get_holiday_dates_between_range(
+				employee, start_date, end_date, raise_exception_for_holiday_list=False
+			)
 		# skip dates with attendance
 		marked_attendance_dates = self.get_marked_attendance_dates_between(employee, start_date, end_date)
 
@@ -373,8 +399,8 @@ class ShiftType(Document):
 
 		return list(set(assigned_employees) - set(inactive_employees))
 
-	def get_holiday_list(self, employee: str) -> str:
-		holiday_list_name = self.holiday_list or get_holiday_list_for_employee(employee, False)
+	def get_holiday_list(self, employee: str, date=None) -> str:
+		holiday_list_name = self.holiday_list or get_holiday_list_for_employee(employee, False, as_on=date)
 		return holiday_list_name
 
 	def should_mark_attendance(self, employee: str, attendance_date: str) -> bool:
@@ -384,7 +410,7 @@ class ShiftType(Document):
 			# since attendance should be marked on all days
 			return True
 
-		holiday_list = self.get_holiday_list(employee)
+		holiday_list = self.get_holiday_list(employee, attendance_date)
 		if is_holiday(holiday_list, attendance_date):
 			return False
 		return True

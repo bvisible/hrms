@@ -1,9 +1,11 @@
 {
  "actions": [],
+ "allow_import": 1,
  "allow_rename": 1,
  "autoname": "format:HR-PF-{YYYY}-{#####}",
  "creation": "2022-09-01 01:05:44.869523",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/employee-performance-feedback",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
@@ -180,10 +182,11 @@
    "reqd": 1
   }
  ],
+ "icon": "message-square-text",
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2023-03-28 07:21:50.868103",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Performance Feedback",
@@ -242,7 +245,7 @@
   }
  ],
  "search_fields": "employee_name, reviewer_name, appraisal_cycle",
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "title_field": "employee_name"

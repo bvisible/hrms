@@ -2,23 +2,19 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.job_opening.job_opening import close_expired_job_openings
 from hrms.hr.doctype.staffing_plan.test_staffing_plan import make_company
+from hrms.hr.web_form.job_application.job_application import get_context as get_job_application_context
+from hrms.tests.utils import HRMSTestSuite
 
 
-class TestJobOpening(FrappeTestCase):
+class TestJobOpening(HRMSTestSuite):
 	def setUp(self):
-		frappe.db.delete("Staffing Plan")
-		frappe.db.delete("Staffing Plan Detail")
-		frappe.db.delete("Job Opening")
-
 		make_company("_Test Opening Company", "_TOC")
-		frappe.db.delete("Employee", {"company": "_Test Opening Company"})
 
 	def test_vacancies_fulfilled(self):
 		make_employee("test_job_opening@example.com", company="_Test Opening Company", designation="Designer")
@@ -136,6 +132,24 @@ class TestJobOpening(FrappeTestCase):
 		self.assertEqual(opening_1.status, "Closed")
 		self.assertEqual(opening_1.closed_on, today)
 		self.assertEqual(opening_2.status, "Open")
+
+	def test_job_application_form_shows_published_job_title(self):
+		published = get_job_opening(publish=1)
+		published.insert()
+		unpublished = get_job_opening(job_title="Designer Internal")
+		unpublished.insert()
+
+		def get_title(job_opening):
+			context = frappe._dict(web_form_doc=frappe._dict())
+			frappe.form_dict.job_title = job_opening
+			try:
+				get_job_application_context(context)
+			finally:
+				frappe.form_dict.pop("job_title", None)
+			return context.web_form_doc.job_opening_title
+
+		self.assertEqual(get_title(published.name), "Designer")
+		self.assertIsNone(get_title(unpublished.name))
 
 
 def get_job_opening(**args):

@@ -1,8 +1,10 @@
 {
  "actions": [],
+ "allow_import": 1,
  "autoname": "format:HR-REF-{####}",
  "creation": "2021-03-23 14:54:45.047051",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/employee-referral",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
@@ -83,7 +85,7 @@
    "in_standard_filter": 1,
    "label": "Status",
    "no_copy": 1,
-   "options": "Pending\nIn Process\nAccepted\nRejected",
+   "options": "Pending\nIn Process\nAccepted\nRejected\nCancelled",
    "permlevel": 1,
    "read_only": 1,
    "reqd": 1
@@ -150,8 +152,7 @@
    "in_standard_filter": 1,
    "label": "Email",
    "options": "Email",
-   "reqd": 1,
-   "unique": 1
+   "reqd": 1
   },
   {
    "default": "1",
@@ -202,10 +203,11 @@
    "fieldtype": "Column Break"
   }
  ],
+ "icon": "user-round-plus",
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2021-05-04 17:03:26.134560",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Referral",
@@ -299,7 +301,9 @@
    "share": 1
   }
  ],
- "sort_field": "modified",
+ "row_format": "Dynamic",
+ "sort_field": "creation",
  "sort_order": "DESC",
+ "states": [],
  "title_field": "full_name"
 }

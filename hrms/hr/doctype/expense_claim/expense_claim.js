@@ -13,7 +13,7 @@ frappe.ui.form.on("Expense Claim", {
 					["employee", "=", frm.doc.employee],
 					["paid_amount", ">", 0],
 					["status", "not in", ["Claimed", "Returned", "Partly Claimed and Returned"]],
-					["currency", "=", erpnext.get_currency(frm.doc.company)],
+					["currency", "=", frm.doc.currency],
 				],
 			};
 		});
@@ -47,6 +47,7 @@ frappe.ui.form.on("Expense Claim", {
 					report_type: "Balance Sheet",
 					account_type: "Payable",
 					company: frm.doc.company,
+					account_currency: frm.doc.currency,
 					is_group: 0,
 				},
 			};
@@ -95,9 +96,23 @@ frappe.ui.form.on("Expense Claim", {
 				},
 			});
 		}
+
+		frm.trigger("update_fields_label");
+		frm.trigger("update_child_fields_label");
 	},
 
-	refresh: function (frm) {
+	refresh: async function (frm) {
+		if (frm.multi_currency_enabled === undefined) {
+			frm.multi_currency_enabled = cint(
+				await frappe.db.get_single_value(
+					"HR Settings",
+					"enable_multi_currency_expense_claim",
+				),
+			);
+		}
+		frm.trigger("set_employee");
+		frm.trigger("set_payable_account");
+		frm.trigger("toggle_multi_currency_fields");
 		frm.trigger("toggle_fields");
 		frm.trigger("add_ledger_buttons");
 
@@ -116,10 +131,172 @@ frappe.ui.form.on("Expense Claim", {
 			);
 		}
 		frm.trigger("set_form_buttons");
+		frm.trigger("update_fields_label");
+		frm.trigger("update_child_fields_label");
+		if (frm.is_new()) {
+			frm.trigger("set_exchange_rate");
+		}
+
+		if (frm.doc.advances && frm.doc.total_exchange_gain_loss != 0) {
+			frm.add_custom_button(
+				__("View Exchange Gain/Loss Journals"),
+				function () {
+					frappe.set_route("List", "Journal Entry", {
+						voucher_type: "Exchange Gain Or Loss",
+						reference_name: frm.doc.name,
+					});
+				},
+				__("View"),
+			);
+		}
 	},
 
 	validate: function (frm) {
 		frm.trigger("calculate_total");
+		frm.events.set_child_cost_center(frm);
+	},
+
+	currency: function (frm) {
+		frm.trigger("set_exchange_rate");
+		frm.trigger("update_fields_label");
+		frm.trigger("update_child_fields_label");
+	},
+
+	toggle_multi_currency_fields: function (frm) {
+		if (frm.multi_currency_enabled) return;
+
+		frm.trigger("set_company_currency");
+		frm.toggle_display(["currency_section", "currency", "exchange_rate"], false);
+
+		const base_fields = {
+			expenses: ["base_amount", "base_sanctioned_amount"],
+			advances: [
+				"base_advance_paid",
+				"base_unclaimed_amount",
+				"base_allocated_amount",
+				"exchange_rate",
+			],
+			taxes: ["base_tax_amount", "base_total"],
+		};
+		for (const table in base_fields) {
+			base_fields[table].forEach((field) => {
+				frm.fields_dict[table].grid.update_docfield_property(field, "hidden", 1);
+			});
+		}
+	},
+
+	set_company_currency: function (frm) {
+		if (frm.doc.docstatus !== 0) return;
+
+		const company_currency = erpnext.get_currency(
+			frm.doc.company || frappe.defaults.get_default("Company"),
+		);
+		if (company_currency && frm.doc.currency !== company_currency) {
+			frm.set_value("currency", company_currency);
+		}
+		if (frm.doc.exchange_rate !== 1) {
+			frm.set_value("exchange_rate", 1);
+		}
+	},
+
+	set_exchange_rate: function (frm) {
+		if (frm.doc.currency) {
+			var from_currency = frm.doc.currency;
+			var company_currency;
+			if (!frm.doc.company) {
+				company_currency = erpnext.get_currency(frappe.defaults.get_default("Company"));
+			} else {
+				company_currency = erpnext.get_currency(frm.doc.company);
+			}
+			if (from_currency != company_currency) {
+				frappe.call({
+					method: "erpnext.setup.utils.get_exchange_rate",
+					args: {
+						from_currency: from_currency,
+						to_currency: company_currency,
+					},
+					callback: function (r) {
+						frm.set_value("exchange_rate", flt(r.message));
+						frm.set_df_property("exchange_rate", "hidden", 0);
+						frm.set_df_property(
+							"exchange_rate",
+							"description",
+							"1 " + frm.doc.currency + " = [?] " + company_currency,
+						);
+					},
+				});
+			} else {
+				frm.set_value("exchange_rate", 1.0);
+				frm.set_df_property("exchange_rate", "hidden", 1);
+				frm.set_df_property("exchange_rate", "description", "");
+			}
+			frm.refresh_fields();
+		}
+	},
+
+	update_fields_label: function (frm) {
+		var company_currency = erpnext.get_currency(frm.doc.company);
+		frm.set_currency_labels(
+			[
+				"base_total_sanctioned_amount",
+				"base_total_taxes_and_charges",
+				"base_total_advance_amount",
+				"base_grand_total",
+				"base_total_claimed_amount",
+			],
+			company_currency,
+		);
+
+		frm.set_currency_labels(
+			[
+				"total_sanctioned_amount",
+				"total_taxes_and_charges",
+				"total_advance_amount",
+				"grand_total",
+				"total_claimed_amount",
+			],
+			frm.doc.currency,
+		);
+
+		// toggle fields
+		frm.toggle_display(
+			[
+				"base_total_sanctioned_amount",
+				"base_total_advance_amount",
+				"base_grand_total",
+				"base_total_claimed_amount",
+				"base_total_taxes_and_charges",
+			],
+			frm.doc.currency != company_currency,
+		);
+	},
+
+	update_child_fields_label: function (frm) {
+		var from_currency = frm.doc.currency;
+		var company_currency = erpnext.get_currency(frm.doc.company);
+		// expenses table
+		frm.set_currency_labels(["amount", "sanctioned_amount"], from_currency, "expenses");
+		frm.set_currency_labels(
+			["base_amount", "base_sanctioned_amount"],
+			company_currency,
+			"expenses",
+		);
+
+		// advances table
+		frm.set_currency_labels(
+			["advance_paid", "unclaimed_amount", "allocated_amount"],
+			from_currency,
+			"advances",
+		);
+		frm.set_currency_labels(
+			["base_advance_paid", "base_unclaimed_amount", "base_allocated_amount"],
+			company_currency,
+			"advances",
+		);
+
+		// taxes table
+		frm.set_currency_labels(["tax_amount", "total"], from_currency, "taxes");
+		frm.set_currency_labels(["base_tax_amount", "base_total"], company_currency, "taxes");
 	},
 
 	add_ledger_buttons: function (frm) {
@@ -142,16 +319,7 @@ frappe.ui.form.on("Expense Claim", {
 		}
 
 		if (!frm.doc.__islocal && frm.doc.docstatus === 1) {
-			let entry_doctype, entry_reference_doctype, entry_reference_name;
-			if (frm.doc.__onload.make_payment_via_journal_entry) {
-				entry_doctype = "Journal Entry";
-				entry_reference_doctype = "Journal Entry Account.reference_type";
-				entry_reference_name = "Journal Entry.reference_name";
-			} else {
-				entry_doctype = "Payment Entry";
-				entry_reference_doctype = "Payment Entry Reference.reference_doctype";
-				entry_reference_name = "Payment Entry Reference.reference_name";
-			}
+			const entry_doctype = "Payment Entry";
 
 			if (
 				cint(frm.doc.total_amount_reimbursed) > 0 &&
@@ -191,6 +359,14 @@ frappe.ui.form.on("Expense Claim", {
 			"total_sanctioned_amount",
 			flt(total_sanctioned_amount, precision("total_sanctioned_amount")),
 		);
+
+		frm.doc.expenses.forEach((row) => {
+			set_in_company_currency(frm, row, ["amount", "sanctioned_amount"]);
+		});
+		frm.doc.advances.forEach((row) => {
+			set_in_company_currency(frm, row, ["allocated_amount"]);
+			set_in_company_currency(frm, row, ["unclaimed_amount"], row.exchange_rate);
+		});
 	},
 
 	calculate_grand_total: function (frm) {
@@ -199,6 +375,13 @@ frappe.ui.form.on("Expense Claim", {
 			flt(frm.doc.total_taxes_and_charges) -
 			flt(frm.doc.total_advance_amount);
 		frm.set_value("grand_total", grand_total);
+		set_in_company_currency(frm, frm.doc, [
+			"total_sanctioned_amount",
+			"total_advance_amount",
+			"grand_total",
+			"total_claimed_amount",
+			"total_taxes_and_charges",
+		]);
 		frm.refresh_fields();
 	},
 
@@ -218,16 +401,13 @@ frappe.ui.form.on("Expense Claim", {
 				advance.allocated_amount = amount_to_be_allocated;
 				amount_to_be_allocated = 0;
 			}
+			set_in_company_currency(frm, advance, ["allocated_amount"]);
 			frm.refresh_field("advances");
 		});
 	},
 	make_payment_entry: function (frm) {
-		let method = "hrms.overrides.employee_payment_entry.get_payment_entry_for_employee";
-		if (frm.doc.__onload && frm.doc.__onload.make_payment_via_journal_entry) {
-			method = "hrms.hr.doctype.expense_claim.expense_claim.make_bank_entry";
-		}
 		return frappe.call({
-			method: method,
+			method: "hrms.overrides.employee_payment_entry.get_payment_entry_for_employee",
 			args: {
 				dt: frm.doc.doctype,
 				dn: frm.doc.name,
@@ -241,6 +421,10 @@ frappe.ui.form.on("Expense Claim", {
 
 	company: function (frm) {
 		erpnext.accounts.dimensions.update_dimension(frm, frm.doctype);
+		frm.trigger("set_payable_account");
+		if (frm.multi_currency_enabled === 0) {
+			frm.trigger("set_company_currency");
+		}
 		var expenses = frm.doc.expenses;
 		for (var i = 0; i < expenses.length; i++) {
 			var expense = expenses[i];
@@ -271,6 +455,30 @@ frappe.ui.form.on("Expense Claim", {
 		frm.toggle_reqd("mode_of_payment", frm.doc.is_paid);
 	},
 
+	set_payable_account: async function (frm) {
+		if (!frm.is_new() || frm.doc.payable_account || !frm.doc.company) return;
+
+		const account = (
+			await frappe.call({
+				method: "hrms.hr.doctype.expense_claim.expense_claim.get_default_payable_account",
+				args: { company: frm.doc.company },
+			})
+		)?.message;
+
+		if (account && !frm.doc.payable_account) {
+			frm.set_value("payable_account", account);
+		}
+	},
+
+	set_employee: async function (frm) {
+		if (!frm.is_new() || frm.doc.employee) return;
+
+		const employee = await hrms.get_current_employee(frm);
+		if (employee) {
+			frm.set_value("employee", employee);
+		}
+	},
+
 	employee: function (frm) {
 		frm.events.get_advances(frm);
 	},
@@ -279,8 +487,22 @@ frappe.ui.form.on("Expense Claim", {
 		frm.events.set_child_cost_center(frm);
 	},
 
-	validate: function (frm) {
-		frm.events.set_child_cost_center(frm);
+	mode_of_payment: async function (frm) {
+		if (frm.doc.mode_of_payment) {
+			var mode_of_payment_type = (
+				await frappe.db.get_value("Mode of Payment", frm.doc.mode_of_payment, "type")
+			)?.message?.type;
+			frm.set_query("bank_or_cash_account", function () {
+				return {
+					filters: [
+						["account_type", "=", mode_of_payment_type],
+						["company", "=", frm.doc.company],
+						["is_group", "=", 0],
+						["account_currency", "=", frm.doc.currency],
+					],
+				};
+			});
+		}
 	},
 
 	set_child_cost_center: function (frm) {
@@ -305,15 +527,14 @@ frappe.ui.form.on("Expense Claim", {
 	},
 
 	get_advances: function (frm) {
-		frappe.model.clear_table(frm.doc, "advances");
 		if (frm.doc.employee) {
 			return frappe.call({
 				method: "hrms.hr.doctype.expense_claim.expense_claim.get_advances",
 				args: {
-					employee: frm.doc.employee,
-					company: frm.doc.company,
+					expense_claim: frm.doc,
 				},
 				callback: function (r, rt) {
+					frappe.model.clear_table(frm.doc, "advances");
 					if (r.message) {
 						$.each(r.message, function (i, d) {
 							var row = frappe.model.add_child(
@@ -321,17 +542,16 @@ frappe.ui.form.on("Expense Claim", {
 								"Expense Claim Advance",
 								"advances",
 							);
-							row.employee_advance = d.name;
+							row.employee_advance = d.employee_advance;
 							row.posting_date = d.posting_date;
 							row.advance_account = d.advance_account;
-							row.advance_paid = d.paid_amount;
-							row.unclaimed_amount = flt(d.paid_amount) - flt(d.claimed_amount);
+							row.advance_paid = d.advance_paid;
+							row.unclaimed_amount = d.unclaimed_amount;
 							row.return_amount = flt(d.return_amount);
-							row.allocated_amount = get_allocation_amount(
-								flt(d.paid_amount),
-								flt(d.claimed_amount),
-								flt(d.return_amount),
-							);
+							row.allocated_amount = d.allocated_amount;
+							row.exchange_rate = d.exchange_rate;
+							row.reference_type = d.reference_type;
+							row.reference_name = d.reference_name;
 						});
 						refresh_field("advances");
 					}
@@ -376,6 +596,16 @@ frappe.ui.form.on("Expense Claim Detail", {
 		if (!d.expense_type) {
 			return;
 		}
+
+		// Fetch description only if empty
+		if (!d.description) {
+			frappe.db.get_value("Expense Claim Type", d.expense_type, "description").then((r) => {
+				if (r.message && r.message.description) {
+					frappe.model.set_value(cdt, cdn, "description", r.message.description);
+				}
+			});
+		}
+
 		return frappe.call({
 			method: "hrms.hr.doctype.expense_claim.expense_claim.get_expense_claim_account_and_cost_center",
 			args: {
@@ -394,12 +624,14 @@ frappe.ui.form.on("Expense Claim Detail", {
 	amount: function (frm, cdt, cdn) {
 		var child = locals[cdt][cdn];
 		frappe.model.set_value(cdt, cdn, "sanctioned_amount", child.amount);
+		set_in_company_currency(frm, child, ["amount", "sanctioned_amount"]);
 	},
 
 	sanctioned_amount: function (frm, cdt, cdn) {
 		frm.trigger("calculate_total");
 		frm.trigger("get_taxes");
 		frm.trigger("calculate_grand_total");
+		set_in_company_currency(frm, locals[cdt][cdn], ["sanctioned_amount"]);
 	},
 
 	cost_center: function (frm, cdt, cdn) {
@@ -418,30 +650,32 @@ frappe.ui.form.on("Expense Claim Advance", {
 			return frappe.call({
 				method: "hrms.hr.doctype.expense_claim.expense_claim.get_advances",
 				args: {
-					employee: frm.doc.employee,
+					expense_claim: frm.doc,
 					advance_id: child.employee_advance,
-					company: frm.doc.company,
 				},
 				callback: function (r, rt) {
 					if (r.message && r.message.length > 0) {
-						child.employee_advance = r.message[0].name;
+						child.employee_advance = r.message[0].employee_advance;
 						child.posting_date = r.message[0].posting_date;
 						child.advance_account = r.message[0].advance_account;
-						child.advance_paid = r.message[0].paid_amount;
-						child.unclaimed_amount =
-							flt(r.message[0].paid_amount) - flt(r.message[0].claimed_amount);
+						child.advance_paid = r.message[0].advance_paid;
+						child.unclaimed_amount = r.message[0].unclaimed_amount;
 						child.return_amount = flt(r.message[0].return_amount);
-						child.allocated_amount = get_allocation_amount(
-							flt(r.message[0].paid_amount),
-							flt(r.message[0].claimed_amount),
-							flt(r.message[0].return_amount),
+						child.allocated_amount = flt(r.message[0].allocated_amount);
+						child.exchange_rate = r.message[0].exchange_rate;
+						child.reference_type = r.message[0].reference_type;
+						child.reference_name = r.message[0].reference_name;
+						set_in_company_currency(
+							frm,
+							child,
+							["advance_paid", "unclaimed_amount"],
+							r.message[0].exchange_rate,
 						);
-						frm.trigger("calculate_grand_total");
+						set_in_company_currency(frm, child, ["allocated_amount"]);
 						refresh_field("advances");
 					} else {
-						frm.doc.advances = [];
+						remove_invalid_advance_row(frm, cdt, cdn);
 						frappe.validated = false;
-						refresh_field("advances");
 						frappe.throw(
 							__("Selected employee advance is not of employee {0}", [
 								frm.doc.employee,
@@ -449,8 +683,12 @@ frappe.ui.form.on("Expense Claim Advance", {
 						);
 					}
 				},
+				error: function () {
+					remove_invalid_advance_row(frm, cdt, cdn);
+				},
 			});
 		}
+		frm.trigger("calculate_grand_total");
 	},
 });
 
@@ -474,6 +712,7 @@ frappe.ui.form.on("Expense Taxes and Charges", {
 		frm.doc.total_taxes_and_charges = 0;
 		(frm.doc.taxes || []).forEach(function (d) {
 			frm.doc.total_taxes_and_charges += d.tax_amount;
+			set_in_company_currency(frm, d, ["tax_amount", "total"]);
 		});
 		frm.trigger("calculate_grand_total");
 	},
@@ -491,6 +730,22 @@ frappe.ui.form.on("Expense Taxes and Charges", {
 	},
 });
 
-function get_allocation_amount(paid_amount, claimed_amount, return_amount) {
-	return paid_amount - (claimed_amount + return_amount);
+async function set_in_company_currency(frm, doc, fields, exchange_rate = frm.doc.exchange_rate) {
+	await $.each(fields, function (i, f) {
+		doc["base_" + f] = flt(
+			flt(doc[f], precision(f, doc)) * exchange_rate,
+			precision("base_" + f, doc),
+		);
+	});
+}
+
+function remove_invalid_advance_row(frm, cdt, cdn) {
+	const grid_row = frm.fields_dict.advances.grid.grid_rows_by_docname[cdn];
+	if (grid_row) {
+		grid_row.remove();
+	} else {
+		console.error("expense_claim: could not find grid row to remove for cdn", cdn);
+		frappe.model.set_value(cdt, cdn, "employee_advance", "");
+		refresh_field("advances");
+	}
 }

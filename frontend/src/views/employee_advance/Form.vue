@@ -18,10 +18,10 @@
 <script setup>
 import { IonPage, IonContent } from "@ionic/vue"
 import { createResource } from "frappe-ui"
-import { ref, watch, inject, computed } from "vue"
+import { ref, inject, watch, computed } from "vue"
 
 import FormView from "@/components/FormView.vue"
-
+import { useCurrencyConversion } from "@/composables/useCurrencyConversion"
 import { getCompanyCurrency } from "@/data/currencies"
 
 const employee = inject("$employee")
@@ -41,10 +41,6 @@ const employeeAdvance = ref({
 	department: employee.data.department,
 })
 
-const companyCurrency = computed(() =>
-	getCompanyCurrency(employeeAdvance.value.company)
-)
-
 // get form fields
 const formFields = createResource({
 	url: "hrms.api.get_doctype_fields",
@@ -53,60 +49,44 @@ const formFields = createResource({
 		const fields = getFilteredFields(data)
 		return applyFilters(fields)
 	},
-	onSuccess(_) {
-		employeeCurrency.reload()
-		advanceAccount.reload()
-	},
 })
 formFields.reload()
 
-const employeeCurrency = createResource({
-	url: "hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment.get_employee_currency",
-	params: { employee: employee.data.name },
-	onSuccess(data) {
-		employeeAdvance.value.currency = data
-		setExchangeRate()
-	},
-	onError() {
-		noSalaryStructure.value = true
-	},
-})
+useCurrencyConversion(
+	formFields,
+	employeeAdvance,
+	["paid_amount"]
+)
 
 //// Neoffice — upstream takes the currency from the salary structure alone: an employee without one got an error, an
 //// empty mandatory currency and a currency list they may not read, so no advance could be saved (maintenance#3360).
 //// The company's currency then.
-const noSalaryStructure = ref(false)
-watch([noSalaryStructure, companyCurrency], () => {
-	if (noSalaryStructure.value && companyCurrency.value && !employeeAdvance.value.currency)
-		employeeAdvance.value.currency = companyCurrency.value
-})
-
-const exchangeRate = createResource({
-	url: "erpnext.setup.utils.get_exchange_rate",
+//// Neoffice (16) — upstream 16 takes it from Employee.salary_currency when the advance is saved (fetch_from), which the
+//// form does not show and which is empty for many employees: the form offers the salary currency, else the company's.
+const companyCurrency = computed(() => getCompanyCurrency(employeeAdvance.value.company))
+const salaryCurrency = ref(null)
+createResource({
+	url: "frappe.client.get_value",
+	params: { doctype: "Employee", fieldname: ["salary_currency"], filters: { name: employee.data.name } },
+	auto: true,
 	onSuccess(data) {
-		employeeAdvance.value.exchange_rate = data
+		salaryCurrency.value = data?.salary_currency || ""
+	},
+	onError() {
+		salaryCurrency.value = ""
 	},
 })
-
-const advanceAccount = createResource({
-	url: "hrms.api.get_advance_account",
-	params: { company: employeeAdvance.value.company },
-	onSuccess(data) {
-		employeeAdvance.value.advance_account = data
-	},
+watch([salaryCurrency, companyCurrency], () => {
+	if (props.id || employeeAdvance.value.currency || salaryCurrency.value === null) return
+	const currency = salaryCurrency.value || companyCurrency.value
+	if (currency) employeeAdvance.value.currency = currency
 })
-
-// form scripts
-watch(
-	() => employeeAdvance.value.currency,
-	() => setExchangeRate()
-)
 
 // helper functions
 function getFilteredFields(fields) {
 	// reduce noise from the form view by excluding unnecessary fields
 	// eg: employee and other details can be fetched from the session user
-	const excludeFields = ["naming_series"]
+	const excludeFields = ["naming_series", "base_paid_amount"]
 	const extraFields = [
 		"employee",
 		"employee_name",
@@ -124,16 +104,14 @@ function getFilteredFields(fields) {
 function applyFilters(fields) {
 	return fields.map((field) => {
 		if (field.fieldname === "advance_account") {
-			let currencies = [employeeAdvance.value.currency]
-			if (employeeAdvance.value.currency != companyCurrency.value)
-				currencies.push(companyCurrency.value)
+			if (!employeeAdvance.value.currency) return field
 
 			field.linkFilters = {
-				company: employeeAdvance.value.company,
-				is_group: 0,
 				root_type: "Asset",
+				is_group: 0,
 				account_type: "Receivable",
-				account_currency: ["in", currencies],
+				account_currency: employeeAdvance.value.currency,
+				company: employeeAdvance.value.company,
 			}
 		}
 
@@ -141,23 +119,12 @@ function applyFilters(fields) {
 	})
 }
 
-function setExchangeRate() {
-	if (!employeeAdvance.value.currency) return
-	const exchange_rate_field = formFields.data?.find(
-		(field) => field.fieldname === "exchange_rate"
-	)
-
-	if (employeeAdvance.value.currency === companyCurrency.value) {
-		employeeAdvance.value.exchange_rate = 1
-		exchange_rate_field.hidden = 1
-	} else {
-		exchangeRate.fetch({
-			from_currency: employeeAdvance.value.currency,
-			to_currency: companyCurrency.value,
-		})
-		exchange_rate_field.hidden = 0
+watch(
+	() => employeeAdvance.value.currency,
+	() => {
+		applyFilters(formFields.data)
 	}
-}
+)
 
 function validateForm() {}
 </script>

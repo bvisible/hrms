@@ -4,6 +4,7 @@
  "autoname": "HR-SHA-.YY.-.MM.-.#####",
  "creation": "2018-04-13 16:25:04.562730",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/shift-assignment",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
@@ -17,6 +18,7 @@
   "shift_type",
   "shift_location",
   "status",
+  "overtime_type",
   "column_break_brkq",
   "start_date",
   "end_date",
@@ -134,11 +136,20 @@
    "label": "Shift Schedule Assignment",
    "options": "Shift Schedule Assignment",
    "read_only": 1
+  },
+  {
+   "fetch_from": "shift_type.overtime_type",
+   "fetch_if_empty": 1,
+   "fieldname": "overtime_type",
+   "fieldtype": "Link",
+   "label": "Overtime Type",
+   "options": "Overtime Type"
   }
  ],
+ "icon": "user-check",
  "is_submittable": 1,
  "links": [],
- "modified": "2024-11-13 12:59:50.928962",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Shift Assignment",
@@ -182,7 +193,8 @@
    "write": 1
   }
  ],
- "sort_field": "modified",
+ "row_format": "Dynamic",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "title_field": "employee_name",

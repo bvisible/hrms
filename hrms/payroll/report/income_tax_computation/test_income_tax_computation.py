@@ -1,5 +1,4 @@
 import frappe
-from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
@@ -14,25 +13,24 @@ from hrms.payroll.doctype.salary_slip.test_salary_slip import (
 )
 from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 from hrms.payroll.report.income_tax_computation.income_tax_computation import execute
+from hrms.tests.utils import HRMSTestSuite
 
 
-class TestIncomeTaxComputation(FrappeTestCase):
+class TestIncomeTaxComputation(HRMSTestSuite):
 	def setUp(self):
 		self.cleanup_records()
 		self.create_records()
 
-	def tearDown(self):
-		frappe.db.rollback()
-
 	def cleanup_records(self):
-		frappe.db.sql("delete from `tabEmployee Tax Exemption Declaration`")
-		frappe.db.sql("delete from `tabPayroll Period`")
-		frappe.db.sql("delete from `tabIncome Tax Slab`")
-		frappe.db.sql("delete from `tabSalary Component`")
-		frappe.db.sql("delete from `tabEmployee Benefit Application`")
-		frappe.db.sql("delete from `tabEmployee Benefit Claim`")
-		frappe.db.sql("delete from `tabEmployee` where company='_Test Company'")
-		frappe.db.sql("delete from `tabSalary Slip`")
+		frappe.qb.from_("Employee Tax Exemption Declaration").delete().run()
+		frappe.qb.from_("Payroll Period").delete().run()
+		frappe.qb.from_("Income Tax Slab").delete().run()
+		frappe.qb.from_("Salary Component").delete().run()
+		frappe.qb.from_("Employee Benefit Application").delete().run()
+		frappe.qb.from_("Employee Benefit Claim").delete().run()
+		employee = frappe.qb.DocType("Employee")
+		frappe.qb.from_(employee).delete().where(employee.company == "_Test Company").run()
+		frappe.qb.from_("Salary Slip").delete().run()
 
 	def create_records(self):
 		self.employee = make_employee(

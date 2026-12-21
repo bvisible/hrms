@@ -1,5 +1,8 @@
 [pre_model_sync]
 hrms.patches.v15_0.check_version_compatibility_with_frappe #2023-06-27
+#hrms.patches.v16_0.merge_interview_round_with_interview_type
+hrms.patches.v16_0.make_people_workspace_sidebar_standard
+hrms.patches.v16_0.rename_identification_document_type
 # //// Neoffice — 2026-09-06, issue #239: `Swiss QST Tariff.tariff_type` stored its
 # //// French label. Must run BEFORE the model sync brings the new Select options,
 # //// so the rows are migrated while the old values are still the legal ones.
@@ -31,16 +34,42 @@ hrms.patches.v15_0.add_loan_docperms_to_ess #2024-05-14
 hrms.patches.v15_0.migrate_shift_assignment_schedule_to_shift_schedule
 hrms.patches.v15_0.update_payment_status_for_leave_encashment
 hrms.patches.v15_0.create_accounting_dimensions_in_leave_encashment
-hrms.patches.v15_0.create_marginal_relief_field_for_india_localisation
 hrms.patches.v15_0.set_half_day_status_to_present_in_exisiting_half_day_attendance
 hrms.patches.v14_0.create_marginal_relief_field_for_india_localisation
+hrms.patches.v15_0.create_marginal_relief_field_for_india_localisation
 hrms.patches.v15_0.fix_timesheet_status
-hrms.patches.v15_0.update_advance_payment_ledger_amount #2025-09-23
+hrms.patches.v15_0.update_advance_payment_ledger_amount #2025-09-23 
 hrms.patches.v15_0.call_set_total_advance_paid_on_advance_documents #2025-09-23
 hrms.patches.v15_0.rename_claim_date_to_payroll_date_in_employee_benefit_claim
 hrms.patches.v15_0.add_leave_type_permission_for_ess
 hrms.patches.v15_0.remove_ess_user_type_limit
 hrms.patches.v15_0.update_approver_custom_fields
+hrms.patches.v16_0.create_custom_field_for_employee_advance_in_employee_master
+hrms.patches.v16_0.delete_old_workspaces #2026-01-09
+hrms.patches.v16_0.create_holiday_list_assignments
+hrms.patches.v16_0.set_base_paid_amount_in_employee_advance
+hrms.patches.v16_0.set_currency_and_base_fields_in_expense_claim
+hrms.patches.v16_0.remove_ess_user_type_limit
+hrms.patches.v16_0.add_default_hr_role_permissions #2026-05-28
+hrms.patches.v16_0.set_reference_fields_in_expense_claim_advance
+hrms.patches.v16_0.update_partially_paid_employee_advance_status
+hrms.patches.v16_0.delete_upload_attendance_doctype #2026-07-16
+hrms.patches.v16_0.set_leave_approver_name_in_leave_application #2026-08-05
+hrms.patches.v16_0.set_job_applicant_kanban_column_indicators #2026-08-12
+hrms.patches.v16_0.enable_multi_currency_expense_claim_for_existing_users
+hrms.patches.v16_0.update_partially_paid_expense_claim_status
+hrms.patches.v16_0.set_job_offer_in_employee
+hrms.patches.v16_0.delete_old_salary_slip_print_formats
+hrms.patches.v16_0.reset_salary_slip_print_format_renderer
+hrms.patches.v16_0.delete_job_offer_print_format
+hrms.patches.v16_0.set_draft_status_in_job_offer
+hrms.patches.v16_0.add_employee_overview_tab
+hrms.patches.v16_0.hide_org_chart_from_employees_on_existing_sites
+hrms.patches.v16_0.move_appointment_letter_terms_to_letter_body
+hrms.patches.v16_0.create_default_appointment_letter_template
+hrms.patches.v16_0.add_employee_profile_fields #2026-11-18
+hrms.patches.v16_0.rename_employee_profile_island
+hrms.patches.v16_0.remove_shift_request_submit_from_ess
 # //// Neoffice — the Swiss payroll patches. Keep them BELOW upstream's list at a merge
 # //// and never reorder upstream's. Each entry has its module in hrms/patches/v15_0/:
 # //// an entry whose file is missing aborts `bench migrate` on the whole fleet.

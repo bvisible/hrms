@@ -5,6 +5,7 @@
  "autoname": "field:expense_type",
  "creation": "2012-03-27 14:35:55",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/expense-claim",
  "document_type": "Setup",
  "engine": "InnoDB",
  "field_order": [
@@ -14,6 +15,13 @@
   "description"
  ],
  "fields": [
+  {
+   "default": "0",
+   "fieldname": "deferred_expense_account",
+   "fieldtype": "Check",
+   "in_list_view": 0,
+   "label": "Deferred Expense Account"
+  },
   {
    "fieldname": "expense_type",
    "fieldtype": "Data",
@@ -25,6 +33,12 @@
    "unique": 1
   },
   {
+   "fieldname": "accounts",
+   "fieldtype": "Table",
+   "label": "Accounts",
+   "options": "Expense Claim Account"
+  },
+  {
    "fieldname": "description",
    "fieldtype": "Small Text",
    "in_list_view": 0,
@@ -32,25 +46,12 @@
    "oldfieldname": "description",
    "oldfieldtype": "Small Text",
    "width": "300px"
-  },
-  {
-   "fieldname": "accounts",
-   "fieldtype": "Table",
-   "label": "Accounts",
-   "options": "Expense Claim Account"
-  },
-  {
-   "default": "0",
-   "fieldname": "deferred_expense_account",
-   "fieldtype": "Check",
-   "in_list_view": 0,
-   "label": "Deferred Expense Account"
   }
  ],
- "icon": "fa fa-flag",
+ "icon": "tag",
  "idx": 1,
  "links": [],
- "modified": "2020-09-18 17:26:09.703215",
+ "modified": "2026-12-21 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Expense Claim Type",
@@ -69,8 +70,16 @@
   {
    "read": 1,
    "role": "Employee"
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "HR User",
+   "write": 1
   }
  ],
- "sort_field": "modified",
- "sort_order": "ASC"
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
 }

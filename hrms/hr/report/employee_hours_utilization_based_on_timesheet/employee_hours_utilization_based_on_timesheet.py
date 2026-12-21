@@ -163,6 +163,16 @@ class EmployeeHoursReport:
 			)
 			.where(Timesheet.employee.isnotnull())
 			.where(Timesheet.docstatus == 1)
+			.where(
+				Timesheet.name.isin(
+					frappe.qb.get_query(
+						"Timesheet",
+						fields=["name"],
+						filters={"docstatus": 1},
+						ignore_permissions=False,
+					)
+				)
+			)
 			# //// Neoffice — overlap with the period instead of both dates inside it
 			.where(Timesheet.start_date <= self.to_date)
 			.where(Timesheet.end_date >= self.from_date)
@@ -196,10 +206,22 @@ class EmployeeHoursReport:
 				self.stats_by_employee[emp]["non_billed_hours"] += flt(hours, 2)
 
 	def set_employee_department_and_name(self):
-		for emp, stats in self.stats_by_employee.items():
-			stats["employee_name"], stats["department"] = frappe.get_value(
-				"Employee", emp, ["employee_name", "department"]
+		if not self.stats_by_employee:
+			return
+
+		employee_details = {
+			employee["name"]: employee
+			for employee in frappe.get_all(
+				"Employee",
+				filters={"name": ["in", list(self.stats_by_employee)]},
+				fields=["name", "employee_name", "department"],
 			)
+		}
+
+		for emp, stats in self.stats_by_employee.items():
+			employee = employee_details.get(emp)
+			stats["employee_name"] = employee.get("employee_name") if employee else None
+			stats["department"] = employee.get("department") if employee else None
 
 	def calculate_utilizations(self):
 		# //// Neoffice — DEFAULT_TOTAL_HOURS was named TOTAL_HOURS and was the ONLY assignment

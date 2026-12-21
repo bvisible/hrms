@@ -50,6 +50,9 @@ class ExitInterview(Document):
 		self.update_interview_date_in_employee()
 		self.db_set("status", "Cancelled")
 
+	def on_discard(self):
+		self.db_set("status", "Cancelled")
+
 	def update_interview_date_in_employee(self):
 		if self.docstatus == 1:
 			frappe.db.set_value("Employee", self.employee, "held_on", self.date)
@@ -58,8 +61,11 @@ class ExitInterview(Document):
 
 
 @frappe.whitelist(methods=["POST"])
-def send_exit_questionnaire(interviews):
+def send_exit_questionnaire(interviews: str | list) -> None:
 	interviews = get_interviews(interviews)
+	for exit_interview in interviews:
+		frappe.has_permission("Exit Interview", ptype="write", doc=exit_interview.get("name"), throw=True)
+
 	validate_questionnaire_settings()
 
 	email_success = []

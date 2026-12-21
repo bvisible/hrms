@@ -16,6 +16,7 @@ frappe.ui.form.on("Employee Checkin", {
 		//// Neoffice — read through hrms.api.get_hr_settings, which every signed-in user reads (the PWA
 		//// does): HR Settings may be closed to the HR staff (neoffice-maintenance#712), and
 		//// frappe.db.get_single_value then opened « No permission for HR Settings » at every refresh.
+		//// Neoffice (16) — upstream 16 reads it the same way.
 		const { allow_geolocation_tracking } = await frappe.xcall("hrms.api.get_hr_settings");
 
 		if (!allow_geolocation_tracking) {
@@ -51,6 +52,8 @@ frappe.ui.form.on("Employee Checkin", {
 							message: __("No valid shift found for log time"),
 							indicator: "orange",
 						});
+						frm.dirty();
+						frm.save();
 					}
 				},
 			});

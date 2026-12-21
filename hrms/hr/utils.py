@@ -1,6 +1,7 @@
 # Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors
 # License: GNU General Public License v3. See license.txt
 
+import calendar
 import datetime
 
 import frappe
@@ -8,11 +9,13 @@ from frappe import _, qb
 from frappe.model.document import Document
 from frappe.query_builder import Criterion
 from frappe.query_builder.custom import ConstantColumn
+from frappe.query_builder.functions import Count, Sum
 from frappe.utils import (
 	add_days,
 	add_months,
 	comma_and,
 	cstr,
+	date_diff,
 	flt,
 	format_datetime,
 	formatdate,
@@ -31,19 +34,21 @@ from frappe.utils import (
 
 import erpnext
 from erpnext import get_company_currency
-from erpnext.setup.doctype.employee.employee import (
-	InactiveEmployeeStatusError,
-	get_holiday_list_for_employee,
-)
+from erpnext.setup.doctype.employee.employee import InactiveEmployeeStatusError
 
 from hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment import (
 	calculate_pro_rated_leaves,
 )
+from hrms.overrides.employee_master import SELF_SERVICE_ROLES
 
 DateTimeLikeObject = str | datetime.date | datetime.datetime
 
 
 class DuplicateDeclarationError(frappe.ValidationError):
+	pass
+
+
+class OverAllocationError(frappe.ValidationError):
 	pass
 
 
@@ -157,7 +162,7 @@ def update_to_date_in_work_history(employee, cancel):
 
 
 @frappe.whitelist()
-def get_employee_field_property(employee, fieldname):
+def get_employee_field_property(employee: str, fieldname: str):
 	if not (employee and fieldname):
 		return
 
@@ -166,11 +171,13 @@ def get_employee_field_property(employee, fieldname):
 		return
 
 	doc = frappe.get_doc("Employee", employee, check_permission=True)
+	doc.apply_fieldlevel_read_permissions()
 	value = doc.get(fieldname)
+	masked = fieldname in (doc.flags.masked_fieldnames or ())
 
-	if field.fieldtype == "Date":
+	if field.fieldtype == "Date" and not masked:
 		value = formatdate(value)
-	elif field.fieldtype == "Datetime":
+	elif field.fieldtype == "Datetime" and not masked:
 		value = format_datetime(value)
 
 	return {
@@ -195,29 +202,29 @@ def validate_dates(doc, from_date, to_date, restrict_future_dates=True):
 		frappe.throw(_("To date can not greater than employee's relieving date"))
 
 
-def validate_overlap(doc, from_date, to_date, company=None):
-	query = """
-		select name
-		from `tab{0}`
-		where name != %(name)s
-		"""
-	query += get_doc_condition(doc.doctype)
+def validate_date_range_length(from_date, to_date, max_days=366):
+	if date_diff(to_date, from_date) + 1 > max_days:
+		frappe.throw(
+			_("The period from {0} to {1} cannot be longer than {2} days.").format(
+				formatdate(from_date), formatdate(to_date), max_days
+			),
+			title=_("Date Range Too Long"),
+		)
 
+
+def validate_overlap(doc, from_date, to_date, company=None):
 	if not doc.name:
 		# hack! if name is null, it could cause problems with !=
 		doc.name = "New " + doc.doctype
 
-	overlap_doc = frappe.db.sql(
-		query.format(doc.doctype),
-		{
-			"employee": doc.get("employee"),
-			"from_date": from_date,
-			"to_date": to_date,
-			"name": doc.name,
-			"company": company,
-		},
-		as_dict=1,
-	)
+	table = frappe.qb.DocType(doc.doctype)
+	query = frappe.qb.from_(table).select(table.name).where(table.name != doc.name)
+
+	condition = get_doc_condition(doc.doctype, table, doc.get("employee"), from_date, to_date, company)
+	if condition is not None:
+		query = query.where(condition)
+
+	overlap_doc = query.run(as_dict=True)
 
 	if overlap_doc:
 		if doc.get("employee"):
@@ -227,16 +234,23 @@ def validate_overlap(doc, from_date, to_date, company=None):
 		throw_overlap_error(doc, exists_for, overlap_doc[0].name, from_date, to_date)
 
 
-def get_doc_condition(doctype):
+def get_doc_condition(doctype, table, employee, from_date, to_date, company):
 	if doctype == "Compensatory Leave Request":
-		return "and employee = %(employee)s and docstatus < 2 \
-		and (work_from_date between %(from_date)s and %(to_date)s \
-		or work_end_date between %(from_date)s and %(to_date)s \
-		or (work_from_date < %(from_date)s and work_end_date > %(to_date)s))"
+		return (
+			(table.employee == employee)
+			& (table.docstatus < 2)
+			& (
+				table.work_from_date.between(from_date, to_date)
+				| table.work_end_date.between(from_date, to_date)
+				| ((table.work_from_date < from_date) & (table.work_end_date > to_date))
+			)
+		)
 	elif doctype == "Leave Period":
-		return "and company = %(company)s and (from_date between %(from_date)s and %(to_date)s \
-			or to_date between %(from_date)s and %(to_date)s \
-			or (from_date < %(from_date)s and to_date > %(to_date)s))"
+		return (table.company == company) & (
+			table.from_date.between(from_date, to_date)
+			| table.to_date.between(from_date, to_date)
+			| ((table.from_date < from_date) & (table.to_date > to_date))
+		)
 
 
 def throw_overlap_error(doc, exists_for, overlap_doc, from_date, to_date):
@@ -278,6 +292,15 @@ def validate_tax_declaration(declarations):
 def get_total_exemption_amount(declarations):
 	exemptions = frappe._dict()
 	for d in declarations:
+		if sub_category := frappe.db.get_value(
+			"Employee Tax Exemption Sub Category",
+			d.exemption_sub_category,
+			["exemption_category", "max_amount"],
+			as_dict=True,
+		):
+			d.exemption_category = sub_category.exemption_category
+			d.max_amount = sub_category.max_amount
+
 		exemptions.setdefault(d.exemption_category, frappe._dict())
 		category_max_amount = exemptions.get(d.exemption_category).max_amount
 		if not category_max_amount:
@@ -303,19 +326,27 @@ def get_total_exemption_amount(declarations):
 
 
 @frappe.whitelist()
-def get_leave_period(from_date, to_date, company):
-	leave_period = frappe.db.sql(
-		"""
-		select name, from_date, to_date
-		from `tabLeave Period`
-		where company=%(company)s and is_active=1
-			and (from_date between %(from_date)s and %(to_date)s
-				or to_date between %(from_date)s and %(to_date)s
-				or (from_date < %(from_date)s and to_date > %(to_date)s))
-	""",
-		{"from_date": from_date, "to_date": to_date, "company": company},
-		as_dict=1,
-	)
+def get_leave_period(from_date: str | datetime.date, to_date: str | datetime.date, company: str):
+	if not (
+		frappe.has_permission("Leave Period", "read") or frappe.has_permission("Leave Application", "read")
+	):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
+
+	LeavePeriod = frappe.qb.DocType("Leave Period")
+	leave_period = (
+		frappe.qb.from_(LeavePeriod)
+		.select(LeavePeriod.name, LeavePeriod.from_date, LeavePeriod.to_date)
+		.where(
+			(LeavePeriod.company == company)
+			& (LeavePeriod.is_active == 1)
+			& (
+				LeavePeriod.from_date[from_date:to_date]
+				| LeavePeriod.to_date[from_date:to_date]
+				| ((LeavePeriod.from_date < from_date) & (LeavePeriod.to_date > to_date))
+			)
+		)
+	).run(as_dict=1)
 
 	if leave_period:
 		return leave_period
@@ -331,7 +362,10 @@ def generate_leave_encashment():
 
 		leave_allocation = frappe.get_all(
 			"Leave Allocation",
-			filters={"to_date": add_days(getdate(), -1), "leave_type": ("in", leave_type)},
+			filters=[
+				["to_date", "=", add_days(getdate(), -1)],
+				["leave_type", "in", leave_type],
+			],
 			fields=[
 				"employee",
 				"leave_period",
@@ -349,98 +383,160 @@ def allocate_earned_leaves():
 	"""Allocate earned leaves to Employees"""
 	e_leave_types = get_earned_leaves()
 	today = frappe.flags.current_date or getdate()
-
+	failed_allocations = []
 	for e_leave_type in e_leave_types:
 		leave_allocations = get_leave_allocations(today, e_leave_type.name)
 		for allocation in leave_allocations:
-			if not allocation.leave_policy_assignment and not allocation.leave_policy:
-				continue
-
-			leave_policy = (
-				allocation.leave_policy
-				if allocation.leave_policy
-				else frappe.db.get_value(
-					"Leave Policy Assignment", allocation.leave_policy_assignment, ["leave_policy"]
+			if allocation.earned_leave_schedule_exists:
+				allocation_date, earned_leaves = get_upcoming_earned_leave_from_schedule(
+					allocation.name, today
+				) or (None, None)
+				annual_allocation = get_annual_allocation_from_policy(allocation, e_leave_type)
+			else:
+				date_of_joining = frappe.db.get_value("Employee", allocation.employee, "date_of_joining")
+				allocation_date = get_expected_allocation_date_for_period(
+					e_leave_type.earned_leave_frequency,
+					e_leave_type.allocate_on_day,
+					today,
+					date_of_joining,
+					effective_from=None,
 				)
-			)
+				annual_allocation = get_annual_allocation_from_policy(allocation, e_leave_type)
+				earned_leaves = calculate_upcoming_earned_leave(allocation, e_leave_type, date_of_joining)
 
-			annual_allocation = frappe.db.get_value(
-				"Leave Policy Detail",
-				filters={"parent": leave_policy, "leave_type": e_leave_type.name},
-				fieldname=["annual_allocation"],
-			)
-			date_of_joining = frappe.db.get_value("Employee", allocation.employee, "date_of_joining")
-
-			from_date = allocation.from_date
-
-			if e_leave_type.allocate_on_day == "Date of Joining":
-				from_date = date_of_joining
-
-			if check_effective_date(
-				from_date, today, e_leave_type.earned_leave_frequency, e_leave_type.allocate_on_day
-			):
-				update_previous_leave_allocation(allocation, annual_allocation, e_leave_type, date_of_joining)
+			if not allocation_date or allocation_date != today:
+				continue
+			try:
+				update_previous_leave_allocation(
+					allocation, annual_allocation, e_leave_type, earned_leaves, today
+				)
+			except Exception as e:
+				log_allocation_error(allocation.name, e)
+				failed_allocations.append(allocation.name)
+	if failed_allocations:
+		send_email_for_failed_allocations(failed_allocations)
 
 
-def update_previous_leave_allocation(allocation, annual_allocation, e_leave_type, date_of_joining):
+def get_upcoming_earned_leave_from_schedule(allocation_name, today):
+	return frappe.db.get_value(
+		"Earned Leave Schedule",
+		{"parent": allocation_name, "attempted": 0, "allocation_date": today},
+		["allocation_date", "number_of_leaves"],
+	)
+
+
+def get_annual_allocation_from_policy(allocation, e_leave_type):
+	return frappe.db.get_value(
+		"Leave Policy Detail",
+		filters={"parent": allocation.leave_policy, "leave_type": e_leave_type.name},
+		fieldname=["annual_allocation"],
+	)
+
+
+def calculate_upcoming_earned_leave(allocation, e_leave_type, date_of_joining):
+	annual_allocation = get_annual_allocation_from_policy(allocation, e_leave_type)
+	earned_leave = get_monthly_earned_leave(
+		date_of_joining,
+		annual_allocation,
+		e_leave_type.earned_leave_frequency,
+		e_leave_type.rounding,
+	)
+	return earned_leave
+
+
+def update_previous_leave_allocation(
+	allocation, annual_allocation, e_leave_type, earned_leaves, today, allocated_via="Scheduler"
+):
 	allocation = frappe.get_doc("Leave Allocation", allocation.name)
 	precision = allocation.precision("total_leaves_allocated")
 	annual_allocation = flt(annual_allocation, precision)
-	earned_leaves = flt(
-		get_monthly_earned_leave(
-			date_of_joining,
-			annual_allocation,
-			e_leave_type.earned_leave_frequency,
-			e_leave_type.rounding,
-		),
-		precision,
-	)
 
-	new_allocation_without_cf = flt(
-		flt(allocation.get_existing_leave_count()) + earned_leaves,
-		precision,
-	)
-	if e_leave_type.max_leaves_allowed:
-		leave_quota = flt(e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated, precision)
-		if leave_quota <= 0:
-			return
+	if earned_leaves > 0 and e_leave_type.earned_leave_frequency != "Yearly":
+		leaves_left_in_annual_quota = max(annual_allocation - allocation.get_existing_leave_count(), 0)
+		earned_leaves = min(earned_leaves, leaves_left_in_annual_quota)
+
+	if earned_leaves > 0 and e_leave_type.max_leaves_allowed:
+		leaves_quota = e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated
+		if leaves_quota <= 0:
+			frappe.throw(
+				_(
+					"Allocation was skipped due to maximum leave allocation limit set in leave type. Please increase the limit and retry failed allocation."
+				),
+				OverAllocationError,
+			)
 		else:
-			if leave_quota < earned_leaves:
-				earned_leaves = leave_quota
+			if leaves_quota < earned_leaves:
+				earned_leaves = leaves_quota
 
-	if (
-		# annual allocation as per policy should not be exceeded except for yearly leaves
-		new_allocation_without_cf <= annual_allocation or e_leave_type.earned_leave_frequency == "Yearly"
-	):
-		today_date = frappe.flags.current_date or getdate()
+	if earned_leaves:
 		allocation.db_set(
 			"total_leaves_allocated",
 			earned_leaves + allocation.total_leaves_allocated,
 			update_modified=False,
 		)
-		create_additional_leave_ledger_entry(allocation, earned_leaves, today_date)
+		create_additional_leave_ledger_entry(allocation, earned_leaves, today)
 
-		if e_leave_type.allocate_on_day:
-			text = _(
-				"Allocated {0} leave(s) via scheduler on {1} based on the 'Allocate on Day' option set to {2}"
-			).format(
-				frappe.bold(earned_leaves),
-				frappe.bold(formatdate(today_date)),
-				e_leave_type.allocate_on_day,
-			)
+	earned_leave_schedule = qb.DocType("Earned Leave Schedule")
+	(
+		qb.update(earned_leave_schedule)
+		.where(
+			(earned_leave_schedule.parent == allocation.name)
+			& (earned_leave_schedule.allocation_date == today)
+		)
+		.set(earned_leave_schedule.is_allocated, 1)
+		.set(earned_leave_schedule.attempted, 1)
+		.set(earned_leave_schedule.allocated_via, allocated_via)
+		.set(earned_leave_schedule.number_of_leaves, earned_leaves)
+		.set(earned_leave_schedule.failed, 0)
+		.set(earned_leave_schedule.failure_reason, "")
+	).run()
 
-		allocation.add_comment(comment_type="Info", text=text)
+
+def log_allocation_error(allocation_name, error):
+	error_log = frappe.log_error(error, reference_doctype="Leave Allocation")
+	text = _("{0}. Check error log for more details.").format(error_log.method)
+	earned_leave_schedule = qb.DocType("Earned Leave Schedule")
+	today = getdate(frappe.flags.current_date) or getdate()
+
+	qb.update(earned_leave_schedule).where(
+		(earned_leave_schedule.parent == allocation_name) & (earned_leave_schedule.allocation_date == today)
+	).set(earned_leave_schedule.attempted, 1).set(earned_leave_schedule.failed, 1).set(
+		earned_leave_schedule.failure_reason, text
+	).run()
+
+
+def send_email_for_failed_allocations(failed_allocations):
+	allocations = comma_and([get_link_to_form("Leave Allocation", x) for x in failed_allocations])
+	User = frappe.qb.DocType("User")
+	HasRole = frappe.qb.DocType("Has Role")
+	query = (
+		frappe.qb.from_(HasRole)
+		.left_join(User)
+		.on(HasRole.parent == User.name)
+		.select(HasRole.parent)
+		.distinct()
+		.where((HasRole.parenttype == "User") & (User.enabled == 1) & (HasRole.role == "HR Manager"))
+	)
+	hr_managers = query.run(pluck=True)
+
+	frappe.sendmail(
+		recipients=hr_managers,
+		subject=_("Failure of Automatic Allocation of Earned Leaves"),
+		message=_(
+			"Automatic Leave Allocation has failed for the following Earned Leaves: {0}. Please check {1} for more details."
+		).format(allocations, get_link_to_form("Error Log", label="Error Log List")),
+	)
 
 
 @frappe.whitelist()
 def get_monthly_earned_leave(
-	date_of_joining,
-	annual_leaves,
-	frequency,
-	rounding,
-	period_start_date=None,
-	period_end_date=None,
-	pro_rated=True,
+	date_of_joining: str | datetime.date,
+	annual_leaves: float,
+	frequency: str,
+	rounding: str | float,
+	period_start_date: str | datetime.date | None = None,
+	period_end_date: str | datetime.date | None = None,
+	pro_rated: bool = True,
 ):
 	earned_leaves = 0.0
 	divide_by_frequency = {"Yearly": 1, "Half-Yearly": 2, "Quarterly": 4, "Monthly": 12}
@@ -450,13 +546,7 @@ def get_monthly_earned_leave(
 		if pro_rated:
 			if not (period_start_date or period_end_date):
 				today_date = frappe.flags.current_date or getdate()
-
-				period_start_date, period_end_date = {
-					"Monthly": (get_first_day(today_date), get_last_day(today_date)),
-					"Quarterly": (get_quarter_start(today_date), get_quarter_ending(today_date)),
-					"Half-Yearly": (get_semester_start(today_date), get_semester_end(today_date)),
-					"Yearly": (get_year_start(today_date), get_year_ending(today_date)),
-				}.get(frequency)
+				period_start_date, period_end_date = get_sub_period_start_and_end(today_date, frequency)
 
 			earned_leaves = calculate_pro_rated_leaves(
 				earned_leaves, date_of_joining, period_start_date, period_end_date, is_earned_leave=True
@@ -465,6 +555,18 @@ def get_monthly_earned_leave(
 		earned_leaves = round_earned_leaves(earned_leaves, rounding)
 
 	return earned_leaves
+
+
+def get_sub_period_start_and_end(date, frequency, effective_from=None):
+	if frequency == "Half-Yearly" and effective_from:
+		return get_half_year_periods(date, effective_from)
+
+	return {
+		"Monthly": (get_first_day(date), get_last_day(date)),
+		"Quarterly": (get_quarter_start(date), get_quarter_ending(date)),
+		"Half-Yearly": (get_semester_start(date), get_semester_end(date)),  # fallback only
+		"Yearly": (get_year_start(date), get_year_ending(date)),
+	}.get(frequency)
 
 
 def round_earned_leaves(earned_leaves, rounding):
@@ -484,10 +586,14 @@ def round_earned_leaves(earned_leaves, rounding):
 def get_leave_allocations(date, leave_type):
 	employee = frappe.qb.DocType("Employee")
 	leave_allocation = frappe.qb.DocType("Leave Allocation")
+	earned_leave_schedule = frappe.qb.DocType("Earned Leave Schedule")
+
 	query = (
 		frappe.qb.from_(leave_allocation)
 		.join(employee)
 		.on(leave_allocation.employee == employee.name)
+		.left_join(earned_leave_schedule)
+		.on(leave_allocation.name == earned_leave_schedule.parent)
 		.select(
 			leave_allocation.name,
 			leave_allocation.employee,
@@ -495,14 +601,18 @@ def get_leave_allocations(date, leave_type):
 			leave_allocation.to_date,
 			leave_allocation.leave_policy_assignment,
 			leave_allocation.leave_policy,
+			Count(earned_leave_schedule.parent).as_("earned_leave_schedule_exists"),
 		)
 		.where(
 			(date >= leave_allocation.from_date)
 			& (date <= leave_allocation.to_date)
 			& (leave_allocation.docstatus == 1)
 			& (leave_allocation.leave_type == leave_type)
+			& (leave_allocation.leave_policy_assignment.isnotnull())
+			& (leave_allocation.leave_policy.isnotnull())
 			& (employee.status != "Left")
 		)
+		.groupby(leave_allocation.name)
 	)
 	return query.run(as_dict=1) or []
 
@@ -529,27 +639,39 @@ def create_additional_leave_ledger_entry(allocation, leaves, date):
 	allocation.create_leave_ledger_entry()
 
 
-def check_effective_date(from_date, today, frequency, allocate_on_day):
-	from_date = getdate(from_date)
+def get_expected_allocation_date_for_period(
+	frequency, allocate_on_day, date, date_of_joining=None, effective_from=None
+):
+	try:
+		doj = date_of_joining.replace(month=date.month, year=date.year)
+	except (ValueError, AttributeError):
+		doj = datetime.date(date.year, date.month, calendar.monthrange(date.year, date.month)[1])
 
-	expected_date = {
+	if frequency == "Half-Yearly" and effective_from:
+		period_start, period_end = get_half_year_periods(date, effective_from)
+		half_yearly_dates = {
+			"First Day": period_start,
+			"Last Day": period_end,
+		}
+	else:
+		half_yearly_dates = {
+			"First Day": get_semester_start(date),
+			"Last Day": get_semester_end(date),
+		}
+
+	return {
 		"Monthly": {
-			"First Day": get_first_day(today),
-			"Last Day": get_last_day(today),
-			"Date of Joining": from_date,
+			"First Day": get_first_day(date),
+			"Last Day": get_last_day(date),
+			"Date of Joining": doj,
 		},
 		"Quarterly": {
-			"First Day": get_quarter_start(today),
-			"Last Day": get_quarter_ending(today),
+			"First Day": get_quarter_start(date),
+			"Last Day": get_quarter_ending(date),
 		},
-		"Half-Yearly": {"First Day": get_semester_start(today), "Last Day": get_semester_end(today)},
-		"Yearly": {"First Day": get_year_start(today), "Last Day": get_year_ending(today)},
+		"Half-Yearly": half_yearly_dates,
+		"Yearly": {"First Day": get_year_start(date), "Last Day": get_year_ending(date)},
 	}[frequency][allocate_on_day]
-
-	if allocate_on_day == "Date of Joining":
-		return expected_date.day == today.day
-	else:
-		return expected_date == today
 
 
 def get_salary_assignments(employee, payroll_period):
@@ -563,7 +685,7 @@ def get_salary_assignments(employee, payroll_period):
 
 	if not assignments or getdate(assignments[0].from_date) > getdate(start_date):
 		# if no assignments found for the given period
-		# or the latest assignment hast started in the middle of the period
+		# or the assignment has started in the middle of the period
 		# get the last one assigned before the period start date
 		past_assignment = frappe.get_all(
 			"Salary Structure Assignment",
@@ -581,31 +703,34 @@ def get_salary_assignments(employee, payroll_period):
 
 def get_sal_slip_total_benefit_given(employee, payroll_period, component=False):
 	total_given_benefit_amount = 0
-	query = """
-	select sum(sd.amount) as total_amount
-	from `tabSalary Slip` ss, `tabSalary Detail` sd
-	where ss.employee=%(employee)s
-	and ss.docstatus = 1 and ss.name = sd.parent
-	and sd.is_flexible_benefit = 1 and sd.parentfield = "earnings"
-	and sd.parenttype = "Salary Slip"
-	and (ss.start_date between %(start_date)s and %(end_date)s
-		or ss.end_date between %(start_date)s and %(end_date)s
-		or (ss.start_date < %(start_date)s and ss.end_date > %(end_date)s))
-	"""
+	start_date = payroll_period.start_date
+	end_date = payroll_period.end_date
+
+	ss = frappe.qb.DocType("Salary Slip")
+	sd = frappe.qb.DocType("Salary Detail")
+	query = (
+		frappe.qb.from_(ss)
+		.from_(sd)
+		.select(Sum(sd.amount).as_("total_amount"))
+		.where(
+			(ss.employee == employee)
+			& (ss.docstatus == 1)
+			& (ss.name == sd.parent)
+			& (sd.is_flexible_benefit == 1)
+			& (sd.parentfield == "earnings")
+			& (sd.parenttype == "Salary Slip")
+			& (
+				ss.start_date.between(start_date, end_date)
+				| ss.end_date.between(start_date, end_date)
+				| ((ss.start_date < start_date) & (ss.end_date > end_date))
+			)
+		)
+	)
 
 	if component:
-		query += "and sd.salary_component = %(component)s"
+		query = query.where(sd.salary_component == component)
 
-	sum_of_given_benefit = frappe.db.sql(
-		query,
-		{
-			"employee": employee,
-			"start_date": payroll_period.start_date,
-			"end_date": payroll_period.end_date,
-			"component": component,
-		},
-		as_dict=True,
-	)
+	sum_of_given_benefit = query.run(as_dict=True)
 
 	if sum_of_given_benefit and flt(sum_of_given_benefit[0].total_amount) > 0:
 		total_given_benefit_amount = sum_of_given_benefit[0].total_amount
@@ -631,21 +756,12 @@ def get_holidays_for_employee(employee, start_date, end_date, raise_exception=Tr
 
 	return: list of dicts with `holiday_date` and `description`
 	"""
-	holiday_list = get_holiday_list_for_employee(employee, raise_exception=raise_exception)
+	from hrms.utils.holiday_list import get_holiday_list_ranges_for_employee, get_holidays_in_ranges
 
-	if not holiday_list:
-		return []
-
-	filters = {"parent": holiday_list, "holiday_date": ("between", [start_date, end_date])}
-
-	if only_non_weekly:
-		filters["weekly_off"] = False
-
-	holidays = frappe.get_all(
-		"Holiday", fields=["description", "holiday_date"], filters=filters, order_by="holiday_date"
+	holiday_list_ranges = get_holiday_list_ranges_for_employee(
+		employee, start_date, end_date, raise_exception=raise_exception
 	)
-
-	return holidays
+	return get_holidays_in_ranges(holiday_list_ranges, skip_weekly_offs=only_non_weekly)
 
 
 @erpnext.allow_regional
@@ -671,28 +787,22 @@ def calculate_tax_with_marginal_relief(tax_slab, tax_amount, annual_taxable_earn
 
 def get_previous_claimed_amount(employee, payroll_period, non_pro_rata=False, component=False):
 	total_claimed_amount = 0
-	query = """
-	select sum(claimed_amount) as 'total_amount'
-	from `tabEmployee Benefit Claim`
-	where employee=%(employee)s
-	and docstatus = 1
-	and (claim_date between %(start_date)s and %(end_date)s)
-	"""
-	if non_pro_rata:
-		query += "and pay_against_benefit_claim = 1"
-	if component:
-		query += "and earning_component = %(component)s"
-
-	sum_of_claimed_amount = frappe.db.sql(
-		query,
-		{
-			"employee": employee,
-			"start_date": payroll_period.start_date,
-			"end_date": payroll_period.end_date,
-			"component": component,
-		},
-		as_dict=True,
+	ebc = frappe.qb.DocType("Employee Benefit Claim")
+	query = (
+		frappe.qb.from_(ebc)
+		.select(Sum(ebc.claimed_amount).as_("total_amount"))
+		.where(
+			(ebc.employee == employee)
+			& (ebc.docstatus == 1)
+			& (ebc.claim_date.between(payroll_period.start_date, payroll_period.end_date))
+		)
 	)
+	if non_pro_rata:
+		query = query.where(ebc.pay_against_benefit_claim == 1)
+	if component:
+		query = query.where(ebc.earning_component == component)
+
+	sum_of_claimed_amount = query.run(as_dict=True)
 	if sum_of_claimed_amount and flt(sum_of_claimed_amount[0].total_amount) > 0:
 		total_claimed_amount = sum_of_claimed_amount[0].total_amount
 	return total_claimed_amount
@@ -724,6 +834,25 @@ def share_doc_with_approver(doc, user):
 		approver = approvers.get(doc.doctype)
 		if doc_before_save.get(approver) != doc.get(approver):
 			frappe.share.remove(doc.doctype, doc.name, doc_before_save.get(approver))
+
+
+def validate_own_employee(doc, employee_field):
+	if can_act_for_other_employees(doc.doctype):
+		return
+
+	employee = doc.get(employee_field)
+	if not employee or frappe.db.get_value("Employee", employee, "user_id") != frappe.session.user:
+		frappe.throw(
+			_("{0} must be your own Employee record").format(_(doc.meta.get_label(employee_field))),
+			frappe.PermissionError,
+		)
+
+
+def can_act_for_other_employees(doctype):
+	roles_with_write = {
+		perm.role for perm in frappe.get_meta(doctype).permissions if perm.write and not perm.permlevel
+	}
+	return bool((roles_with_write - SELF_SERVICE_ROLES) & set(frappe.get_roles()))
 
 
 def validate_active_employee(employee, method=None):
@@ -902,7 +1031,7 @@ def notify_bulk_action_status(doctype: str, failure: list, success: list) -> Non
 
 
 @frappe.whitelist()
-def set_geolocation_from_coordinates(doc):
+def set_geolocation_from_coordinates(doc: Document):
 	if not frappe.db.get_single_value("HR Settings", "allow_geolocation_tracking"):
 		return
 
@@ -977,3 +1106,52 @@ def get_semester_end(date):
 		return get_year_ending(date)
 	else:
 		return add_months(get_year_ending(date), -6)
+
+
+def get_complete_month_count(date, effective_from):
+	"""Returns count of complete months from effective_from to date, accounting for day-of-month."""
+	month_count = (date.year - effective_from.year) * 12 + (date.month - effective_from.month)
+	# ignore a smaller day caused by a shorter month (e.g. 31st -> 28th)
+	if date.day < effective_from.day and date != get_last_day(date):
+		month_count -= 1
+	return month_count
+
+
+def get_half_year_periods(date, effective_from):
+	"""Return (start, end) of the half-year period containing date, relative to effective_from."""
+	effective_from = getdate(effective_from)
+	date = getdate(date)
+
+	half_years_passed = get_complete_month_count(date, effective_from) // 6
+
+	half_year_start = add_months(effective_from, half_years_passed * 6)
+	half_year_end = add_days(add_months(half_year_start, 6), -1)
+
+	return half_year_start, half_year_end
+
+
+def notify_hr(doc: Document, subject: str, message: str | None = None):
+	"""Tell the HR users who may read `doc` about it, in their notifications.
+
+	A Notification for a role reaches every user with the role, including HR users whose user
+	permissions keep them away from this employee, so the recipients are picked here.
+	"""
+	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+	from frappe.utils.user import get_users_with_role
+
+	users = set(get_users_with_role("HR User")) | set(get_users_with_role("HR Manager"))
+	users = [user for user in users if frappe.has_permission(doc=doc, ptype="read", user=user)]
+	if not users:
+		return
+
+	enqueue_create_notification(
+		frappe.get_all("User", filters={"name": ["in", users]}, pluck="email"),
+		{
+			"type": "Alert",
+			"document_type": doc.doctype,
+			"document_name": doc.name,
+			"subject": subject,
+			"email_content": message,
+			"from_user": doc.owner,
+		},
+	)

@@ -102,10 +102,10 @@ def get_ytd_telework_totals(employee, year, current_month, exclude=None):
 		"Cross-Border Telework Log",
 		filters=filters,
 		fields=[
-			"sum(telework_days) as total_telework_days",
-			"sum(total_work_days) as total_work_days",
-			"sum(assignment_days) as total_assignment_days",
-			"sum(non_return_days) as total_non_return_days",
+			{"SUM": "telework_days", "as": "total_telework_days"},
+			{"SUM": "total_work_days", "as": "total_work_days"},
+			{"SUM": "assignment_days", "as": "total_assignment_days"},
+			{"SUM": "non_return_days", "as": "total_non_return_days"},
 		],
 	)
 

@@ -2,7 +2,7 @@
 # For license information, please see license.txt
 
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import frappe
 from frappe import _
@@ -164,7 +164,7 @@ def has_overlapping_timings(shift_1: str, shift_2: str) -> bool:
 
 
 @frappe.whitelist()
-def get_events(start, end, filters=None):
+def get_events(start: str | date, end: str | date, filters: str | list | None = None):
 	employee = frappe.db.get_value(
 		"Employee", {"user_id": frappe.session.user}, ["name", "company"], as_dict=True
 	)
@@ -266,7 +266,7 @@ def get_shift_type_timing(shift_types):
 	shift_timing_map = {}
 	data = frappe.get_all(
 		"Shift Type",
-		filters={"name": ("IN", shift_types)},
+		filters=[["name", "in", shift_types]],
 		fields=["name", "start_time", "end_time"],
 	)
 
@@ -282,6 +282,7 @@ def get_valid_shifts_for_time(shifts: list[dict], for_timestamp: datetime) -> li
 
 	for assignment in shifts:
 		shift_details = get_shift_details(assignment.shift_type, for_timestamp=for_timestamp)
+		shift_details.overtime_type = assignment.overtime_type or None
 
 		if _is_shift_outside_assignment_period(shift_details, assignment):
 			continue
@@ -394,7 +395,13 @@ def get_shifts_for_date(employee: str, for_timestamp: datetime) -> list[dict[str
 	assignment = frappe.qb.DocType("Shift Assignment")
 	return (
 		frappe.qb.from_(assignment)
-		.select(assignment.name, assignment.shift_type, assignment.start_date, assignment.end_date)
+		.select(
+			assignment.name,
+			assignment.shift_type,
+			assignment.start_date,
+			assignment.end_date,
+			assignment.overtime_type,
+		)
 		.where(
 			(assignment.employee == employee)
 			& (assignment.docstatus == 1)
@@ -474,8 +481,8 @@ def get_prev_or_next_shift(
 	if consider_default_shift and default_shift:
 		direction = -1 if next_shift_direction == "reverse" else 1
 		for i in range(MAX_DAYS):
-			date = for_timestamp + timedelta(days=direction * (i + 1))
-			shift_details = get_employee_shift(employee, date, consider_default_shift, None)
+			date_time = for_timestamp + timedelta(days=direction * (i + 1))
+			shift_details = get_employee_shift(employee, date_time, consider_default_shift, None)
 			if shift_details:
 				return shift_details
 	else:
@@ -619,6 +626,8 @@ def get_shift_details(shift_type_name: str, for_timestamp: datetime | None = Non
 
 	actual_start = start_datetime - timedelta(minutes=shift_type.begin_check_in_before_shift_start_time)
 	actual_end = end_datetime + timedelta(minutes=shift_type.allow_check_out_after_shift_end_time)
+	allow_overtime = shift_type.allow_overtime
+	overtime_type = shift_type.overtime_type
 
 	return frappe._dict(
 		{
@@ -627,6 +636,8 @@ def get_shift_details(shift_type_name: str, for_timestamp: datetime | None = Non
 			"end_datetime": end_datetime,
 			"actual_start": actual_start,
 			"actual_end": actual_end,
+			"allow_overtime": allow_overtime,
+			"overtime_type": overtime_type,
 		}
 	)
 
@@ -641,6 +652,8 @@ def get_shift_type(shift_type_name: str) -> dict:
 			"end_time",
 			"begin_check_in_before_shift_start_time",
 			"allow_check_out_after_shift_end_time",
+			"allow_overtime",
+			"overtime_type",
 		],
 		as_dict=1,
 	)

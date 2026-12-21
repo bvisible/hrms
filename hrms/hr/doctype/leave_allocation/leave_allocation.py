@@ -1,6 +1,6 @@
 # Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors
 # License: GNU General Public License v3. See license.txt
-
+import datetime
 
 import frappe
 from frappe import _
@@ -43,7 +43,9 @@ class LeaveAllocation(Document):
 		self.validate_allocation_overlap()
 		self.validate_lwp()
 		set_employee_name(self)
-		self.set_total_leaves_allocated()
+		self.calculate_total_leaves_allocated()
+		if self.carry_forward:
+			self.set_carry_forwarded_leaves_in_previous_allocation()
 		self.validate_leave_days_and_dates()
 
 	def validate_leave_days_and_dates(self):
@@ -127,7 +129,7 @@ class LeaveAllocation(Document):
 				"is_carry_forward": 0,
 				"docstatus": 1,
 			},
-			fields=["SUM(leaves) as total_leaves"],
+			fields=[{"SUM": "leaves", "as": "total_leaves"}],
 		)
 
 		return ledger_entries[0].total_leaves if ledger_entries else 0
@@ -185,17 +187,19 @@ class LeaveAllocation(Document):
 			)
 
 	def validate_allocation_overlap(self):
-		leave_allocation = frappe.db.sql(
-			"""
-			SELECT
-				name
-			FROM `tabLeave Allocation`
-			WHERE
-				employee=%s AND leave_type=%s
-				AND name <> %s AND docstatus=1
-				AND to_date >= %s AND from_date <= %s""",
-			(self.employee, self.leave_type, self.name, self.from_date, self.to_date),
-		)
+		LeaveAllocation = frappe.qb.DocType("Leave Allocation")
+		leave_allocation = (
+			frappe.qb.from_(LeaveAllocation)
+			.select(LeaveAllocation.name)
+			.where(
+				(LeaveAllocation.employee == self.employee)
+				& (LeaveAllocation.leave_type == self.leave_type)
+				& (LeaveAllocation.name != self.name)
+				& (LeaveAllocation.docstatus == 1)
+				& (LeaveAllocation.to_date >= self.from_date)
+				& (LeaveAllocation.from_date <= self.to_date)
+			)
+		).run()
 
 		if leave_allocation:
 			frappe.msgprint(
@@ -211,13 +215,18 @@ class LeaveAllocation(Document):
 			)
 
 	def validate_back_dated_allocation(self):
-		future_allocation = frappe.db.sql(
-			"""select name, from_date from `tabLeave Allocation`
-			where employee=%s and leave_type=%s and docstatus=1 and from_date > %s
-			and carry_forward=1""",
-			(self.employee, self.leave_type, self.to_date),
-			as_dict=1,
-		)
+		LeaveAllocation = frappe.qb.DocType("Leave Allocation")
+		future_allocation = (
+			frappe.qb.from_(LeaveAllocation)
+			.select(LeaveAllocation.name, LeaveAllocation.from_date)
+			.where(
+				(LeaveAllocation.employee == self.employee)
+				& (LeaveAllocation.leave_type == self.leave_type)
+				& (LeaveAllocation.docstatus == 1)
+				& (LeaveAllocation.from_date > self.to_date)
+				& (LeaveAllocation.carry_forward == 1)
+			)
+		).run(as_dict=True)
 
 		if future_allocation:
 			frappe.throw(
@@ -229,6 +238,11 @@ class LeaveAllocation(Document):
 
 	@frappe.whitelist(methods=["POST"])
 	def set_total_leaves_allocated(self):
+		self.check_permission("create" if self.is_new() else "write")
+		frappe.has_permission("Employee", "read", doc=self.employee, throw=True)
+		self.calculate_total_leaves_allocated()
+
+	def calculate_total_leaves_allocated(self):
 		self.unused_leaves = flt(
 			get_carry_forwarded_leaves(self.employee, self.leave_type, self.from_date, self.carry_forward),
 			self.precision("unused_leaves"),
@@ -240,9 +254,6 @@ class LeaveAllocation(Document):
 		)
 
 		self.limit_carry_forward_based_on_max_allowed_leaves()
-
-		if self.carry_forward:
-			self.set_carry_forwarded_leaves_in_previous_allocation()
 
 		if (
 			not self.total_leaves_allocated
@@ -316,7 +327,7 @@ class LeaveAllocation(Document):
 		create_leave_ledger_entry(self, args, submit)
 
 	@frappe.whitelist(methods=["POST"])
-	def allocate_leaves_manually(self, new_leaves, from_date=None):
+	def allocate_leaves_manually(self, new_leaves: str | float, from_date: str | datetime.date | None = None):
 		if from_date and not (getdate(self.from_date) <= getdate(from_date) <= getdate(self.to_date)):
 			frappe.throw(
 				_("Cannot allocate leaves outside the allocation period {0} - {1}").format(
@@ -393,6 +404,56 @@ class LeaveAllocation(Document):
 		)
 
 		return _get_monthly_earned_leave(doj, annual_allocation, frequency, rounding)
+
+	@frappe.whitelist(methods=["POST"])
+	def create_leave_adjustment(
+		self,
+		adjustment_type: str,
+		leaves_to_adjust: str | float,
+		posting_date: str | datetime.date,
+		reason_for_adjustment: str | None = None,
+	) -> None:
+		leave_adjustment = frappe.new_doc(
+			"Leave Adjustment",
+			employee=self.employee,
+			leave_type=self.leave_type,
+			adjustment_type=adjustment_type,
+			leaves_to_adjust=leaves_to_adjust,
+			posting_date=posting_date,
+			leave_allocation=self.name,
+			reason_for_adjustment=reason_for_adjustment,
+		)
+		leave_adjustment.save()
+		leave_adjustment.submit()
+		frappe.msgprint(_("Adjustment Created Successfully"), indicator="green", alert=True)
+
+	@frappe.whitelist(methods=["POST"])
+	def retry_failed_allocations(self, failed_allocations: list) -> None:
+		if not frappe.has_permission(doctype="Leave Allocation", ptype="write", user=frappe.session.user):
+			frappe.throw(_("You do not have permission to complete this action"), frappe.PermissionError)
+
+		from hrms.hr.utils import update_previous_leave_allocation
+
+		leave_type = frappe.get_cached_doc("Leave Type", self.leave_type)
+		annual_allocation = frappe.get_value(
+			"Leave Policy Detail",
+			{"parent": self.leave_policy, "leave_type": self.leave_type},
+			"annual_allocation",
+		)
+		requested_dates = {getdate(row["allocation_date"]) for row in failed_allocations}
+		self.reload()
+		for row in self.earned_leave_schedule:
+			if not (row.failed and row.attempted and getdate(row.allocation_date) in requested_dates):
+				continue
+			update_previous_leave_allocation(
+				self,
+				annual_allocation,
+				leave_type,
+				row.number_of_leaves,
+				row.allocation_date,
+				allocated_via="Manually",
+			)
+		self.reload()
 
 
 def get_previous_allocation(from_date, leave_type, employee):
@@ -471,7 +532,7 @@ def get_unused_leaves(employee, leave_type, from_date, to_date):
 			"to_date": ("<=", to_date),
 		},
 		or_filters={"is_expired": 0, "is_carry_forward": 1},
-		fields=["sum(leaves) as leaves"],
+		fields=[{"SUM": "leaves", "as": "leaves"}],
 	)
 	return flt(leaves[0]["leaves"])
 

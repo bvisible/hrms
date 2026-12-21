@@ -239,8 +239,8 @@ def check_french_telework_threshold(employee, year, config=None):
 			"docstatus": 1,
 		},
 		fields=[
-			"sum(telework_days) as total_telework",
-			"sum(total_work_days) as total_work",
+			{"SUM": "telework_days", "as": "total_telework"},
+			{"SUM": "total_work_days", "as": "total_work"},
 		],
 	)
 
@@ -279,7 +279,7 @@ def check_german_non_return_days(employee, year):
 			"year": int(year),
 			"docstatus": 1,
 		},
-		fields=["sum(non_return_days) as total_non_return"],
+		fields=[{"SUM": "non_return_days", "as": "total_non_return"}],
 	)
 
 	ytd_days = int(result[0].get("total_non_return") or 0) if result else 0

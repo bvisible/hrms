@@ -1,6 +1,7 @@
 # Copyright (c) 2017, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
+import datetime
 import json
 
 from dateutil.relativedelta import relativedelta
@@ -30,16 +31,32 @@ from erpnext.accounts.utils import get_fiscal_year
 
 from hrms.payroll.doctype.salary_slip.salary_slip_loan_utils import if_lending_app_installed
 from hrms.payroll.doctype.salary_withholding.salary_withholding import link_bank_entry_in_salary_withholdings
+from hrms.utils.holiday_list import (
+	clip_holiday_list_ranges,
+	get_holiday_list_ranges_for_employees,
+	get_holidays_in_ranges_map,
+)
 
 
 class PayrollEntry(Document):
 	def onload(self):
+		if self.docstatus == 0 and not self.salary_slips_created and self.employees:
+			[employees_eligible_for_overtime, unsubmitted_overtime_slips] = self.get_overtime_slip_details()
+			overtime_step = None
+			if unsubmitted_overtime_slips:
+				overtime_step = "Submit"
+			elif employees_eligible_for_overtime:
+				overtime_step = "Create"
+
+			self.overtime_step = overtime_step
+
 		if not self.docstatus == 1 or self.salary_slips_submitted:
 			return
 
 		# check if salary slips were manually submitted
 		entries = frappe.db.count("Salary Slip", {"payroll_entry": self.name, "docstatus": 1})
-		if cint(entries) == len(self.employees):
+		# manually submitted slips still need an accrual entry via "Submit Salary Slip"
+		if cint(entries) == len(self.employees) and not self.get_sal_slip_list(ss_status=1):
 			self.set_onload("submitted_ss", True)
 
 	def validate(self):
@@ -97,11 +114,17 @@ class PayrollEntry(Document):
 			)
 
 	def validate_payroll_payable_account(self):
-		if frappe.db.get_value("Account", self.payroll_payable_account, "account_type"):
+		payroll_payable_account_type = frappe.db.get_value(
+			"Account", self.payroll_payable_account, "account_type"
+		)
+		if payroll_payable_account_type != "Payable":
 			frappe.throw(
 				_(
-					"Account type cannot be set for payroll payable account {0}, please remove and try again"
-				).format(frappe.bold(get_link_to_form("Account", self.payroll_payable_account)))
+					"Account type should be set {0} for payroll payable account {1}, please set and try again"
+				).format(
+					frappe.bold("Payable"),
+					frappe.bold(get_link_to_form("Account", self.payroll_payable_account)),
+				)
 			)
 
 	def on_cancel(self):
@@ -109,12 +132,16 @@ class PayrollEntry(Document):
 
 		self.delete_linked_salary_slips()
 		self.cancel_linked_journal_entries()
+		self.cancel_linked_payment_ledger_entries()
 
 		# reset flags & update status
 		self.db_set("salary_slips_created", 0)
 		self.db_set("salary_slips_submitted", 0)
 		self.set_status(update=True, status="Cancelled")
 		self.db_set("error_message", "")
+
+	def on_discard(self):
+		self.db_set("status", "Cancelled")
 
 	def cancel(self):
 		if len(self.get_linked_salary_slips()) > 50:
@@ -202,7 +229,8 @@ class PayrollEntry(Document):
 		return filters
 
 	@frappe.whitelist()
-	def fill_employee_details(self):
+	def fill_employee_details(self) -> list[dict] | None:
+		frappe.has_permission("Company", "select", doc=self.company, throw=True)
 		filters = self.make_filters()
 		employees = get_employee_list(filters=filters, as_dict=True, ignore_match_conditions=True)
 		self.set("employees", [])
@@ -241,7 +269,7 @@ class PayrollEntry(Document):
 				employee.is_salary_withheld = 1
 
 	@frappe.whitelist(methods=["POST"])
-	def create_salary_slips(self):
+	def create_salary_slips(self) -> None:
 		"""
 		Creates salary slip for selected employees if already not created
 		"""
@@ -257,7 +285,6 @@ class PayrollEntry(Document):
 					"end_date": self.end_date,
 					"company": self.company,
 					"posting_date": self.posting_date,
-					"deduct_tax_for_unclaimed_employee_benefits": self.deduct_tax_for_unclaimed_employee_benefits,
 					"deduct_tax_for_unsubmitted_tax_exemption_proof": self.deduct_tax_for_unsubmitted_tax_exemption_proof,
 					"payroll_entry": self.name,
 					"exchange_rate": self.exchange_rate,
@@ -283,13 +310,13 @@ class PayrollEntry(Document):
 				# since this method is called via frm.call this doc needs to be updated manually
 				self.reload()
 
-	def get_sal_slip_list(self, ss_status, as_dict=False):
+	def get_sal_slip_list(self, ss_status, as_dict=False, for_update=False):
 		"""
 		Returns list of salary slips based on selected criteria
 		"""
 
 		ss = frappe.qb.DocType("Salary Slip")
-		ss_list = (
+		query = (
 			frappe.qb.from_(ss)
 			.select(ss.name, ss.salary_structure)
 			.where(
@@ -300,12 +327,14 @@ class PayrollEntry(Document):
 				& ((ss.journal_entry.isnull()) | (ss.journal_entry == ""))
 				& (Coalesce(ss.salary_slip_based_on_timesheet, 0) == self.salary_slip_based_on_timesheet)
 			)
-		).run(as_dict=as_dict)
+		)
+		if for_update:
+			query = query.for_update()
 
-		return ss_list
+		return query.run(as_dict=as_dict)
 
 	@frappe.whitelist(methods=["POST"])
-	def submit_salary_slips(self):
+	def submit_salary_slips(self) -> None:
 		self.check_permission("write")
 		salary_slips = self.get_sal_slip_list(ss_status=0)
 
@@ -389,9 +418,6 @@ class PayrollEntry(Document):
 			advance_deductions = self.get_advance_deductions(component_type, salary_components)
 
 			for item in salary_components:
-				if not self.should_add_component_to_accrual_jv(component_type, item):
-					continue
-
 				employee_cost_centers = self.get_payroll_cost_centers_for_employee(
 					item.employee, item.salary_structure
 				)
@@ -416,17 +442,6 @@ class PayrollEntry(Document):
 			account_details = self.get_account(component_dict=component_dict)
 
 			return account_details
-
-	def should_add_component_to_accrual_jv(self, component_type: str, item: dict) -> bool:
-		add_component_to_accrual_jv = True
-		if component_type == "earnings":
-			is_flexible_benefit, only_tax_impact = frappe.get_cached_value(
-				"Salary Component", item["salary_component"], ["is_flexible_benefit", "only_tax_impact"]
-			)
-			if cint(is_flexible_benefit) and cint(only_tax_impact):
-				add_component_to_accrual_jv = False
-
-		return add_component_to_accrual_jv
 
 	def get_advance_deductions(self, component_type: str, salary_components: list[dict]) -> dict[str, dict]:
 		"""Employee Advances being recovered, keyed by the Additional Salary that recovers them"""
@@ -590,6 +605,9 @@ class PayrollEntry(Document):
 			or {}
 		)
 
+		# fetched before the accrual JE gets linked to slips as get_sal_slip_list excludes linked slips
+		employer_contributions = self.get_salary_components("employer_contributions") or []
+
 		precision = frappe.get_precision("Journal Entry Account", "debit_in_account_currency")
 
 		if earnings or deductions:
@@ -608,6 +626,7 @@ class PayrollEntry(Document):
 				accounting_dimensions,
 				precision,
 				payable_amount,
+				employee_wise_accounting_enabled,
 			)
 
 			payable_amount = self.set_accounting_entries_for_advance_deductions(
@@ -630,6 +649,7 @@ class PayrollEntry(Document):
 				employee_wise_accounting_enabled,
 			)
 
+			# when party is not required, skip the validation in journal & gl entry
 			self.make_journal_entry(
 				accounts,
 				currencies,
@@ -643,6 +663,122 @@ class PayrollEntry(Document):
 				employee_wise_accounting_enabled=employee_wise_accounting_enabled,
 			)
 
+		self.make_employer_contribution_jv_entry(employer_contributions, employee_wise_accounting_enabled)
+
+	def make_employer_contribution_jv_entry(
+		self, employer_contributions, employee_wise_accounting_enabled=False
+	):
+		if not employer_contributions:
+			return
+
+		component_accounts = self.get_employer_contribution_accounts(
+			{item.salary_component for item in employer_contributions}
+		)
+
+		precision = frappe.get_precision("Journal Entry Account", "debit_in_account_currency")
+		expense_entries = {}
+		liability_entries = {}
+		for item in employer_contributions:
+			expense_account, liability_account = component_accounts[item.salary_component]
+
+			# the last cost center takes the rounding remainder so that the expense
+			# splits always sum up to the amount credited against the liability
+			item_amount = flt(item.amount, precision)
+			employee_cost_centers = list(
+				self.get_payroll_cost_centers_for_employee(item.employee, item.salary_structure).items()
+			)
+			allocated = 0
+			for cost_center, percentage in employee_cost_centers[:-1]:
+				split = flt(item_amount * percentage / 100, precision)
+				allocated += split
+				expense_key = (expense_account, cost_center)
+				expense_entries[expense_key] = expense_entries.get(expense_key, 0) + split
+
+			last_cost_center = employee_cost_centers[-1][0]
+			expense_key = (expense_account, last_cost_center)
+			expense_entries[expense_key] = expense_entries.get(expense_key, 0) + flt(
+				item_amount - allocated, precision
+			)
+
+			# breaks up the liability employee-wise, mirroring the payable rows of the accrual JE
+			liability_key = (liability_account, item.employee if employee_wise_accounting_enabled else None)
+			liability_entries[liability_key] = liability_entries.get(liability_key, 0) + item_amount
+
+		if not any(expense_entries.values()):
+			return
+		accounting_dimensions = get_accounting_dimensions() or []
+		company_currency = erpnext.get_company_currency(self.company)
+		accounts = []
+		currencies = []
+
+		for (account, cost_center), amount in expense_entries.items():
+			self.get_accounting_entries_and_payable_amount(
+				account,
+				cost_center or self.cost_center,
+				amount,
+				currencies,
+				company_currency,
+				0,
+				accounting_dimensions,
+				precision,
+				entry_type="debit",
+				accounts=accounts,
+			)
+
+		for (account, employee), amount in liability_entries.items():
+			self.get_accounting_entries_and_payable_amount(
+				account,
+				self.cost_center,
+				amount,
+				currencies,
+				company_currency,
+				0,
+				accounting_dimensions,
+				precision,
+				entry_type="credit",
+				accounts=accounts,
+				party=employee,
+				reference_type=self.doctype,
+				reference_name=self.name,
+			)
+
+		self.make_journal_entry(
+			accounts,
+			currencies,
+			voucher_type="Journal Entry",
+			user_remark=_("Employer contribution accrual for salaries from {0} to {1}").format(
+				self.start_date, self.end_date
+			),
+			submit_journal_entry=True,
+			employee_wise_accounting_enabled=employee_wise_accounting_enabled,
+			title=_("Employer Contribution"),
+		)
+
+	def get_employer_contribution_accounts(self, salary_components):
+		"""Returns {salary_component: (expense_account, liability_account)} in a single query"""
+		salary_components = list(salary_components)
+		account_details = frappe.get_all(
+			"Salary Component Account",
+			filters={
+				"parenttype": "Salary Component",
+				"parent": ["in", salary_components],
+				"company": self.company,
+			},
+			fields=["parent", "account", "liability_account"],
+		)
+		component_accounts = {d.parent: (d.account, d.liability_account) for d in account_details}
+
+		for salary_component in salary_components:
+			accounts = component_accounts.get(salary_component)
+			if not accounts or not all(accounts):
+				frappe.throw(
+					_("Please set expense and liability accounts in Salary Component {0}").format(
+						get_link_to_form("Salary Component", salary_component)
+					)
+				)
+
+		return component_accounts
+
 	def make_journal_entry(
 		self,
 		accounts,
@@ -653,6 +789,7 @@ class PayrollEntry(Document):
 		submitted_salary_slips: list | None = None,
 		submit_journal_entry=False,
 		employee_wise_accounting_enabled=False,
+		title=None,
 	) -> str:
 		multi_currency = 0
 		if len(currencies) > 1:
@@ -669,7 +806,7 @@ class PayrollEntry(Document):
 		journal_entry.multi_currency = multi_currency
 
 		if voucher_type == "Journal Entry":
-			journal_entry.title = payroll_payable_account
+			journal_entry.title = title or payroll_payable_account
 
 		journal_entry.save(ignore_permissions=True)
 
@@ -699,6 +836,7 @@ class PayrollEntry(Document):
 		accounting_dimensions,
 		precision,
 		payable_amount,
+		employee_wise_accounting_enabled,
 	):
 		# Earnings
 		for acc_cc, amount in earnings.items():
@@ -917,7 +1055,7 @@ class PayrollEntry(Document):
 		}
 
 	@frappe.whitelist(methods=["POST"])
-	def make_bank_entry(self, for_withheld_salaries=False):
+	def make_bank_entry(self, for_withheld_salaries: bool = False) -> Document | None:
 		self.check_permission("write")
 		self.employee_based_payroll_payable_entries = {}
 		employee_wise_accounting_enabled = frappe.db.get_single_value(
@@ -928,61 +1066,29 @@ class PayrollEntry(Document):
 		salary_details = self.get_salary_slip_details(for_withheld_salaries)
 
 		for salary_detail in salary_details:
-			if salary_detail.parentfield == "earnings":
-				(
-					is_flexible_benefit,
-					only_tax_impact,
-					create_separate_je,
-					statistical_component,
-				) = frappe.db.get_value(
-					"Salary Component",
-					salary_detail.salary_component,
-					(
-						"is_flexible_benefit",
-						"only_tax_impact",
-						"create_separate_payment_entry_against_benefit_claim",
-						"statistical_component",
-					),
-					cache=True,
-				)
-
-				if only_tax_impact != 1 and statistical_component != 1:
-					if is_flexible_benefit == 1 and create_separate_je == 1:
-						self.set_accounting_entries_for_bank_entry(
-							salary_detail.amount,
-							salary_detail.salary_component,
-							employee_wise_accounting_enabled,
-						)
-					else:
-						if employee_wise_accounting_enabled:
-							self.set_employee_based_payroll_payable_entries(
-								"earnings",
-								salary_detail.employee,
-								salary_detail.amount,
-								salary_detail.salary_structure,
-							)
-						salary_slip_total += salary_detail.amount
-
-			if salary_detail.parentfield == "deductions":
-				statistical_component = frappe.db.get_value(
-					"Salary Component", salary_detail.salary_component, "statistical_component", cache=True
-				)
-
-				if not statistical_component:
+			statistical_component = frappe.db.get_value(
+				"Salary Component", salary_detail.salary_component, "statistical_component", cache=True
+			)
+			if not statistical_component:
+				parent_field = salary_detail.parentfield
+				if parent_field in ("earnings", "deductions"):
 					if employee_wise_accounting_enabled:
 						self.set_employee_based_payroll_payable_entries(
-							"deductions",
+							salary_detail.parentfield,
 							salary_detail.employee,
 							salary_detail.amount,
 							salary_detail.salary_structure,
 						)
-
-					salary_slip_total -= salary_detail.amount
+					if parent_field == "earnings":
+						salary_slip_total += salary_detail.amount
+					elif parent_field == "deductions":
+						salary_slip_total -= salary_detail.amount
 
 		total_loan_repayment = self.process_loan_repayments_for_bank_entry(salary_details) or 0
 		salary_slip_total -= total_loan_repayment
 
 		bank_entry = None
+
 		if salary_slip_total > 0:
 			remark = "withheld salaries" if for_withheld_salaries else "salaries"
 			bank_entry = self.set_accounting_entries_for_bank_entry(
@@ -1164,22 +1270,30 @@ class PayrollEntry(Document):
 			return
 
 		unmarked_attendance = []
-		employee_details = self.get_employee_and_attendance_details()
-		default_holiday_list = frappe.db.get_value(
-			"Company", self.company, "default_holiday_list", cache=True
+		employee_details = {record.name: record for record in self.get_employee_and_attendance_details()}
+		holiday_list_ranges = get_holiday_list_ranges_for_employees(
+			{name: details.company for name, details in employee_details.items()},
+			self.start_date,
+			self.end_date,
 		)
 
+		payroll_dates = {}
+		for employee, details in employee_details.items():
+			payroll_dates[employee] = self.get_payroll_dates_for_employee(details)
+			holiday_list_ranges[employee] = clip_holiday_list_ranges(
+				holiday_list_ranges.get(employee, []), *payroll_dates[employee]
+			)
+
+		holidays = get_holidays_in_ranges_map(holiday_list_ranges)
+
 		for emp in self.employees:
-			details = next((record for record in employee_details if record.name == emp.employee), None)
+			details = employee_details.get(emp.employee)
 			if not details:
 				continue
 
-			start_date, end_date = self.get_payroll_dates_for_employee(details)
-			holidays = self.get_holidays_count(
-				details.holiday_list or default_holiday_list, start_date, end_date
-			)
+			start_date, end_date = payroll_dates[emp.employee]
 			payroll_days = date_diff(end_date, start_date) + 1
-			unmarked_days = payroll_days - (holidays + details.attendance_count)
+			unmarked_days = payroll_days - (len(holidays.get(emp.employee, [])) + details.attendance_count)
 
 			if unmarked_days > 0:
 				unmarked_attendance.append(
@@ -1199,7 +1313,7 @@ class PayrollEntry(Document):
 		                "name": "HREMP00001",
 		                "date_of_joining": "2019-01-01",
 		                "relieving_date": "2022-01-01",
-		                "holiday_list": "Holiday List Company",
+		                "company": "_Test Company",
 		                "attendance_count": 22
 		        }
 		]
@@ -1221,7 +1335,7 @@ class PayrollEntry(Document):
 				Employee.name,
 				Employee.date_of_joining,
 				Employee.relieving_date,
-				Employee.holiday_list,
+				Employee.company,
 				Count(Attendance.name).as_("attendance_count"),
 			)
 			.where(Employee.name.isin(employees))
@@ -1239,25 +1353,98 @@ class PayrollEntry(Document):
 
 		return start_date, end_date
 
-	def get_holidays_count(self, holiday_list: str, start_date: str, end_date: str) -> float:
-		"""Returns number of holidays between start and end dates in the holiday list"""
-		if not hasattr(self, "_holidays_between_dates"):
-			self._holidays_between_dates = {}
+	@frappe.whitelist(methods=["POST"])
+	def create_overtime_slips(self) -> None:
+		self.check_permission("write")
 
-		key = f"{start_date}-{end_date}-{holiday_list}"
-		if key in self._holidays_between_dates:
-			return self._holidays_between_dates[key]
+		from hrms.hr.doctype.overtime_slip.overtime_slip import (
+			create_overtime_slips_for_employees,
+			filter_employees_for_overtime_slip_creation,
+		)
 
-		holidays = frappe.db.get_all(
-			"Holiday",
-			filters={"parent": holiday_list, "holiday_date": ("between", [start_date, end_date])},
-			fields=["COUNT(*) as holidays_count"],
-		)[0]
+		employee_list = [emp.employee for emp in self.employees]
+		employees = filter_employees_for_overtime_slip_creation(self.start_date, self.end_date, employee_list)
 
-		if holidays:
-			self._holidays_between_dates[key] = holidays.holidays_count
+		if employees:
+			args = frappe._dict(
+				{
+					"posting_date": self.posting_date,
+					"start_date": self.start_date,
+					"end_date": self.end_date,
+					"company": self.company,
+					"currency": self.currency,
+					"payroll_entry": self.name,
+				}
+			)
+			if len(employees) > 30 or frappe.flags.enqueue_payroll_entry:
+				self.db_set("status", "Queued")
+				frappe.enqueue(
+					create_overtime_slips_for_employees,
+					timeout=3000,
+					employees=employees,
+					args=args,
+				)
+				frappe.msgprint(
+					_("Overtime Slip creation is queued. It may take a few minutes"),
+					alert=True,
+					indicator="blue",
+				)
+			else:
+				create_overtime_slips_for_employees(employees, args)
 
-		return self._holidays_between_dates.get(key) or 0
+	@frappe.whitelist(methods=["POST"])
+	def submit_overtime_slips(self) -> None:
+		self.check_permission("write")
+
+		from hrms.hr.doctype.overtime_slip.overtime_slip import (
+			submit_overtime_slips_for_employees,
+		)
+
+		overtime_slips = self.get_unsubmitted_overtime_slips()
+		if overtime_slips:
+			if len(overtime_slips) > 30 or frappe.flags.enqueue_payroll_entry:
+				self.db_set("status", "Queued")
+				frappe.enqueue(
+					submit_overtime_slips_for_employees,
+					timeout=3000,
+					overtime_slips=overtime_slips,
+					payroll_entry=self.name,
+				)
+				frappe.msgprint(
+					_("Overtime Slip submission is queued. It may take a few minutes"),
+					alert=True,
+					indicator="blue",
+				)
+			else:
+				submit_overtime_slips_for_employees(overtime_slips, self.name)
+
+	@frappe.whitelist()
+	def get_unsubmitted_overtime_slips(self, limit: int | None = None) -> list[str]:
+		OvertimeSlip = frappe.qb.DocType("Overtime Slip")
+		query = (
+			frappe.qb.from_(OvertimeSlip)
+			.select(OvertimeSlip.name)
+			.where((OvertimeSlip.docstatus == 0) & (OvertimeSlip.payroll_entry == self.name))
+		)
+		if limit:
+			query = query.limit(limit)
+
+		return query.run(pluck="name")
+
+	@frappe.whitelist()
+	def get_overtime_slip_details(self) -> list[bool]:
+		from hrms.hr.doctype.overtime_slip.overtime_slip import filter_employees_for_overtime_slip_creation
+
+		employee_eligible_for_overtime = unsubmitted_overtime_slips = []
+
+		if frappe.db.get_single_value("Payroll Settings", "create_overtime_slip"):
+			employees = [emp.employee for emp in self.employees]
+			employee_eligible_for_overtime = filter_employees_for_overtime_slip_creation(
+				self.start_date, self.end_date, employees
+			)
+			unsubmitted_overtime_slips = self.get_unsubmitted_overtime_slips(limit=1)
+
+		return [len(employee_eligible_for_overtime) > 0, len(unsubmitted_overtime_slips) > 0]
 
 
 def get_salary_structure(
@@ -1364,16 +1551,30 @@ def set_filter_conditions(query, filters, qb_object):
 
 def set_match_conditions(query, qb_object):
 	match_conditions = get_match_cond("Employee", as_condition=False)
+	employee_permission_fields = get_employee_permission_fields()
 
 	for cond in match_conditions:
 		if isinstance(cond, dict):
 			for key, value in cond.items():
+				fieldname = employee_permission_fields.get(key)
+				if not fieldname:
+					continue
+
 				if isinstance(value, list):
-					query = query.where(qb_object[key].isin(value))
+					query = query.where(qb_object[fieldname].isin(value))
 				else:
-					query = query.where(qb_object[key] == value)
+					query = query.where(qb_object[fieldname] == value)
 
 	return query
+
+
+def get_employee_permission_fields():
+	permission_fields = {"Employee": "name"}
+	for df in frappe.get_meta("Employee").get_link_fields():
+		if not df.get("ignore_user_permissions"):
+			permission_fields[df.options] = df.fieldname
+
+	return permission_fields
 
 
 def remove_payrolled_employees(emp_list, start_date, end_date):
@@ -1393,7 +1594,9 @@ def remove_payrolled_employees(emp_list, start_date, end_date):
 
 
 @frappe.whitelist()
-def get_start_end_dates(payroll_frequency, start_date=None, company=None):
+def get_start_end_dates(
+	payroll_frequency: str, start_date: str | datetime.date | None = None, company: str | None = None
+) -> frappe._dict:
 	"""Returns dict of start and end dates for given payroll frequency based on start_date"""
 
 	if payroll_frequency == "Monthly" or payroll_frequency == "Bimonthly" or payroll_frequency == "":
@@ -1434,7 +1637,7 @@ def get_frequency_kwargs(frequency_name):
 
 
 @frappe.whitelist()
-def get_end_date(start_date, frequency):
+def get_end_date(start_date: str | datetime.date, frequency: str) -> dict:
 	start_date = getdate(start_date)
 	frequency = frequency.lower() if frequency else "monthly"
 	kwargs = get_frequency_kwargs(frequency) if frequency != "bimonthly" else get_frequency_kwargs("monthly")
@@ -1506,8 +1709,23 @@ def create_salary_slips_for_employees(employees, args, publish_progress=True):
 
 		employees = list(set(employees) - set(salary_slips_exist_for))
 		for emp in employees:
-			args.update({"doctype": "Salary Slip", "employee": emp})
-			frappe.get_doc(args).insert()
+			slip_args = {
+				"doctype": "Salary Slip",
+				"employee": emp,
+				"salary_slip_based_on_timesheet": args.get("salary_slip_based_on_timesheet"),
+				"payroll_frequency": args.get("payroll_frequency"),
+				"start_date": args.get("start_date"),
+				"end_date": args.get("end_date"),
+				"company": args.get("company"),
+				"posting_date": args.get("posting_date"),
+				"deduct_tax_for_unsubmitted_tax_exemption_proof": args.get(
+					"deduct_tax_for_unsubmitted_tax_exemption_proof"
+				),
+				"payroll_entry": args.get("payroll_entry"),
+				"exchange_rate": args.get("exchange_rate"),
+				"currency": args.get("currency"),
+			}
+			frappe.get_doc(slip_args).insert()
 
 			count += 1
 			if publish_progress:
@@ -1528,11 +1746,13 @@ def create_salary_slips_for_employees(employees, args, publish_progress=True):
 			)
 
 	except Exception as e:
-		frappe.db.rollback()
+		if not frappe.in_test:
+			frappe.db.rollback()
 		log_payroll_failure("creation", payroll_entry, e)
 
 	finally:
-		frappe.db.commit()  # nosemgrep
+		if not frappe.in_test:
+			frappe.db.commit()  # nosemgrep
 		frappe.publish_realtime("completed_salary_slip_creation", user=frappe.session.user)
 
 
@@ -1583,8 +1803,12 @@ def submit_salary_slips_for_employees(payroll_entry, salary_slips, publish_progr
 	try:
 		submitted = []
 		unsubmitted = []
+		# slips submitted outside the payroll entry have no accrual entry yet
+		# lock them so a parallel submission waits and skips the slips accrued here
+		manually_submitted = payroll_entry.get_sal_slip_list(ss_status=1, as_dict=True, for_update=True)
 		frappe.flags.via_payroll_entry = True
 		count = 0
+		savepoint = "before_salary_slip_submission"
 
 		for entry in salary_slips:
 			salary_slip = frappe.get_doc("Salary Slip", entry[0])
@@ -1592,9 +1816,11 @@ def submit_salary_slips_for_employees(payroll_entry, salary_slips, publish_progr
 				unsubmitted.append(entry[0])
 			else:
 				try:
+					frappe.db.savepoint(savepoint)
 					salary_slip.submit()
 					submitted.append(salary_slip)
 				except frappe.ValidationError:
+					frappe.db.rollback(save_point=savepoint)
 					unsubmitted.append(entry[0])
 
 			count += 1
@@ -1603,19 +1829,21 @@ def submit_salary_slips_for_employees(payroll_entry, salary_slips, publish_progr
 					count * 100 / len(salary_slips), title=_("Submitting Salary Slips...")
 				)
 
-		if submitted:
-			payroll_entry.make_accrual_jv_entry(submitted)
+		if submitted or manually_submitted:
+			payroll_entry.make_accrual_jv_entry(submitted + manually_submitted)
 			payroll_entry.email_salary_slip(submitted)
 			payroll_entry.db_set({"salary_slips_submitted": 1, "status": "Submitted", "error_message": ""})
 
-		show_payroll_submission_status(submitted, unsubmitted, payroll_entry)
+		show_payroll_submission_status(submitted + manually_submitted, unsubmitted, payroll_entry)
 
 	except Exception as e:
-		frappe.db.rollback()
+		if not frappe.in_test:
+			frappe.db.rollback()
 		log_payroll_failure("submission", payroll_entry, e)
 
 	finally:
-		frappe.db.commit()  # nosemgrep
+		if not frappe.in_test:
+			frappe.db.commit()  # nosemgrep
 		frappe.publish_realtime("completed_salary_slip_submission", user=frappe.session.user)
 
 	frappe.flags.via_payroll_entry = False
@@ -1623,17 +1851,30 @@ def submit_salary_slips_for_employees(payroll_entry, salary_slips, publish_progr
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def get_payroll_entries_for_jv(doctype, txt, searchfield, start, page_len, filters):
-	# nosemgrep: frappe-semgrep-rules.rules.frappe-using-db-sql
-	return frappe.db.sql(
-		f"""
-		select name from `tabPayroll Entry`
-		where `{searchfield}` LIKE %(txt)s
-		and name not in
-			(select reference_name from `tabJournal Entry Account`
-				where reference_type="Payroll Entry")
-		order by name limit %(start)s, %(page_len)s""",
-		{"txt": "%%%s%%" % txt, "start": start, "page_len": page_len},
+def get_payroll_entries_for_jv(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
+) -> list:
+	PayrollEntry = frappe.qb.DocType("Payroll Entry")
+	JournalEntryAccount = frappe.qb.DocType("Journal Entry Account")
+
+	linked_entries = (
+		frappe.qb.from_(JournalEntryAccount)
+		.select(JournalEntryAccount.reference_name)
+		.where(JournalEntryAccount.reference_type == "Payroll Entry")
+	)
+
+	return (
+		frappe.qb.get_query(
+			"Payroll Entry",
+			fields=["name"],
+			filters={"docstatus": 1, "name": ("like", f"%{txt}%")},
+			order_by="name",
+			limit=page_len,
+			offset=start,
+			ignore_permissions=False,
+		)
+		.where(PayrollEntry.name.notin(linked_entries))
+		.run()
 	)
 
 
@@ -1679,11 +1920,17 @@ def get_employee_list(
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def employee_query(doctype, txt, searchfield, start, page_len, filters):
+def employee_query(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
+) -> list:
+	frappe.has_permission("Employee", "select", throw=True)
 	filters = frappe._dict(filters)
 
 	if not filters.payroll_frequency:
 		frappe.throw(_("Select Payroll Frequency."))
+
+	if searchfield not in ("name", "employee_name"):
+		searchfield = "name"
 
 	employee_list = get_employee_list(
 		filters,

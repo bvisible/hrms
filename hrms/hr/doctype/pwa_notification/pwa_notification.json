@@ -51,7 +51,7 @@
    "default": "0",
    "fieldname": "read",
    "fieldtype": "Check",
-   "label": "Read"
+   "label": "Seen"
   },
   {
    "fieldname": "section_break_xdby",
@@ -81,9 +81,10 @@
    "fieldtype": "Column Break"
   }
  ],
+ "icon": "bell",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2023-11-21 17:26:56.478229",
+ "modified": "2026-11-02 17:27:54.573166",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "PWA Notification",
@@ -109,7 +110,7 @@
    "share": 1
   }
  ],
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "title_field": "message"

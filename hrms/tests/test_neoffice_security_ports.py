@@ -90,16 +90,17 @@ class TestNeofficeSecurityPorts(FrappeTestCase):
 		interview = create_interview_and_dependencies(create_job_applicant().name)
 		create_user(NOBODY, "Blogger")
 
+		# (16) an Interview Round is an Interview Type, and the interview points at it as interview_type
 		# a reader with the right gets the data
 		self.assertIsInstance(get_feedback(interview.name), list)
 		self.assertIsInstance(get_skill_wise_average_rating(interview.name), list)
-		self.assertTrue(get_interviewers(interview.interview_round))
+		self.assertTrue(get_interviewers(interview.interview_type))
 
 		frappe.set_user(NOBODY)
 		self.assertRaises(frappe.PermissionError, get_feedback, interview.name)
 		self.assertRaises(frappe.PermissionError, get_skill_wise_average_rating, interview.name)
-		self.assertRaises(frappe.PermissionError, get_interviewers, interview.interview_round)
-		self.assertRaises(frappe.PermissionError, get_expected_skill_set, interview.interview_round)
+		self.assertRaises(frappe.PermissionError, get_interviewers, interview.interview_type)
+		self.assertRaises(frappe.PermissionError, get_expected_skill_set, interview.interview_type)
 		self.assertRaises(frappe.PermissionError, get_interviewer_list, "User", "", "name", 0, 20, {})
 		# rescheduling emails the interviewers: refused before anything is sent
 		self.assertRaises(

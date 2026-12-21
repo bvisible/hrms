@@ -5,7 +5,7 @@
 import frappe
 from frappe import _, bold
 from frappe.model.document import Document
-from frappe.utils import comma_and, date_diff, formatdate, get_link_to_form, getdate
+from frappe.utils import comma_and, date_diff, flt, fmt_money, formatdate, get_link_to_form, getdate
 
 from hrms.hr.utils import validate_active_employee
 
@@ -19,11 +19,9 @@ class AdditionalSalary(Document):
 			self.to_date = None
 
 	def on_submit(self):
-		self.update_return_amount_in_employee_advance()
 		self.update_employee_referral()
 
 	def on_cancel(self):
-		self.update_return_amount_in_employee_advance()
 		self.update_employee_referral(cancel=True)
 
 	def validate(self):
@@ -34,9 +32,13 @@ class AdditionalSalary(Document):
 		self.validate_employee_referral()
 		self.validate_duplicate_additional_salary()
 		self.validate_tax_component_overwrite()
+		self.validate_accrual_component()
 
 		if self.amount < 0:
 			frappe.throw(_("Amount should not be less than zero"))
+
+		if self.ref_doctype == "Employee Advance":
+			self.validate_employee_advance_return()
 
 	def validate_salary_structure(self):
 		salary_structure = frappe.db.get_value(
@@ -217,18 +219,63 @@ class AdditionalSalary(Document):
 			).format(frappe.bold(_("Overwrite Salary Structure Amount")))
 			frappe.throw(msg, title=_("Invalid Additional Salary"))
 
-	def update_return_amount_in_employee_advance(self):
-		if self.ref_doctype == "Employee Advance" and self.ref_docname:
-			return_amount = frappe.db.get_value("Employee Advance", self.ref_docname, "return_amount")
+	def validate_accrual_component(self):
+		if frappe.db.get_value("Salary Component", self.salary_component, "accrual_component"):
+			frappe.msgprint(
+				_(
+					"{0} is an Accrual Component and this will be recorded as a payout in Employee Benefits Ledger"
+				).format(frappe.bold(self.salary_component)),
+				title=_("Warning"),
+				indicator="orange",
+			)
 
-			if self.docstatus == 2:
-				return_amount -= self.amount
-			else:
-				return_amount += self.amount
+	def validate_employee_advance_return(self):
+		if self.ref_doctype != "Employee Advance" or not self.ref_docname:
+			return
 
-			frappe.db.set_value("Employee Advance", self.ref_docname, "return_amount", return_amount)
-			advance = frappe.get_doc("Employee Advance", self.ref_docname)
-			advance.set_status(update=True)
+		precision = self.precision("amount")
+		advance = frappe.get_doc("Employee Advance", self.ref_docname)
+
+		AdditionalSalary = frappe.qb.DocType("Additional Salary")
+		scheduled_deductions = (
+			frappe.qb.from_(AdditionalSalary)
+			.select(AdditionalSalary.name, AdditionalSalary.amount)
+			.where(
+				(AdditionalSalary.ref_doctype == "Employee Advance")
+				& (AdditionalSalary.ref_docname == self.ref_docname)
+				& (AdditionalSalary.docstatus == 1)
+				& (AdditionalSalary.name != self.name)
+			)
+		).run(as_dict=True) or []
+
+		available_return_amount = flt(advance.paid_amount - advance.claimed_amount, precision)
+		scheduled_return_amount = flt(sum(flt(d.amount, precision) for d in scheduled_deductions), precision)
+		remaining_return_amount = flt(available_return_amount - scheduled_return_amount, precision)
+
+		if flt(self.amount, precision) <= remaining_return_amount:
+			return
+
+		# scheduled via AS but not yet processed through payroll
+		pending_scheduled = max(0, flt(scheduled_return_amount - advance.return_amount, precision))
+
+		if pending_scheduled > 0:
+			msg = _(
+				"Employee Advance {0} has {1} available for return. {2} has already been scheduled for deduction in {3}."
+			).format(
+				get_link_to_form("Employee Advance", self.ref_docname),
+				fmt_money(remaining_return_amount, currency=self.currency),
+				fmt_money(pending_scheduled, currency=self.currency),
+				comma_and([get_link_to_form("Additional Salary", d.name) for d in scheduled_deductions]),
+			)
+		else:
+			msg = _(
+				"The amount exceeds the available balance for Employee Advance {0}. Available amount for return: {1}."
+			).format(
+				get_link_to_form("Employee Advance", self.ref_docname),
+				fmt_money(remaining_return_amount, currency=self.currency),
+			)
+
+		frappe.throw(msg, title=_("Amount Exceeds Available Balance"))
 
 	def update_employee_referral(self, cancel=False):
 		if self.ref_doctype == "Employee Referral":
@@ -271,6 +318,7 @@ def get_additional_salaries(employee, start_date, end_date, component_type):
 			additional_sal.is_recurring,
 			overwrite_field,
 			additional_sal.deduct_full_tax_on_selected_payroll_date,
+			additional_sal.ref_doctype,
 		)
 		.where(
 			(additional_sal.employee == employee)

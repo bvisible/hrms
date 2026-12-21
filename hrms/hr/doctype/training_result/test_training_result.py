@@ -2,9 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.email.doctype.notification.notification import get_context
-from frappe.tests.utils import FrappeTestCase
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
@@ -12,11 +10,12 @@ from hrms.hr.doctype.training_event.test_training_event import (
 	create_training_event,
 	create_training_program,
 )
+from hrms.tests.utils import HRMSTestSuite, make_user
 
 
-class TestTrainingResult(FrappeTestCase):
+class TestTrainingResult(HRMSTestSuite):
 	def setUp(self):
-		self.user = create_user("training-manager@example.com", "HR Manager").name
+		self.user = make_user("training-manager@example.com")
 		create_training_program("Basic Training")
 		employee = make_employee("training-result-amendment@example.com", company="_Test Company")
 		event = create_training_event([{"employee": employee}])
@@ -99,6 +98,3 @@ class TestTrainingResult(FrappeTestCase):
 
 		self.assertEqual(event.event_status, "Completed")
 		self.assertEqual([row.status for row in event.employees], ["Completed", "Open", "Feedback Submitted"])
-
-	def tearDown(self):
-		frappe.db.rollback()

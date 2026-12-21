@@ -2,6 +2,7 @@
  "actions": [],
  "creation": "2019-05-09 15:47:39.760406",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/leave-ledger-entry",
  "engine": "InnoDB",
  "field_order": [
   "employee",
@@ -45,15 +46,6 @@
    "options": "Leave Type"
   },
   {
-   "fieldname": "amended_from",
-   "fieldtype": "Link",
-   "label": "Amended From",
-   "no_copy": 1,
-   "options": "Leave Ledger Entry",
-   "print_hide": 1,
-   "read_only": 1
-  },
-  {
    "fieldname": "transaction_type",
    "fieldtype": "Link",
    "in_standard_filter": 1,
@@ -69,10 +61,23 @@
    "search_index": 1
   },
   {
+   "fetch_from": "employee.company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
    "fieldname": "leaves",
    "fieldtype": "Float",
    "in_list_view": 1,
    "label": "Leaves"
+  },
+  {
+   "fieldname": "column_break_7",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "from_date",
@@ -83,6 +88,12 @@
    "fieldname": "to_date",
    "fieldtype": "Date",
    "label": "To Date"
+  },
+  {
+   "fieldname": "holiday_list",
+   "fieldtype": "Link",
+   "label": "Holiday List",
+   "options": "Holiday List"
   },
   {
    "default": "0",
@@ -97,36 +108,27 @@
    "label": "Is Expired"
   },
   {
-   "fieldname": "column_break_7",
-   "fieldtype": "Column Break"
-  },
-  {
    "default": "0",
    "fieldname": "is_lwp",
    "fieldtype": "Check",
    "label": "Is Leave Without Pay"
   },
   {
-   "fieldname": "holiday_list",
+   "fieldname": "amended_from",
    "fieldtype": "Link",
-   "label": "Holiday List",
-   "options": "Holiday List"
-  },
-  {
-   "fetch_from": "employee.company",
-   "fieldname": "company",
-   "fieldtype": "Link",
-   "label": "Company",
-   "options": "Company",
-   "read_only": 1,
-   "reqd": 1
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Leave Ledger Entry",
+   "print_hide": 1,
+   "read_only": 1
   }
  ],
+ "icon": "book-open",
  "in_create": 1,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-09-14 12:00:00.000000",
+ "modified": "2026-12-21 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Leave Ledger Entry",
@@ -173,7 +175,7 @@
    "write": 1
   }
  ],
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "ASC",
  "states": [],
  "title_field": "employee"

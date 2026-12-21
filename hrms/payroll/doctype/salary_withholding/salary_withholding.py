@@ -60,7 +60,15 @@ class SalaryWithholding(Document):
 			self.status = status
 
 	@frappe.whitelist()
-	def set_withholding_cycles_and_to_date(self):
+	def set_withholding_cycles_and_to_date(self) -> None:
+		if cint(self.number_of_withholding_cycles) > 366:
+			frappe.throw(
+				_("{0} cannot be more than 366.").format(
+					frappe.bold(_(self.meta.get_label("number_of_withholding_cycles")))
+				),
+				title=_("Too Many Withholding Cycles"),
+			)
+
 		self.to_date = self.get_to_date()
 
 		cycle_from_date = cycle_to_date = getdate(self.from_date)
@@ -97,9 +105,13 @@ class SalaryWithholding(Document):
 		}
 		return frequency_dict.get(self.payroll_frequency)
 
+	def on_discard(self):
+		self.db_set("status", "Cancelled")
+
 
 @frappe.whitelist()
 def get_payroll_frequency(employee: str, posting_date: str | date) -> str | None:
+	frappe.has_permission("Employee", "read", employee, throw=True)
 	salary_structure = frappe.db.get_value(
 		"Salary Structure Assignment",
 		{

@@ -6,8 +6,8 @@ from frappe import _, scrub
 from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, flt, getdate, rounded
 
+from hrms.payroll.doctype.income_tax_slab.income_tax_slab import calculate_tax_by_tax_slab
 from hrms.payroll.doctype.payroll_entry.payroll_entry import get_start_end_dates
-from hrms.payroll.doctype.salary_slip.salary_slip import calculate_tax_by_tax_slab
 
 
 def execute(filters=None):
@@ -126,6 +126,7 @@ class IncomeTaxComputationReport:
 							"salary_structure": d.salary_structure,
 							"income_tax_slab": d.income_tax_slab,
 							"allow_tax_exemption": tax_slab.allow_tax_exemption,
+							"total_exemption": 0.0,
 							"taxable_earnings_till_date": flt(d.taxable_earnings_till_date)
 							if opening_entries_applicable
 							else 0.0,
@@ -437,7 +438,7 @@ class IncomeTaxComputationReport:
 						"company": self.filters.company,
 						"docstatus": 1,
 					},
-					fields="SUM(amount) as total_amount",
+					fields=[{"SUM": "amount", "as": "total_amount"}],
 				)[0].total_amount
 				or 0.0
 			)

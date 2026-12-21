@@ -2,30 +2,37 @@
 # License: GNU General Public License v3. See license.txt
 
 
+from unittest.mock import patch
+
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.permissions import add_user_permission
 from frappe.utils import add_days, add_months, flt, get_year_ending, get_year_start, getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
-from erpnext.setup.doctype.holiday_list.test_holiday_list import set_holiday_list
 
+from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import assign_holiday_list
 from hrms.hr.doctype.leave_application.test_leave_application import make_allocation_record
 from hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry import (
 	expire_allocation,
 	process_expired_allocation,
 )
 from hrms.hr.doctype.leave_type.test_leave_type import create_leave_type
-from hrms.hr.report.employee_leave_balance.employee_leave_balance import execute
+from hrms.hr.report.employee_leave_balance.employee_leave_balance import (
+	execute,
+	get_balance_details,
+	get_employees,
+)
 from hrms.payroll.doctype.salary_slip.test_salary_slip import (
 	make_holiday_list,
 	make_leave_application,
 )
 from hrms.tests.test_utils import get_first_day, get_first_sunday, get_last_day
+from hrms.tests.utils import HRMSTestSuite
 
 test_records = frappe.get_test_records("Leave Type")
 
 
-class TestEmployeeLeaveBalance(FrappeTestCase):
+class TestEmployeeLeaveBalance(HRMSTestSuite):
 	def setUp(self):
 		for dt in [
 			"Leave Application",
@@ -49,10 +56,7 @@ class TestEmployeeLeaveBalance(FrappeTestCase):
 			"_Test Emp Balance Holiday List", self.year_start, self.year_end
 		)
 
-	def tearDown(self):
-		frappe.db.rollback()
-
-	@set_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
+	@assign_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
 	def test_employee_leave_balance(self):
 		frappe.get_doc(test_records[0]).insert()
 
@@ -103,7 +107,7 @@ class TestEmployeeLeaveBalance(FrappeTestCase):
 
 		self.assertEqual(report[1], expected_data)
 
-	@set_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
+	@assign_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
 	def test_leaves_taken_matches_ledger_when_holiday_list_changes_after_approval(self):
 		frappe.get_doc(test_records[0]).insert()
 
@@ -133,7 +137,7 @@ class TestEmployeeLeaveBalance(FrappeTestCase):
 		# should match the ledger, not a recalculation against the new holiday list
 		self.assertEqual(report[1][0].leaves_taken, flt(leave_application.total_leave_days))
 
-	@set_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
+	@assign_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
 	def test_opening_balance_on_alloc_boundary_dates(self):
 		frappe.get_doc(test_records[0]).insert()
 
@@ -184,7 +188,7 @@ class TestEmployeeLeaveBalance(FrappeTestCase):
 			(allocation1.new_leaves_allocated - leave_application.total_leave_days),
 		)
 
-	@set_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
+	@assign_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
 	def test_opening_balance_considers_carry_forwarded_leaves(self):
 		leave_type = create_leave_type(leave_type_name="_Test_CF_leave_expiry", is_carry_forward=1)
 
@@ -290,7 +294,7 @@ class TestEmployeeLeaveBalance(FrappeTestCase):
 		self.assertEqual(row.leaves_taken, flt(leave_application.total_leave_days))
 		self.assertEqual(row.closing_balance, flt(expected_closing))
 
-	@set_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
+	@assign_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
 	def test_employee_status_filter(self):
 		frappe.get_doc(test_records[0]).insert()
 		inactive_emp = make_employee("test_emp_status@example.com", company="_Test Company")
@@ -326,6 +330,16 @@ class TestEmployeeLeaveBalance(FrappeTestCase):
 		)
 		report = execute(filters)
 		self.assertEqual(len(report[1]), 1)
+
+	def test_employee_permission_filter(self):
+		make_employee("test_emp_leave_balance_other@example.com", company="_Test Company")
+		add_user_permission("Employee", self.employee_id, "test_emp_leave_balance@example.com")
+
+		filters = frappe._dict({"from_date": self.year_start, "to_date": self.year_end})
+		with self.set_user("test_emp_leave_balance@example.com"):
+			employees = {emp.name for emp in get_employees(filters)}
+
+		self.assertEqual(employees, {self.employee_id})
 
 	def test_manually_expired_leaves(self):
 		leave_type = create_leave_type(leave_type_name="Compensatory off")
@@ -364,3 +378,77 @@ class TestEmployeeLeaveBalance(FrappeTestCase):
 
 		self.assertEqual(report[1][0].closing_balance, 0)
 		self.assertEqual(report[1][0].leaves_expired, 5)
+
+	def test_zero_balance_rows_are_excluded(self):
+		used_type = create_leave_type(leave_type_name="_Test Used Leave Type")
+		create_leave_type(leave_type_name="_Test Unused Leave Type")
+		future_type = create_leave_type(leave_type_name="_Test Future Leave Type")
+
+		make_allocation_record(
+			employee=self.employee_id,
+			leave_type=used_type.name,
+			leaves=5,
+			from_date=self.year_start,
+			to_date=self.mid_year,
+		)
+		# starts after the report period, so it can't affect any balance
+		make_allocation_record(
+			employee=self.employee_id,
+			leave_type=future_type.name,
+			leaves=5,
+			from_date=add_days(self.mid_year, 1),
+			to_date=self.year_end,
+		)
+
+		filters = frappe._dict(
+			{"from_date": self.year_start, "to_date": self.mid_year, "employee": self.employee_id}
+		)
+		module = "hrms.hr.report.employee_leave_balance.employee_leave_balance"
+		with patch(f"{module}.get_balance_details", wraps=get_balance_details) as balance_details:
+			report = execute(filters)
+
+		balance_details.assert_called_once()
+		self.assertEqual([row.leave_type for row in report[1]], [used_type.name])
+		self.assertEqual(report[1][0].closing_balance, 5)
+
+	def test_zero_rows_and_empty_headings_hidden_when_consolidated(self):
+		used_type = create_leave_type(leave_type_name="_Test Used Leave Type")
+		expired_type = create_leave_type(leave_type_name="_Test Expired Leave Type")
+		other_employee = make_employee("test_emp_leave_balance_2@example.com", company="_Test Company")
+
+		for employee in (self.employee_id, other_employee):
+			make_allocation_record(
+				employee=employee,
+				leave_type=used_type.name,
+				leaves=5,
+				from_date=self.year_start,
+				to_date=self.mid_year,
+			)
+		# has ledger entries, but all of them are dated before the report period
+		past_allocation = make_allocation_record(
+			employee=self.employee_id,
+			leave_type=expired_type.name,
+			leaves=5,
+			from_date=add_days(self.year_start, -60),
+			to_date=add_days(self.year_start, -31),
+		)
+		expire_allocation(past_allocation)
+
+		filters = frappe._dict(
+			{
+				"from_date": self.year_start,
+				"to_date": self.mid_year,
+				"company": "_Test Company",
+				"consolidate_leave_types": 1,
+			}
+		)
+		module = "hrms.hr.report.employee_leave_balance.employee_leave_balance"
+		with patch(f"{module}.get_balance_details", wraps=get_balance_details) as balance_details:
+			report = execute(filters)
+
+		# the expired pair is calculated, then dropped because every value is zero
+		self.assertEqual(balance_details.call_count, 3)
+		self.assertEqual(report[1][0], {"leave_type": used_type.name})
+		employee_rows = report[1][1:]
+		self.assertEqual({row.employee for row in employee_rows}, {self.employee_id, other_employee})
+		self.assertTrue(all(row.closing_balance == 5 for row in employee_rows))

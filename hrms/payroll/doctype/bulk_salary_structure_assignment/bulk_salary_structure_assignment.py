@@ -44,6 +44,7 @@ class BulkSalaryStructureAssignment(Document):
 				Employee,
 				fields=[Employee.employee, Employee.employee_name, Employee.grade],
 				filters=filters,
+				ignore_permissions=False,
 			)
 			.where(
 				(Employee.status == "Active")
@@ -115,6 +116,6 @@ class BulkSalaryStructureAssignment(Document):
 		frappe.publish_realtime(
 			"completed_bulk_salary_structure_assignment",
 			message={"success": success, "failure": failure},
-			doctype="Bulk Salary Structure Assignment",
+			user=frappe.session.user,
 			after_commit=True,
 		)

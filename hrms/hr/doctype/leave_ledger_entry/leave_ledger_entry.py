@@ -1,7 +1,8 @@
 # Copyright (c) 2019, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
-
 import datetime
+
+from pypika.terms import ExistsCriterion
 
 import frappe
 from frappe import _
@@ -31,25 +32,24 @@ class LeaveLedgerEntry(Document):
 		# allow cancellation of expiry leaves
 		if self.is_expired:
 			frappe.db.set_value("Leave Allocation", self.transaction_name, "expired", 0)
-		else:
+		elif self.transaction_type != "Leave Adjustment":
 			frappe.throw(_("Only expired allocation can be cancelled"))
 
 
 def validate_leave_allocation_against_leave_application(ledger):
 	"""Checks that leave allocation has no leave application against it"""
-	leave_application_records = frappe.db.sql_list(
-		"""
-		SELECT transaction_name
-		FROM `tabLeave Ledger Entry`
-		WHERE
-			employee=%s
-			AND leave_type=%s
-			AND transaction_type='Leave Application'
-			AND from_date>=%s
-			AND to_date<=%s
-	""",
-		(ledger.employee, ledger.leave_type, ledger.from_date, ledger.to_date),
-	)
+	Ledger = frappe.qb.DocType("Leave Ledger Entry")
+	leave_application_records = (
+		frappe.qb.from_(Ledger)
+		.select(Ledger.transaction_name)
+		.where(
+			(Ledger.employee == ledger.employee)
+			& (Ledger.leave_type == ledger.leave_type)
+			& (Ledger.transaction_type == "Leave Application")
+			& (Ledger.from_date >= ledger.from_date)
+			& (Ledger.to_date <= ledger.to_date)
+		)
+	).run(pluck=True)
 
 	if leave_application_records:
 		frappe.throw(
@@ -91,14 +91,12 @@ def delete_ledger_entry(ledger):
 		validate_leave_allocation_against_leave_application(ledger)
 
 	expired_entry = get_previous_expiry_ledger_entry(ledger)
-	frappe.db.sql(
-		"""DELETE
-		FROM `tabLeave Ledger Entry`
-		WHERE
-			`transaction_name`=%s
-			OR `name`=%s""",
-		(ledger.transaction_name, expired_entry),
-	)
+	Ledger = frappe.qb.DocType("Leave Ledger Entry")
+	(
+		frappe.qb.from_(Ledger)
+		.delete()
+		.where((Ledger.transaction_name == ledger.transaction_name) | (Ledger.name == expired_entry))
+	).run()
 
 
 def get_previous_expiry_ledger_entry(ledger):
@@ -145,29 +143,42 @@ def process_expired_allocation():
 	leave_type = [record[0] for record in leave_type_records] or [""]
 
 	# fetch non expired leave ledger entry of transaction_type allocation
-	expire_allocation = frappe.db.sql(
-		"""
-		SELECT
-			leaves, to_date, from_date, employee, leave_type,
-			is_carry_forward, transaction_name as name, transaction_type
-		FROM `tabLeave Ledger Entry` l
-		WHERE (NOT EXISTS
-			(SELECT name
-				FROM `tabLeave Ledger Entry`
-				WHERE
-					transaction_name = l.transaction_name
-					AND transaction_type = 'Leave Allocation'
-					AND name<>l.name
-					AND docstatus = 1
-					AND (
-						is_carry_forward=l.is_carry_forward
-						OR (is_carry_forward = 0 AND leave_type not in %s)
-			)))
-			AND transaction_type = 'Leave Allocation'
-			AND to_date < %s""",
-		(leave_type, today()),
-		as_dict=1,
+	Ledger = frappe.qb.DocType("Leave Ledger Entry").as_("l")
+	InnerLedger = frappe.qb.DocType("Leave Ledger Entry")
+
+	inner_query = (
+		frappe.qb.from_(InnerLedger)
+		.select(InnerLedger.name)
+		.where(
+			(InnerLedger.transaction_name == Ledger.transaction_name)
+			& (InnerLedger.transaction_type == "Leave Allocation")
+			& (InnerLedger.name != Ledger.name)
+			& (InnerLedger.docstatus == 1)
+			& (
+				(InnerLedger.is_carry_forward == Ledger.is_carry_forward)
+				| ((InnerLedger.is_carry_forward == 0) & (InnerLedger.leave_type.notin(leave_type)))
+			)
+		)
 	)
+
+	expire_allocation = (
+		frappe.qb.from_(Ledger)
+		.select(
+			Ledger.leaves,
+			Ledger.to_date,
+			Ledger.from_date,
+			Ledger.employee,
+			Ledger.leave_type,
+			Ledger.is_carry_forward,
+			Ledger.transaction_name.as_("name"),
+			Ledger.transaction_type,
+		)
+		.where(
+			ExistsCriterion(inner_query).negate()
+			& (Ledger.transaction_type == "Leave Allocation")
+			& (Ledger.to_date < today())
+		)
+	).run(as_dict=1)
 
 	if expire_allocation:
 		create_expiry_ledger_entry(expire_allocation)
@@ -192,7 +203,7 @@ def get_remaining_leaves(allocation):
 			"to_date": ("<=", allocation.to_date),
 			"docstatus": 1,
 		},
-		fieldname=["SUM(leaves)"],
+		fieldname=[{"SUM": "leaves"}],
 	)
 
 
@@ -204,6 +215,9 @@ def expire_allocation(allocation: str | Document | frappe._dict, expiry_date: da
 	if isinstance(allocation, str):
 		allocation = json.loads(allocation)
 		allocation = frappe.get_doc("Leave Allocation", allocation["name"])
+
+	if getattr(allocation, "docstatus", 0) == 2:
+		return
 
 	frappe.has_permission("Leave Allocation", "write", allocation.name, throw=True)
 
@@ -223,11 +237,7 @@ def expire_allocation(allocation: str | Document | frappe._dict, expiry_date: da
 		)
 		create_leave_ledger_entry(allocation, args)
 
-	frappe.db.set_value(
-		"Leave Allocation",
-		allocation.name,
-		{"expired": 1, "new_leaves_allocated": 0, "total_leaves_allocated": 0},
-	)
+	frappe.db.set_value("Leave Allocation", allocation.name, "expired", 1)
 
 
 def expire_carried_forward_allocation(allocation):

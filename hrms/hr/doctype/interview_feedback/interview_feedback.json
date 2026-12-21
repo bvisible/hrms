@@ -1,14 +1,16 @@
 {
  "actions": [],
+ "allow_import": 1,
  "autoname": "HR-INT-FEED-.####",
  "creation": "2021-04-12 17:03:13.833285",
  "doctype": "DocType",
+ "documentation": "https://docs.frappe.io/hr/interview-feedback",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "details_section",
   "interview",
-  "interview_round",
+  "interview_type",
   "job_applicant",
   "column_break_3",
   "interviewer",
@@ -29,18 +31,6 @@
    "in_standard_filter": 1,
    "label": "Interview",
    "options": "Interview",
-   "reqd": 1
-  },
-  {
-   "allow_in_quick_entry": 1,
-   "fetch_from": "interview.interview_round",
-   "fieldname": "interview_round",
-   "fieldtype": "Link",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "label": "Interview Round",
-   "options": "Interview Round",
-   "read_only": 1,
    "reqd": 1
   },
   {
@@ -118,16 +108,29 @@
    "label": "Job Applicant",
    "options": "Job Applicant",
    "read_only": 1
+  },
+  {
+   "allow_in_quick_entry": 1,
+   "fetch_from": "interview.interview_type",
+   "fieldname": "interview_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Interview Type",
+   "options": "Interview Type",
+   "read_only": 1,
+   "reqd": 1
   }
  ],
+ "icon": "message-square-text",
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2024-01-01 00:26:31.319454",
+ "modified": "2026-10-05 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Interview Feedback",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
@@ -164,7 +167,8 @@
   }
  ],
  "quick_entry": 1,
- "sort_field": "modified",
+ "row_format": "Dynamic",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "title_field": "interviewer",

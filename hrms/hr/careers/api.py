@@ -52,7 +52,7 @@ def list_openings(status: str = "Open") -> list[dict]:
 		frappe.get_all(
 			"Job Applicant",
 			filters={"job_title": ("in", [o.name for o in openings] or [""])},
-			fields=["job_title", "count(name) as n"],
+			fields=["job_title", {"COUNT": "name", "as": "n"}],
 			group_by="job_title",
 			as_list=True,
 		)
