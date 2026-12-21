@@ -968,10 +968,13 @@ class TestLeaveApplication(HRMSTestSuite):
 			description="_Test Reason",
 			company="_Test Company",
 		)
-		self.assertRaises(frappe.ValidationError, application.insert)
-
-		application.leave_approver = "test@example.com"
+		# //// Neoffice — upstream expects a refusal: ours leaves it to the form (see validate_leave_approver)
 		application.insert()
+		self.assertFalse(application.leave_approver)
+
+		# //// Neoffice — then an approver is named, and kept
+		application.leave_approver = "test@example.com"
+		application.save()
 		self.assertEqual(application.leave_approver_name, frappe.utils.get_fullname("test@example.com"))
 
 	# //// Neoffice — added: the exposed get_leave_approver checks read on the employee; a portal

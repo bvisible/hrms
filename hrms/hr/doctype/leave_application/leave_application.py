@@ -918,12 +918,11 @@ class LeaveApplication(Document, PWANotificationsMixin):
 				create_leave_ledger_entry(self, args, submit)
 
 	def validate_leave_approver(self):
-		if (
-			self.docstatus != 2
-			and not self.leave_approver
-			and frappe.db.get_single_value("HR Settings", "leave_approver_mandatory_in_leave_application")
-		):
-			frappe.throw(_("Leave Approver is mandatory"))
+		# //// Neoffice — upstream's 16 refuses here a request with no approver named, when the HR settings ask for one.
+		# //// On Frappe 15 that setting only makes the field mandatory on the form and in the staff app, which still ask for
+		# //// it. A planning (a salon, a building site), the assistant and a list imported place requests for someone else,
+		# //// and whoever manages the team decides those that name nobody: all of these were refused on 16.
+		return
 
 	def set_leave_approver_name(self):
 		if not self.leave_approver:

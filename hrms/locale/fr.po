@@ -610,7 +610,7 @@ msgstr "La devise du compte d'avance {} doit être identique à la devise salari
 #. Advance'
 #: hrms/hr/doctype/expense_claim_advance/expense_claim_advance.json
 msgid "Advance Paid (Company Currency)"
-msgstr ""
+msgstr "Acompte versé (Devise de la société)"
 
 #. Label of the advanced_filters_section (Section Break) field in DocType
 #. 'Leave Control Panel'
@@ -1907,7 +1907,7 @@ msgid "Choose how the hourly overtime amount is calculated:\n"
 "<ol style=\"padding-left:15px;\"><li>Fixed Hourly Rate: A fixed, manually entered hourly rate.</li>\n"
 "<li>Salary Component-Based:\n\n"
 "(Sum of selected component amounts) ÷ (Payment Days) ÷ (Standard Daily Hours)</li></ol>"
-msgstr ""
+msgstr "Choisissez le mode de calcul du montant horaire des heures supplémentaires :<ol style=\"padding-left:15px;\"><li>Taux horaire fixe : un taux horaire fixe, saisi manuellement.</li>\n<li>Basé sur les composantes de salaire :\n\n(Somme des montants des composantes sélectionnées) ÷ (jours payés) ÷ (heures journalières standard)</li></ol>"
 
 #. Description of the 'Payroll Date' (Date) field in DocType 'Payroll
 #. Correction'
@@ -3499,7 +3499,7 @@ msgstr "L'heure de fin ne peut pas être avant l'heure de début"
 
 #: hrms/hr/doctype/job_applicant/job_applicant.js:86
 msgid "Enter Interview Round"
-msgstr ""
+msgstr "Saisir le tour d'entretien"
 
 #: hrms/hr/doctype/leave_adjustment/leave_adjustment.py:48
 msgid "Enter a non-zero value to adjust."
@@ -6742,7 +6742,7 @@ msgstr "Aucun dossier de présence trouvé."
 
 #: hrms/hr/doctype/attendance_request/attendance_request.py:40
 msgid "No attendance records to create"
-msgstr ""
+msgstr "Aucun enregistrement de présence à créer"
 
 #: hrms/hr/doctype/interview/interview.py:87
 msgid "No changes found in timings."
@@ -7433,7 +7433,7 @@ msgstr "Centres de coût de la paie"
 #. Label of a shortcut in the HR Workspace
 #: hrms/hr/workspace/hr/hr.json
 msgid "Payroll Dashboard"
-msgstr ""
+msgstr "Tableau de bord de la paie"
 
 #. Label of the payroll_date (Date) field in DocType 'Additional Salary'
 #. Label of the payroll_date (Date) field in DocType 'Arrear'
@@ -7621,7 +7621,7 @@ msgstr "Veuillez assigner une structure de salaire pour l'employé {0} applicabl
 
 #: hrms/hr/doctype/attendance_request/attendance_request.py:41
 msgid "Please check if employee is on leave or attendance with the same status exists for selected day(s)."
-msgstr ""
+msgstr "Veuillez vérifier si l'employé est en congé, ou si une présence avec le même statut existe pour le ou les jours sélectionnés."
 
 #: hrms/templates/emails/training_event.html:17
 msgid "Please confirm once you have completed your training"
@@ -11476,7 +11476,7 @@ msgstr "{} Accepté.e"
 #. Count format of shortcut in the HR Workspace
 #: hrms/hr/workspace/hr/hr.json
 msgid "{} Active"
-msgstr ""
+msgstr "{} Actif"
 
 #. Count format of shortcut in the Payroll Workspace
 #: hrms/payroll/workspace/salary_payout/salary_payout.json:388
@@ -11487,7 +11487,7 @@ msgstr "{} Brouillon"
 #. Count format of shortcut in the Expenses Workspace
 #: hrms/hr/workspace/expenses/expenses.json
 msgid "{} Unclaimed"
-msgstr ""
+msgstr "{} non réclamées"
 
 #: hrms/hr/doctype/job_requisition/job_requisition.js:22
 msgid "{} {} open for this position."
@@ -12144,7 +12144,7 @@ msgstr "<span class=\"h4\"><b>Menu</b></span>"
 #: hrms/hr/workspace/recruitment_&_performance/recruitment_&_performance.json
 #: hrms/payroll/workspace/payroll/payroll.json
 msgid "<span class=\"h4\"><b>Quick Access</b></span>"
-msgstr ""
+msgstr "<span class=\"h4\"><b>Accès Rapide</b></span>"
 
 #: hrms/hr/careers/review.py:416
 msgid "A document addresses the AI or its reader: read it yourself."
@@ -12451,7 +12451,7 @@ msgstr "Abré"
 #. Label of a Data field in DocType 'Swiss Wage Type'
 #: hrms/payroll/doctype/swiss_wage_type/swiss_wage_type.json
 msgid "Abbreviation"
-msgstr ""
+msgstr "Abréviation"
 
 #: hrms/templates/careers/_apply_form.html:23
 msgid "About you"
@@ -12594,7 +12594,7 @@ msgstr "Comptes"
 #: hrms/payroll/doctype/swiss_insurer_statement/swiss_insurer_statement.json
 #: hrms/payroll/doctype/swiss_payroll_accrual/swiss_payroll_accrual.json
 msgid "Accounts Manager"
-msgstr ""
+msgstr "Responsable comptabilité"
 
 #. Label of a Link in the Expense Claims Workspace
 #: hrms/hr/workspace/expense_claims/expense_claims.json
@@ -12610,7 +12610,7 @@ msgstr "Comptes débiteurs"
 #: hrms/payroll/doctype/swiss_insurer_statement/swiss_insurer_statement.json
 #: hrms/payroll/doctype/swiss_payroll_accrual/swiss_payroll_accrual.json
 msgid "Accounts User"
-msgstr ""
+msgstr "Utilisateur comptabilité"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:823
 msgid "Accounts assigned"
@@ -12737,7 +12737,7 @@ msgstr "Remarques complémentaires"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:134
 msgid "Address"
-msgstr ""
+msgstr "Adresse"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:165
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:654
@@ -12991,7 +12991,7 @@ msgstr "Montants"
 
 #: frontend/src/views/Profile.vue:287
 msgid "An error occurred while attempting to log out!"
-msgstr ""
+msgstr "Une erreur s'est produite lors de la déconnexion !"
 
 #: hrms/payroll/page/swiss_payroll_setup/swiss_payroll_setup.js:351
 msgid "An error occurred. Please try again."
@@ -13097,7 +13097,7 @@ msgstr "Application de la configuration..."
 #. Label of a Card Break in the Recruitment & Performance Workspace
 #: hrms/hr/workspace/recruitment_&_performance/recruitment_&_performance.json
 msgid "Appointment"
-msgstr ""
+msgstr "Rendez-Vous"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:467
 msgid "Approved by the canton"
@@ -13307,7 +13307,7 @@ msgstr "Retour"
 
 #: frontend/src/views/Login.vue:17
 msgid "Back to Login"
-msgstr ""
+msgstr "Retour à la Connexion"
 
 #: hrms/payroll/doctype/swiss_qst_tariff/swiss_qst_tariff.py:262
 msgid "Background job started: importing all cantons for {0} {1}."
@@ -13368,11 +13368,11 @@ msgstr "Compte bancaire de versement des salaires"
 
 #: hrms/hr/doctype/employee_advance/employee_advance.js:148
 msgid "Bank/Cash Account"
-msgstr ""
+msgstr "Compte bancaire/caisse"
 
 #: hrms/hr/doctype/employee_advance/employee_advance.py:354
 msgid "Bank/Cash Account Not Set"
-msgstr ""
+msgstr "Compte bancaire ou de caisse non défini"
 
 #: hrms/payroll/print_format/salary_certificate_swiss/salary_certificate_swiss.html:321
 msgid "Barcode Page"
@@ -13783,7 +13783,7 @@ msgstr "Détails du changement"
 #: frontend/src/views/AppSettings.vue:36
 #: frontend/src/views/ChangePassword.vue:16
 msgid "Change Password"
-msgstr ""
+msgstr "Changer le mot de passe"
 
 #: hrms/payroll/report/swiss_social_insurance_reconciliation/swiss_social_insurance_reconciliation.py:32
 msgid "Charge"
@@ -14194,7 +14194,7 @@ msgstr "Complétude (%)"
 #. Label of a Percent field in DocType 'Swiss Payroll Chat Session'
 #: hrms/payroll/doctype/swiss_payroll_chat_session/swiss_payroll_chat_session.json
 msgid "Completion"
-msgstr ""
+msgstr "Achèvement"
 
 #. Label of a Data field in DocType 'Full and Final Outstanding Statement'
 #. Label of a Link field in DocType 'Salary Detail'
@@ -14276,7 +14276,7 @@ msgstr "Confirmer et appliquer"
 
 #: frontend/src/views/ChangePassword.vue:36
 msgid "Confirm New Password"
-msgstr ""
+msgstr "Confirmer le nouveau mot de passe"
 
 #. Label of a Section Break field in DocType 'Swissdec Transmitter Settings'
 #: hrms/payroll/doctype/swissdec_transmitter_settings/swissdec_transmitter_settings.json
@@ -14312,7 +14312,7 @@ msgstr "N° du Contact"
 #. Label of a Long Text field in DocType 'Swiss Payroll Chat Message'
 #: hrms/payroll/doctype/swiss_payroll_chat_message/swiss_payroll_chat_message.json
 msgid "Content"
-msgstr ""
+msgstr "contenu"
 
 #: hrms/payroll/doctype/bulk_salary_structure_assignment/bulk_salary_structure_assignment.js:277
 #: hrms/regional/switzerland/assistant/chat_service.py:539
@@ -14387,7 +14387,7 @@ msgstr "Détails des coûts"
 
 #: hrms/hr/doctype/employee_advance/employee_advance.py:349
 msgid "Couldn't automatically pick a Bank/Cash Account for this return. Please set one in the Accounting Entries below, or set a Default Cash Account in the {0} to avoid this next time."
-msgstr ""
+msgstr "Impossible de choisir automatiquement un compte bancaire ou de caisse pour ce retour. Veuillez en définir un dans les écritures comptables ci-dessous, ou définir un compte de caisse par défaut dans {0} pour éviter ce problème la prochaine fois."
 
 #. Label of a Link field in DocType 'Job Applicant'
 #: hrms/hr/doctype/job_applicant/job_applicant.json
@@ -16153,7 +16153,7 @@ msgstr "Date de l'événement"
 #. Label of a Select field in DocType 'Swissdec EMA Notification'
 #: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
 msgid "Event Type"
-msgstr ""
+msgstr "Type d'événement"
 
 #: hrms/regional/switzerland/swissdec_validation.py:553
 msgid "Event date is required."
@@ -16368,7 +16368,7 @@ msgstr "Échoué"
 #: frontend/src/views/salary_slip/Detail.vue:146
 #: hrms/public/frontend/assets/Detail-BlN7pIas.js:1
 msgid "Failed to download PDF"
-msgstr ""
+msgstr "Échec du téléchargement du PDF"
 
 #: hrms/regional/switzerland/assistant/actions.py:277
 #, python-brace-format
@@ -16502,7 +16502,7 @@ msgstr "Validé le"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:95
 msgid "First Name"
-msgstr ""
+msgstr "Prénom"
 
 #: hrms/templates/careers/_apply_form.html:26
 msgid "First name"
@@ -16594,7 +16594,7 @@ msgstr "Les travailleurs étrangers sans permis C sont soumis à l'impôt à la 
 
 #: frontend/src/views/Login.vue:73
 msgid "Forgot Password?"
-msgstr ""
+msgstr "Mot de Passe Oublié ?"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:231
 msgid "Four times a year"
@@ -16741,7 +16741,7 @@ msgstr "Détails du frontalier"
 #. in DocType 'Swiss Social Insurance Config'
 #: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json
 msgid "Full"
-msgstr ""
+msgstr "Complet"
 
 #. Label of a Data field in DocType 'Employee Referral'
 #. Option for the 'Employee Naming By' (Select) field in DocType 'HR Settings'
@@ -17134,7 +17134,7 @@ msgstr "Semestriel"
 #. Option for the 'Schedule' (Select) field in DocType 'Swiss Extra Salary'
 #: hrms/payroll/doctype/swiss_extra_salary/swiss_extra_salary.json
 msgid "Half-yearly"
-msgstr ""
+msgstr "Semestriel"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:473
 msgid "Have {0} present their badge at a terminal: it appears below within a few seconds. Choose it, and their next swipe clocks them in."
@@ -17348,7 +17348,7 @@ msgstr "De suite"
 
 #: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:130
 msgid "Import"
-msgstr ""
+msgstr "Importer"
 
 #: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.js:129
 msgid "Import BVG Contributions"
@@ -18138,7 +18138,7 @@ msgstr "Mettez en page cette annonce : une introduction, les tâches, le profil,
 #. Label of a Card Break in the Leaves and Attendance Workspace
 #: hrms/hr/workspace/leaves_and_attendance/leaves_and_attendance.json
 msgid "Leave Setup"
-msgstr ""
+msgstr "Configuration des congés"
 
 #. Description of the 'Label shown to the applicant' (Data) field in DocType
 #. 'Job Opening Document'
@@ -18153,7 +18153,7 @@ msgstr "Laissez ce champ vide"
 #. Name of a Workspace
 #: hrms/hr/workspace/leaves_and_attendance/leaves_and_attendance.json
 msgid "Leaves and Attendance"
-msgstr ""
+msgstr "Congés et présences"
 
 #. Description of the 'Payment Account' (Link) field in DocType 'Swiss Social
 #. Insurance Config'
@@ -18235,7 +18235,7 @@ msgstr "Plaque d'Immatriculation"
 #. Label of a Card Break in the Recruitment & Performance Workspace
 #: hrms/hr/workspace/recruitment_&_performance/recruitment_&_performance.json
 msgid "Life Cycle"
-msgstr ""
+msgstr "Cycle de vie"
 
 #. Label of a Table field in DocType 'Swiss Insurer Statement'
 #. Label of a Table field in DocType 'Swiss Payroll Accrual'
@@ -18287,7 +18287,7 @@ msgstr "Nom du lieux"
 #: frontend/src/components/EmployeeCheckinItem.vue:6
 #: hrms/public/frontend/assets/EmployeeCheckinItem-DOsHVJTY.js:1
 msgid "Log Type: {0}"
-msgstr ""
+msgstr "Type de journal : {0}"
 
 #: frontend/src/views/Login.vue:66
 msgid "Login"
@@ -18361,7 +18361,7 @@ msgstr "Manuel"
 #. Label of a Data field in DocType 'Swissdec EMA Notification'
 #: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.json
 msgid "Marital Status"
-msgstr ""
+msgstr "État Civil"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:308
 msgid "Marital status"
@@ -18681,7 +18681,7 @@ msgstr "Nouvelle société"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:11
 msgid "New Employee"
-msgstr ""
+msgstr "Nouvel employé"
 
 #. Label of a shortcut in the Swiss Payroll Workspace
 #: hrms/payroll/workspace/swiss_payroll/swiss_payroll.json
@@ -18695,7 +18695,7 @@ msgstr "Nouveau décompte d'assureur"
 
 #: frontend/src/views/ChangePassword.vue:29
 msgid "New Password"
-msgstr ""
+msgstr "Nouveau Mot de Passe"
 
 #: hrms/hr/careers/notify.py:131
 msgid "New application: {0} — {1}"
@@ -19010,7 +19010,7 @@ msgstr "Non payé et ne fait pas partie du salaire brut : le montant augmente un
 #: hrms/api/__init__.py:87
 #: hrms/hr/doctype/leave_application/leave_application.py:1546
 msgid "Not permitted"
-msgstr ""
+msgstr "Non autorisé"
 
 #. Description of the '14. Employer Contributions' (Currency) field in DocType
 #. 'Swiss Salary Certificate'
@@ -19273,7 +19273,7 @@ msgstr "Soldes d'ouverture"
 
 #: hrms/hr/doctype/employee_advance/employee_advance.js:152
 msgid "Optional. Leave blank to use the Mode of Payment set on this Advance, or the Company's Default Cash Account."
-msgstr ""
+msgstr "Facultatif. Laissez vide pour utiliser le mode de paiement défini sur cette avance, ou le compte de caisse par défaut de la société."
 
 #. Description of the 'Insurance Solutions (LAA units, LAAC and IJM codes)'
 #. (Section Break) field in DocType 'Swiss Social Insurance Config'
@@ -20023,7 +20023,7 @@ msgstr "Usage privé de la voiture de fonction."
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:716
 #: hrms/public/js/salary_slip_swiss.js:64
 msgid "Product"
-msgstr ""
+msgstr "Produit"
 
 #: frontend/src/views/Profile.vue:17
 msgid "Profile"
@@ -20230,7 +20230,7 @@ msgstr "Taux"
 #. Label of a Section Break field in DocType 'Swiss Insurance Solution'
 #: hrms/payroll/doctype/swiss_insurance_solution/swiss_insurance_solution.json
 msgid "Rates"
-msgstr ""
+msgstr "Prix"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:182
 msgid "Rates of your policies. The insured salary cap is applied for you."
@@ -20369,7 +20369,7 @@ msgstr "Responsable du recrutement"
 #. Name of a Workspace
 #: hrms/hr/workspace/recruitment_&_performance/recruitment_&_performance.json
 msgid "Recruitment & Performance"
-msgstr ""
+msgstr "Recrutement et performance"
 
 #. Option for the 'Roster Color' (Select) field in DocType 'Shift Type'
 #: hrms/hr/doctype/shift_type/shift_type.json
@@ -20443,7 +20443,7 @@ msgstr "Référent"
 
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:85
 msgid "Refresh"
-msgstr ""
+msgstr "Actualiser"
 
 #: hrms/payroll/doctype/swissdec_ema_notification/swissdec_ema_notification.js:11
 msgid "Refresh Snapshot"
@@ -20502,7 +20502,7 @@ msgstr "Recharger"
 
 #: hrms/payroll/page/swiss_year_end/swiss_year_end.js:526
 msgid "Remaining"
-msgstr ""
+msgstr "Restant"
 
 #. Label of a Small Text field in DocType 'Expense Claim'
 #. Label of a Small Text field in DocType 'Full and Final Outstanding
@@ -20684,7 +20684,7 @@ msgstr "Retour"
 
 #: hrms/hr/doctype/employee_advance/employee_advance.js:145
 msgid "Return Advance"
-msgstr ""
+msgstr "Restitution de l'avance"
 
 #. Option for the 'Status' (Select) field in DocType 'Employee Advance'
 #. Option for the 'Status' (Select) field in DocType 'Full and Final Asset'
@@ -20720,7 +20720,7 @@ msgstr "Extourne : {0}"
 #: hrms/payroll/page/swiss_payroll_setup/swiss_payroll_setup.js:65
 #: hrms/regional/switzerland/assistant/chat_service.py:540
 msgid "Review"
-msgstr ""
+msgstr "Revue"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:54
 msgid "Review & apply"
@@ -20941,7 +20941,7 @@ msgstr "Devise du salaire"
 #. Label of a Card Break in the Payroll Workspace
 #: hrms/payroll/workspace/payroll/payroll.json
 msgid "Salary Masters"
-msgstr ""
+msgstr "Données de paie"
 
 #. Label of a Section Break field in DocType 'Swiss Social Insurance Config'
 #: hrms/payroll/doctype/swiss_social_insurance_config/swiss_social_insurance_config.json
@@ -21055,7 +21055,7 @@ msgstr "Enregistrement de la configuration de la paie en cours..."
 #. Label of a Select field in DocType 'Swiss Extra Salary'
 #: hrms/payroll/doctype/swiss_extra_salary/swiss_extra_salary.json
 msgid "Schedule"
-msgstr ""
+msgstr "Programmer"
 
 #. Option for the 'Status' (Select) field in DocType 'Exit Interview'
 #. Option for the 'Event Status' (Select) field in DocType 'Training Event'
@@ -21348,7 +21348,7 @@ msgstr "Équipe"
 
 #: frontend/src/views/attendance/ShiftRequestList.vue:5
 msgid "Shift Request History"
-msgstr ""
+msgstr "Historique des demandes de quart"
 
 #. Option for the 'Answer' (Select) field in DocType 'Job Opening Question'
 #: hrms/hr/doctype/job_opening_question/job_opening_question.json
@@ -22180,7 +22180,7 @@ msgstr "TI"
 #: frontend/src/components/InstallPrompt.vue:44
 #: hrms/public/frontend/assets/InstallPrompt-B0iMKai3.js:1
 msgid "Tap"
-msgstr ""
+msgstr "Appuyez"
 
 #: hrms/payroll/page/swiss_year_end/swiss_year_end.js:399
 msgid "Tariff"
@@ -22660,7 +22660,7 @@ msgstr "Feuille de Temps"
 #. Label of a Datetime field in DocType 'Swiss Payroll Chat Message'
 #: hrms/payroll/doctype/swiss_payroll_chat_message/swiss_payroll_chat_message.json
 msgid "Timestamp"
-msgstr ""
+msgstr "Horodatage"
 
 #. Label of a Data field in DocType 'Appointment Letter content'
 #. Label of a Data field in DocType 'Employee Onboarding Template'
@@ -23110,7 +23110,7 @@ msgstr "Mettre à Jour"
 
 #: frontend/src/views/ChangePassword.vue:55
 msgid "Update Password"
-msgstr ""
+msgstr "Mettre à jour le mot de passe"
 
 #: hrms/payroll/doctype/swiss_salary_certificate/swiss_salary_certificate.js:29
 msgid "Update from Salary Slips"
@@ -23333,7 +23333,7 @@ msgstr "Tout voir"
 
 #: frontend/src/utils/pushNotifications.js:25
 msgid "View Details"
-msgstr ""
+msgstr "Voir les détails"
 
 #: hrms/public/js/utils/leave_utils.js:5
 msgid "View Ledger"
@@ -23509,7 +23509,7 @@ msgstr "Destinataires de chaque candidature"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:315
 msgid "Widowed"
-msgstr ""
+msgstr "Veuf"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:228
 msgid "With every salary (a twelfth)"
@@ -23677,7 +23677,7 @@ msgstr "Vous n'êtes pas autorisé à envoyer ce certificat par e-mail."
 
 #: hrms/hr/doctype/goal/goal.py:211
 msgid "You are not permitted to update another employee's goal."
-msgstr ""
+msgstr "Vous n'êtes pas autorisé à mettre à jour l'objectif d'un autre employé."
 
 #: hrms/regional/switzerland/permissions.py:56
 msgid "You have no access to the company {0}."
@@ -23772,7 +23772,7 @@ msgstr "taux d'activité {0} %"
 #: frontend/src/components/InstallPrompt.vue:46
 #: hrms/public/frontend/assets/InstallPrompt-B0iMKai3.js:1
 msgid "and then \"Add to Home Screen\""
-msgstr ""
+msgstr "puis « Ajouter à l'écran d'accueil »"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:450
 #: hrms/regional/switzerland/monthly_cycle.py:164
@@ -23782,7 +23782,7 @@ msgstr "modèle annuel"
 #. Option for the 'Role' (Select) field in DocType 'Swiss Payroll Chat Message'
 #: hrms/payroll/doctype/swiss_payroll_chat_message/swiss_payroll_chat_message.json
 msgid "assistant"
-msgstr ""
+msgstr "Assistante"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:670
 msgid "by e-mail"
@@ -23792,7 +23792,7 @@ msgstr "par e-mail"
 #. Session'
 #: hrms/payroll/doctype/swiss_payroll_chat_session/swiss_payroll_chat_session.json
 msgid "company_setup"
-msgstr ""
+msgstr "Configuration de l'entreprise"
 
 #: hrms/regional/switzerland/distribution.py:246
 msgid "country_name"
@@ -23822,19 +23822,19 @@ msgstr "email"
 #. Session'
 #: hrms/payroll/doctype/swiss_payroll_chat_session/swiss_payroll_chat_session.json
 msgid "employee_crossborder"
-msgstr ""
+msgstr "Employé transfrontalier"
 
 #. Option for the 'Current Step' (Select) field in DocType 'Swiss Payroll Chat
 #. Session'
 #: hrms/payroll/doctype/swiss_payroll_chat_session/swiss_payroll_chat_session.json
 msgid "employee_qst"
-msgstr ""
+msgstr "Impôt à la source de l'employé"
 
 #. Option for the 'Current Step' (Select) field in DocType 'Swiss Payroll Chat
 #. Session'
 #: hrms/payroll/doctype/swiss_payroll_chat_session/swiss_payroll_chat_session.json
 msgid "employee_setup"
-msgstr ""
+msgstr "Configuration de l'employé"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:379
 msgid "every month the employee deductions and the employer contributions are credited to the insurers' accounts (2270-2274) and the employer contributions charged (5700-5799); the insurers' invoices then settle those accounts. The charges are right every month. Recommended with a payroll software."
@@ -23842,11 +23842,11 @@ msgstr "chaque mois, les retenues salariales et les cotisations patronales sont 
 
 #: frontend/src/components/FormView.vue:645
 msgid "field is mandatory"
-msgstr ""
+msgstr "est obligatoire"
 
 #: frontend/src/components/FormView.vue:645
 msgid "fields are mandatory"
-msgstr ""
+msgstr "sont obligatoires"
 
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:530
 msgid "franked, to print"
@@ -23860,7 +23860,7 @@ msgstr "brut {0} par mois"
 #. Session'
 #: hrms/payroll/doctype/swiss_payroll_chat_session/swiss_payroll_chat_session.json
 msgid "insurance_config"
-msgstr ""
+msgstr "Configuration des assurances"
 
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:839
 msgid "issues found"
@@ -23884,7 +23884,7 @@ msgstr "concorde"
 
 #: hrms/payroll/report/swiss_social_insurance_reconciliation/swiss_social_insurance_reconciliation.py:48
 msgid "method"
-msgstr ""
+msgstr "Méthode"
 
 #: hrms/payroll/page/swiss_year_end/swiss_year_end.js:323
 #: hrms/payroll/page/swiss_year_end/swiss_year_end.js:355
@@ -23945,7 +23945,7 @@ msgstr "imprimées, remises en main propre"
 #. Session'
 #: hrms/payroll/doctype/swiss_payroll_chat_session/swiss_payroll_chat_session.json
 msgid "qst_tariffs"
-msgstr ""
+msgstr "Barèmes de l'impôt à la source"
 
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js:838
 msgid "ready"
@@ -23970,12 +23970,12 @@ msgstr "envoyé"
 
 #: hrms/payroll/report/swiss_social_insurance_reconciliation/swiss_social_insurance_reconciliation.py:43
 msgid "status"
-msgstr ""
+msgstr "Statut"
 
 #. Option for the 'Role' (Select) field in DocType 'Swiss Payroll Chat Message'
 #: hrms/payroll/doctype/swiss_payroll_chat_message/swiss_payroll_chat_message.json
 msgid "system"
-msgstr ""
+msgstr "Système"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:665
 msgid "tariff {0}"
@@ -24017,7 +24017,7 @@ msgstr "inconnu : extrapolé à 100 %"
 #. Option for the 'Role' (Select) field in DocType 'Swiss Payroll Chat Message'
 #: hrms/payroll/doctype/swiss_payroll_chat_message/swiss_payroll_chat_message.json
 msgid "user"
-msgstr ""
+msgstr "utilisateur"
 
 #: hrms/payroll/page/swiss_year_end/swiss_year_end.js:325
 #: hrms/payroll/page/swiss_year_end/swiss_year_end.js:355
@@ -24051,7 +24051,7 @@ msgstr "{0} contient du contenu actif et ne peut pas être accepté. Veuillez en
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:558
 msgid "{0} d"
-msgstr ""
+msgstr "{0} j"
 
 #: hrms/payroll/page/swiss_company_payroll_setup/swiss_company_payroll_setup.js:692
 msgid "{0} day(s) closed"
@@ -24230,7 +24230,7 @@ msgstr ""
 
 #: hrms/payroll/doctype/swiss_insurer_statement/swiss_insurer_statement.py:107
 msgid "{0} {1}: {2}"
-msgstr ""
+msgstr "{0} {1} : {2}"
 
 #: hrms/regional/switzerland/monthly_cycle.py:138
 msgid "{0}/30 source-tax days"
@@ -24323,7 +24323,7 @@ msgstr "{0} : {1}, {2} %"
 #: hrms/hr/workspace/leaves_and_attendance/leaves_and_attendance.json
 #: hrms/hr/workspace/recruitment_&_performance/recruitment_&_performance.json
 msgid "{} Open"
-msgstr ""
+msgstr "{} Ouvert.e(s)"
 
 #. Count format of shortcut in the Expense Claims Workspace
 #. Count format of shortcut in the HR Workspace
@@ -27678,3 +27678,430 @@ msgstr "Document {0} avec succès !"
 
 msgid "today"
 msgstr "aujourd'hui"
+
+#: hrms/hr/doctype/job_requisition/job_requisition.js:101
+#, python-brace-format
+msgid "A Job Requisition already exists for {0} requested by {1} for the same department.<br> Do you want to continue?"
+msgstr "Une demande de poste existe déjà pour {0}, demandée par {1} pour le même service.<br> Voulez-vous continuer ?"
+
+#: hrms/hr/doctype/employee_advance/employee_advance.py:51
+#, python-brace-format
+msgid "Advance Account is mandatory. Please set the {0} in the Company {1} and submit this document."
+msgstr "Un compte d'avance est obligatoire. Veuillez définir le {0} dans la société {1} puis valider ce document."
+
+#: hrms/hr/doctype/employee_advance/employee_advance.py:47
+msgid "Advance Account Required"
+msgstr "Compte d'avance requis"
+
+#. Label of the applicable_after (Int) field in DocType 'Leave Type'
+#: hrms/hr/doctype/leave_type/leave_type.json
+msgid "Allow Leave Application After (Calendar Days)"
+msgstr "Autoriser une demande de congé après (jours calendaires)"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_profile_card.html:123
+msgid "Annual CTC"
+msgstr "CTC annuel"
+
+#. Label of the job_application_route (Data) field in DocType 'Job Opening'
+#: hrms/hr/doctype/job_opening/job_opening.json
+msgid "Application Web Form Route"
+msgstr "Route du formulaire web de candidature"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_profile_card.html:108
+msgid "Assignment Date: "
+msgstr "Date d'affectation : "
+
+#: hrms/hr/doctype/holiday_list_assignment/holiday_list_assignment.py:48
+msgid "Assignment start date cannot be outside holiday list dates"
+msgstr "La date de début de l'affectation ne peut pas être en dehors des dates de la liste de jours fériés"
+
+#. Label of the from_date (Date) field in DocType 'Holiday List Assignment'
+#: hrms/hr/doctype/holiday_list_assignment/holiday_list_assignment.json
+msgid "Assignment Starts From"
+msgstr "Début de l'affectation"
+
+#: hrms/hr/doctype/attendance/attendance.py:372
+msgid "Attendance marked successfully."
+msgstr "Présence marquée avec succès."
+
+#. Label of a Workspace Sidebar Item
+#: hrms/workspace_sidebar/tax_&_benefits.json
+msgid "Benefit Application"
+msgstr "Demande de prestation"
+
+#. Label of a Workspace Sidebar Item
+#: hrms/workspace_sidebar/tax_&_benefits.json
+msgid "Benefit Claim"
+msgstr "Réclamation de prestation"
+
+#. Label of the boarding_status (Select) field in DocType 'Employee Onboarding'
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json
+msgid "Boarding Status"
+msgstr "Statut d'embauche"
+
+#: hrms/hr/doctype/attendance/attendance.py:366
+#, python-brace-format
+msgid "Bulk attendance marking is already in progress for employee {0}. You can monitor the job status {1}"
+msgstr "Le marquage groupé des présences est déjà en cours pour l'employé {0}. Vous pouvez suivre l'état de la tâche {1}"
+
+#: hrms/hr/doctype/attendance/attendance.py:362
+#, python-brace-format
+msgid "Bulk attendance marking is queued with a background job. It may take a while. You can monitor the job status {0}"
+msgstr "Le marquage groupé des présences est placé en file d'attente sous forme de tâche en arrière-plan. Cela peut prendre un moment. Vous pouvez suivre l'état de la tâche {0}"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:171
+#, python-brace-format
+msgid "Changed the Status for Other Half from {0} to {1} via Attendance Request as the status is Half Day"
+msgstr "Statut de l'autre moitié modifié de {0} à {1} via la demande de présence, car le statut est une demi-journée"
+
+#. Description of the 'Overtime Amount Calculation' (Select) field in DocType
+#. 'Overtime Type'
+#: hrms/hr/doctype/overtime_type/overtime_type.json
+msgid ""
+"Choose how the hourly overtime amount is calculated:\n"
+"<ol style=\"padding-left:15px\"><li>Fixed Hourly Rate: A fixed, manually entered hourly rate.</li>\n"
+"<li>Salary Component-Based:\n"
+"\n"
+"(Sum of selected component amounts) ÷ (Payment Days) ÷ (Standard Daily Hours)</li></ol>"
+msgstr ""
+"Choisissez le mode de calcul du montant horaire des heures supplémentaires :<ol style=\"padding-left:15px\"><li>Taux horaire fixe : un taux horaire fixe, saisi manuellement.</li>\n"
+"<li>Basé sur les composantes de salaire :\n"
+"\n"
+"(Somme des montants des composantes sélectionnées) ÷ (jours payés) ÷ (heures journalières standard)</li></ol>"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.js:84
+msgid "Create Job Offer"
+msgstr "Créer une offre d'emploi"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:61
+msgid "CTC Missing for Employee"
+msgstr "CTC manquant pour l'employé"
+
+#: frontend/src/views/ChangePassword.vue:22
+msgid "Current Password"
+msgstr "Mot de passe actuel"
+
+#: hrms/hr/doctype/holiday_list_assignment/holiday_list_assignment.py:39
+msgid "Duplicate Assignment"
+msgstr "Affectation en double"
+
+#. Label of the employee_company (Link) field in DocType 'Holiday List
+#. Assignment'
+#: hrms/hr/doctype/holiday_list_assignment/holiday_list_assignment.json
+msgid "Employee Company"
+msgstr "Société de l'employé"
+
+#. Name of a report
+#. Label of a Workspace Sidebar Item
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.json
+#: hrms/workspace_sidebar/payroll.json
+msgid "Employee CTC Break-up"
+msgstr "Détail du CTC de l'employé"
+
+#. Label of a Workspace Sidebar Item
+#: hrms/workspace_sidebar/shift_&_attendance.json
+msgid "Employee Hours Utilization"
+msgstr "Utilisation des heures des employés"
+
+#: hrms/api/__init__.py:84
+msgid "Employee not found"
+msgstr "Employé introuvable"
+
+#. Label of a number card in the Leaves Workspace
+#: hrms/hr/workspace/leaves/leaves.json
+msgid "Employees on leave this month"
+msgstr "Employés en congé ce mois-ci"
+
+#. Label of a number card in the Leaves Workspace
+#: hrms/hr/workspace/leaves/leaves.json
+msgid "Employees on leave today"
+msgstr "Employés en congé aujourd'hui"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.js:123
+msgid "Enter Interview Type"
+msgstr "Saisir le type d'entretien"
+
+#: frontend/src/views/ForgotPassword.vue:22
+msgid "Enter your email address and we'll send you a link to reset your password."
+msgstr "Saisissez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe."
+
+#. Label of a Workspace Sidebar Item
+#: hrms/workspace_sidebar/tax_&_benefits.json
+msgid "Exemption Declaration"
+msgstr "Déclaration d'exonération"
+
+#. Label of a Workspace Sidebar Item
+#: hrms/workspace_sidebar/tax_&_benefits.json
+msgid "Exemption Submission Proof"
+msgstr "Justificatif d'exonération"
+
+#. Label of the expenses_settings_section (Section Break) field in DocType 'HR
+#. Settings'
+#: hrms/hr/doctype/hr_settings/hr_settings.json
+msgid "Expenses Settings"
+msgstr "Paramètres des notes de frais"
+
+#: frontend/src/views/ForgotPassword.vue:83
+msgid "Failed to send reset link"
+msgstr "Échec de l'envoi du lien de réinitialisation"
+
+#: frontend/src/views/ChangePassword.vue:94
+msgid "Failed to update password"
+msgstr "Échec de la mise à jour du mot de passe"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:228
+msgid "Formula/Amount"
+msgstr "Formule / montant"
+
+#: hrms/hr/doctype/employee_advance/employee_advance.py:44
+msgid "here"
+msgstr "ici"
+
+#. Name of a DocType
+#. Label of a Workspace Sidebar Item
+#: hrms/hr/doctype/holiday_list_assignment/holiday_list_assignment.json
+#: hrms/workspace_sidebar/leaves.json
+msgid "Holiday List Assignment"
+msgstr "Affectation de liste de jours fériés"
+
+#: hrms/hr/doctype/holiday_list_assignment/holiday_list_assignment.py:33
+#, python-brace-format
+msgid "Holiday List Assignment for {0} already exists for date {1}: {2}"
+msgstr "Une affectation de liste de jours fériés pour {0} existe déjà à la date {1} : {2}"
+
+#. Label of the holiday_list_end (Date) field in DocType 'Holiday List
+#. Assignment'
+#: hrms/hr/doctype/holiday_list_assignment/holiday_list_assignment.json
+msgid "Holiday List End"
+msgstr "Fin de la liste de jours fériés"
+
+#. Label of the holiday_list_start (Date) field in DocType 'Holiday List
+#. Assignment'
+#: hrms/hr/doctype/holiday_list_assignment/holiday_list_assignment.json
+msgid "Holiday List Start"
+msgstr "Début de la liste de jours fériés"
+
+#. Label of a number card in the Leaves Workspace
+#: hrms/hr/workspace/leaves/leaves.json
+msgid "Holidays in this month"
+msgstr "Jours fériés ce mois-ci"
+
+#. Label of a Desktop Icon
+#. Name of a Workspace
+#. Title of a Workspace Sidebar
+#: hrms/desktop_icon/hr_setup.json hrms/hr/workspace/hr_setup/hr_setup.json
+#: hrms/workspace_sidebar/hr_setup.json
+msgid "HR Setup"
+msgstr "Configuration RH"
+
+#: hrms/hr/report/shift_attendance/shift_attendance.js:64
+msgid "Include Shift Attendance Without Checkins"
+msgstr "Inclure les présences de quart sans enregistrement"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_profile_card.html:107
+msgid "Income Tax Slab: "
+msgstr "Barème d'impôt sur le revenu : "
+
+#. Label of the interview_type_name (Data) field in DocType 'Interview Type'
+#: hrms/hr/doctype/interview_type/interview_type.json
+msgid "Interview Type Name"
+msgstr "Nom du type d'entretien"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.py:96
+#, python-brace-format
+msgid "Interview Type {0} is only applicable for the Designation {1}"
+msgstr "Le type d'entretien {0} ne s'applique qu'au poste {1}"
+
+#: hrms/hr/doctype/interview/interview.py:79
+#, python-brace-format
+msgid "Interview Type {0} is only for Designation {1}. Job Applicant has applied for the role {2}"
+msgstr "Le type d'entretien {0} ne concerne que le poste {1}. Le demandeur d'emploi a postulé pour le rôle {2}"
+
+#: hrms/api/roster.py:31
+#, python-brace-format
+msgid "Invalid employee filter: {0}"
+msgstr "Filtre d'employé invalide : {0}"
+
+#: hrms/api/roster.py:40
+#, python-brace-format
+msgid "Invalid shift filter: {0}"
+msgstr "Filtre de vacation invalide : {0}"
+
+#: hrms/hr/doctype/interview/interview.py:66
+#, python-brace-format
+msgid "Job Applicants are not allowed to appear twice for the same Interview Type. Interview {0} already scheduled for Job Applicant {1}"
+msgstr "Un demandeur d'emploi ne peut pas apparaître deux fois pour le même type d'entretien. L'entretien {0} est déjà planifié pour le demandeur d'emploi {1}"
+
+#. Label of a Workspace Sidebar Item
+#: hrms/workspace_sidebar/recruitment.json
+msgid "Job Portal"
+msgstr "Portail de l'emploi"
+
+#. Label of a Workspace Sidebar Item
+#: hrms/workspace_sidebar/leaves.json
+msgid "Leave Balance Summary"
+msgstr "Synthèse des soldes de congés"
+
+#. Label of the leave_settings_section (Section Break) field in DocType 'HR
+#. Settings'
+#: hrms/hr/doctype/hr_settings/hr_settings.json
+msgid "Leave Settings"
+msgstr "Paramètres des congés"
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:213
+#, python-brace-format
+msgid "Mandatory fields required in {0}"
+msgstr "Champs Obligatoires Requis : {0}"
+
+#. Description of the 'Allow Leave Application After (Calendar Days)' (Int)
+#. field in DocType 'Leave Type'
+#: hrms/hr/doctype/leave_type/leave_type.json
+msgid "Minimum calendar days required since Date of Joining to apply for this leave"
+msgstr "Nombre minimum de jours calendaires depuis la date d'entrée pour demander ce congé"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:312
+msgid "Missing value for filters"
+msgstr "Valeur manquante pour les filtres"
+
+#: frontend/src/views/ChangePassword.vue:112
+msgid "New passwords do not match"
+msgstr "Les nouveaux mots de passe ne correspondent pas"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:50
+msgid "No attendance records to create due to following reasons"
+msgstr "Aucun enregistrement de présence à créer pour les raisons suivantes"
+
+#: hrms/utils/holiday_list.py:107
+#, python-brace-format
+msgid "No Holiday List was found for Employee {0} or their company {1} for date {2}. Please assign through {3}"
+msgstr "Aucune liste de jours fériés trouvée pour l'employé {0} ou sa société {1} à la date {2}. Veuillez l'affecter via {3}"
+
+#. Label of the open_resume_button (Button) field in DocType 'Job Applicant'
+#: hrms/hr/doctype/job_applicant/job_applicant.json
+msgid "Open Resume in New Tab"
+msgstr "Ouvrir le CV dans un nouvel onglet"
+
+#: frontend/src/views/ForgotPassword.vue:74
+msgid "Password reset link has been sent to your email."
+msgstr "Le lien de réinitialisation du mot de passe a été envoyé à votre adresse e-mail."
+
+#. Label of the pay_details_tab (Tab Break) field in DocType 'Job Opening'
+#. Label of the pay_details_section (Section Break) field in DocType 'Job
+#. Opening Template'
+#: hrms/hr/doctype/job_opening/job_opening.json
+#: hrms/hr/doctype/job_opening_template/job_opening_template.json
+msgid "Pay Details"
+msgstr "Détails de rémunération"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:251
+msgid "Percent of CTC (%)"
+msgstr "Pourcentage du CTC (%)"
+
+#: frontend/src/views/ForgotPassword.vue:109
+msgid "Please enter a valid email address"
+msgstr "Veuillez saisir une adresse e-mail valide."
+
+#: frontend/src/views/ForgotPassword.vue:104
+msgid "Please enter your email address"
+msgstr "Veuillez saisir votre adresse e-mail"
+
+#: frontend/src/views/ChangePassword.vue:107
+msgid "Please fill all fields"
+msgstr "Veuillez remplir tous les champs"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:53
+#, python-brace-format
+msgid "Please set cost to company(CTC) for employee {0} in the {1}"
+msgstr "Veuillez définir le coût total de l'employé (CTC) pour l'employé {0} dans {1}"
+
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.js:78
+msgid "Please set employee's total cost to company to see CTC breakup."
+msgstr "Veuillez définir le coût total de l'employé (CTC) pour voir le détail du CTC."
+
+#: hrms/hr/doctype/employee_advance/employee_advance.py:43
+#, python-brace-format
+msgid "Please set the Advance Account {0} or in {1}"
+msgstr "Veuillez définir le compte d'avance {0} ou dans {1}"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:311
+#, python-brace-format
+msgid "Please set {0} to get CTC report"
+msgstr "Veuillez définir {0} pour obtenir le rapport du CTC"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:45
+msgid "reason"
+msgstr "Raison"
+
+#: hrms/payroll/report/employee_ctc_break_up/employee_profile_card.html:106
+msgid "Salary Structure: "
+msgstr "Structure de salaire : "
+
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.js:73
+msgid "See CTC Break-up"
+msgstr "Voir le détail du CTC"
+
+#. Description of the 'Include Holidays' (Check) field in DocType 'Attendance
+#. Request'
+#: hrms/hr/doctype/attendance_request/attendance_request.json
+msgid "Select if any of the days selected for request are holidays"
+msgstr "Cochez si l'un des jours sélectionnés pour la demande est un jour férié"
+
+#: hrms/hr/doctype/interview/interview.js:209
+msgid "Select Interview Type First"
+msgstr "Sélectionnez d'abord le type d'entretien"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.js:595
+#, python-brace-format
+msgid "Selected employee advance is not of employee {0}"
+msgstr "L'avance versée sélectionnée n'appartient pas à l'employé {0}"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:492
+#, python-brace-format
+msgid "Selected employee advance is not of employee {}"
+msgstr "L'avance versée sélectionnée n'appartient pas à l'employé {}"
+
+#: frontend/src/views/ForgotPassword.vue:45
+msgid "Send Reset Link"
+msgstr "Envoyer le lien de réinitialisation"
+
+#. Label of the shift_and_attendance_tab (Tab Break) field in DocType 'HR
+#. Settings'
+#: hrms/hr/doctype/hr_settings/hr_settings.json
+msgid "Shift and Attendance"
+msgstr "Vacations et présence"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.js:56
+msgid "Shortlist"
+msgstr "Présélectionner"
+
+#. Option for the 'Status' (Select) field in DocType 'Job Applicant'
+#: hrms/hr/doctype/job_applicant/job_applicant.json
+msgid "Shortlisted"
+msgstr "Présélectionné"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:64
+msgid "There are multiple shifts assigned to the employee for the same period. Please mention the shift"
+msgstr "Plusieurs services sont affectés à l'employé pour la même période. Veuillez préciser le service."
+
+#. Label of the ctc (Currency) field in DocType 'Salary Structure Assignment'
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.json
+msgid "Total Cost To Company (CTC)"
+msgstr "Coût total de l'employé (CTC)"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:177
+#, python-brace-format
+msgid "Updated Status for Other Half from {0} to {1} for date {2} in the attendance record {3}"
+msgstr "Statut de l'autre demi-journée mis à jour de {0} à {1} pour le {2} dans l'enregistrement de présence {3}"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.js:78
+msgid "View Job Offer"
+msgstr "Voir l'offre d'emploi"
+
+#: frontend/src/views/ChangePassword.vue:85
+msgid "Your password has been updated."
+msgstr "Votre mot de passe a été mis à jour."
+
+#: hrms/hr/doctype/leave_application/leave_application.py:162
+#, python-brace-format
+msgid "{0} applicable after {1} calendar days"
+msgstr "{0} applicable après {1} jours calendaires"
