@@ -4,7 +4,9 @@ import frappe
 from frappe.utils import getdate
 
 from erpnext.accounts.utils import get_fiscal_year
-from erpnext.tests.utils import ERPNextTestSuite
+
+# //// Neoffice — make_test_data: ours, in our erpnext (see the end of the bootstrap below)
+from erpnext.tests.utils import ERPNextTestSuite, make_test_data
 
 
 class BootStrapTestData:
@@ -366,7 +368,14 @@ class BootStrapTestData:
 					doc.save()
 
 
-BootStrapTestData()
+# //// Neoffice — on a site that already holds a business (prodclone.local, a clone of a real instance), upstream's bootstrap
+# //// stopped at a leave type the site does not have, and it would have made "Jobs" the site's outgoing mail account and India its
+# //// country. Only the "_Test …" masters are added there, each on its own; the site's settings stay (erpnext/tests/utils.py).
+make_test_data(
+	BootStrapTestData,
+	"designations exchange_rate holiday_list holiday_list_assignment leave_types leave_period leave_block_lists"
+	" leave_allocations leave_applications salary_components",
+)
 
 
 class HRMSTestSuite(ERPNextTestSuite):
