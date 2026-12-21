@@ -3,7 +3,7 @@ name: build-frontend
 on:
   workflow_dispatch:
   push:
-    branches: [version-15]
+    branches: [version-16]
     paths:
       - '.github/workflows/build-frontend.yml'
       - 'frontend/**'
@@ -33,9 +33,18 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           ref: ${{ github.ref }}
 
+      # //// Neoffice — version-16: the interface is built against the frappe it runs on, OUR version-16, beside this checkout as in a
+      # //// bench: its `ui` package, and the two files of frappe that package reads (countries, flags).
+      - name: Frappe version-16 next to this app
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse --branch version-16 \
+            https://github.com/bvisible/frappe.git "$GITHUB_WORKSPACE/../frappe"
+          git -C "$GITHUB_WORKSPACE/../frappe" sparse-checkout set ui frappe/geo frappe/public/js/frappe/utils
+          test -f "$GITHUB_WORKSPACE/../frappe/ui/package.json"
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -50,12 +59,13 @@ jobs:
           mkdir -p ../../sites
           echo '{"socketio_port": 9000}' > ../../sites/common_site_config.json
 
-      # Root build script: yarn build-pwa && yarn build-roster (both vite).
+      # The two interfaces this branch commits (both vite). The islands of the desk (islands/) are not committed: their build is part
+      # of `yarn build`, which each bench runs.
       # build:force bypasses the artifacts-present gate — that gate protects
       # 4GB client instances from OOM, but CI is exactly where a rebuild must
       # happen when sources change (upstream merges included).
       - name: Build
-        run: yarn build:force
+        run: yarn build-pwa && yarn build-roster
 
       - name: Commit artifacts
         run: |
