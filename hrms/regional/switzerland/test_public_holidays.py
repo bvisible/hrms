@@ -354,3 +354,60 @@ class TestEveryListInUseReachesAhead(HolidaysCase):
 			"hrms.regional.switzerland.public_holidays.extend_holiday_lists_in_use",
 			frappe.get_hooks("scheduler_events", app_name="hrms")["daily"],
 		)
+
+
+class TestTheListChosenOnTheFile(FrappeTestCase):
+	"""A person chooses a list on the file of an employee, or takes it off: hrms counts with that one, on 15 and on 16."""
+
+	def setUp(self):
+		self.addCleanup(frappe.db.rollback)
+		year = getdate().year
+		self.lists = [
+			frappe.get_doc(
+				{
+					"doctype": "Holiday List",
+					"holiday_list_name": f"_Test Chosen {letter}",
+					"from_date": f"{year}-{month}-01",
+					"to_date": f"{year + 1}-12-31",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+			for letter, month in (("A", "01"), ("B", "01"), ("C", "02"))
+		]
+		self.company = frappe.db.get_value("Company", {}, "name")
+		self.employee = frappe.get_doc(
+			{
+				"doctype": "Employee",
+				"first_name": "_TestChosenList",
+				"company": self.company,
+				"gender": frappe.db.get_value("Gender", {}, "name"),
+				"date_of_birth": "1990-01-01",
+				"date_of_joining": "2020-01-01",
+				"holiday_list": self.lists[0],
+			}
+		).insert(ignore_permissions=True)
+
+	def read(self):
+		from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee
+
+		return get_holiday_list_for_employee(self.employee.name, raise_exception=False)
+
+	def choose(self, name):
+		self.employee.reload()
+		self.employee.holiday_list = name
+		self.employee.save(ignore_permissions=True)
+		return self.read()
+
+	def test_the_list_of_the_file_is_the_one_read(self):
+		first, second, later = self.lists
+		self.assertEqual(self.read(), first)
+		self.assertEqual(self.choose(second), second)
+		self.assertEqual(self.choose(later), later)
+		self.assertEqual(self.choose(first), first)  # it starts before the one it replaces
+
+	def test_a_file_without_a_list_follows_the_company(self):
+		company = frappe.get_doc("Company", self.company)
+		company.default_holiday_list = self.lists[1]
+		company.save(ignore_permissions=True)
+		self.assertEqual(self.choose(None), self.lists[1])

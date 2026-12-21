@@ -317,6 +317,8 @@ doc_events = {
 	"Company": {
 		"validate": "hrms.overrides.company.validate_default_accounts",
 		"on_update": [
+			# //// Neoffice — added: the holiday list chosen on the file is the one hrms 16 reads.
+			"hrms.regional.switzerland.public_holidays.follow_the_chosen_holiday_list",
 			"hrms.overrides.company.make_company_fixtures",
 			"hrms.overrides.company.set_default_hr_accounts",
 			"hrms.overrides.company.set_expense_claim_type_accounts",
@@ -362,6 +364,8 @@ doc_events = {
 		"validate": "hrms.overrides.employee_master.validate_onboarding_process",
 		"on_update": [
 			"hrms.overrides.employee_master.update_approver_role",
+			# //// Neoffice — added: as on Company, the holiday list chosen on the file.
+			"hrms.regional.switzerland.public_holidays.follow_the_chosen_holiday_list",
 			"hrms.overrides.employee_master.publish_update",
 			# //// Neoffice — added: Swiss law has arrivals/changes/departures announced to the
 			# //// insurers (EMA), so an Employee change opens the notification.

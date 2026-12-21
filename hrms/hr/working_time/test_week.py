@@ -16,6 +16,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from hrms.hr.working_time import agreement, rules, setup, templates
 from hrms.hr.working_time.week import Facts, compute_week, week_of
+from hrms.regional.switzerland.public_holidays import assign_holiday_list
 
 MONDAY = datetime.date(2026, 11, 9)
 
@@ -221,5 +222,6 @@ class TestTheWeekFromTheDatabase(FrappeTestCase):
 			}
 		).insert(ignore_permissions=True)
 		frappe.db.set_value("Employee", self.employee, "holiday_list", holidays.name)
+		assign_holiday_list("Employee", self.employee, holidays.name)  # where 16 reads it; nothing on 15
 		facts = employee_facts(self.employee, MONDAY)
 		self.assertEqual(facts.holidays, {day(6): "weekly_off", day(2): "holiday"})

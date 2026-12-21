@@ -8,6 +8,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from hrms.has_permission_answer import no_objection
 from hrms.payroll.doctype.swiss_salary_certificate import swiss_salary_certificate as certificate_module
 from hrms.payroll.doctype.swiss_salary_certificate.swiss_salary_certificate import (
 	employee_email_addresses,
@@ -35,7 +36,7 @@ class TestCertificateAccessHooks(FrappeTestCase):
 	def test_payroll_staff_defer_to_the_doctype_permissions(self):
 		roles, employees = self.hooks(["HR User", "Employee"], [])
 		with roles, employees:
-			self.assertIsNone(has_permission(certificate(docstatus=0), user="hr@example.com"))
+			self.assertEqual(has_permission(certificate(docstatus=0), user="hr@example.com"), no_objection())
 			self.assertEqual(get_permission_query_conditions("hr@example.com"), "")
 
 	def test_an_employee_reads_their_own_validated_certificate(self):

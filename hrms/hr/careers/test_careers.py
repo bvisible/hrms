@@ -764,6 +764,7 @@ class TestImportingAJobAd(CareersTestCase):
 			}
 		).insert(ignore_permissions=True)
 		self.created_files.append(file_doc.get_full_path())
+		openings = frappe.db.count("Job Opening")
 		with patch.object(nora, "complete", return_value=answer):
 			data = review.import_opening(file_doc.file_url)
 		self.assertEqual(data["job_title"], "Comptable (H/F/X)")
@@ -775,7 +776,7 @@ class TestImportingAJobAd(CareersTestCase):
 			data["careers_left_out"],
 			[{"text": "Âge idéal : entre 25 et 35 ans &lt;b&gt;", "reason": "une limite d&apos;âge"}],
 		)
-		self.assertFalse(frappe.db.exists("Job Opening", {"job_title": "Comptable (H/F/X)"}))
+		self.assertEqual(frappe.db.count("Job Opening"), openings)  # the clone may hold one of that name
 
 
 class TestTheJobAdPrompt(CareersTestCase):

@@ -548,3 +548,24 @@ def extend_holiday_lists_in_use():
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error("Holiday lists: next year not added", f"{name}\n{frappe.get_traceback()}")
+
+
+# //// Neoffice — 16: the file of an employee and the one of a company still show the field, and still let a person choose a
+# //// list there. hrms no longer reads it: without this, the choice changed nothing and nobody was told.
+def follow_the_chosen_holiday_list(doc, method=None):
+	"""Employee and Company on_update: the list chosen on the file is the one hrms reads. Nothing on Frappe 15."""
+	field = "holiday_list" if doc.doctype == "Employee" else "default_holiday_list"
+	if not doc.has_value_changed(field) or not frappe.db.exists("DocType", "Holiday List Assignment"):
+		return
+	chosen = doc.get(field)
+	start = frappe.db.get_value("Holiday List", chosen, "from_date") if chosen else None
+	# An assignment that already runs and starts later than this list would still win; one of a year to come stays.
+	running = [["assigned_to", "=", doc.name], ["docstatus", "=", 1], ["from_date", "<=", getdate()]]
+	if start:
+		running.append(["from_date", ">=", start])
+	for row in frappe.get_all("Holiday List Assignment", filters=running, fields=["name", "holiday_list"]):
+		if row.holiday_list != chosen:
+			previous = frappe.get_doc("Holiday List Assignment", row.name)
+			previous.flags.ignore_permissions = True
+			previous.cancel()
+	assign_holiday_list(doc.doctype, doc.name, chosen)
