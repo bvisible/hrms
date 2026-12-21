@@ -253,6 +253,45 @@ def sync_holiday_list(list_name, canton, years, choices=None):
 	}
 
 
+# //// Neoffice — 16: hrms reads an employee's holidays from "Holiday List Assignment" only. It no longer reads
+# //// Employee.holiday_list nor Company.default_holiday_list (its patch copied them once, at the upgrade), so what our
+# //// Swiss screens write in those fields is written as an assignment too. On Frappe 15 the doctype does not exist.
+def assign_holiday_list(applicable_for: str, assigned_to: str, holiday_list: str | None) -> str | None:
+	"""Make `holiday_list` the list of this employee or company, from the list's first day. Returns the assignment."""
+	if not (assigned_to and holiday_list) or not frappe.db.exists("DocType", "Holiday List Assignment"):
+		return None
+	start = frappe.db.get_value("Holiday List", holiday_list, "from_date")
+	current = frappe.db.get_value(
+		"Holiday List Assignment",
+		{"assigned_to": assigned_to, "from_date": start, "docstatus": 1},
+		["name", "holiday_list"],
+		as_dict=True,
+	)
+	if current and current.holiday_list == holiday_list:
+		return current.name
+	if current:
+		previous = frappe.get_doc("Holiday List Assignment", current.name)
+		previous.flags.ignore_permissions = True
+		previous.cancel()
+	assignment = frappe.new_doc("Holiday List Assignment")
+	assignment.update(
+		{
+			"applicable_for": applicable_for,
+			"assigned_to": assigned_to,
+			"employee_company": frappe.db.get_value("Employee", assigned_to, "company")
+			if applicable_for == "Employee"
+			else None,
+			"holiday_list": holiday_list,
+			"from_date": start,
+		}
+	)
+	# The caller was allowed to set the field this stands for: an HR User may hire, but not create an assignment.
+	assignment.flags.ignore_permissions = True
+	assignment.insert()
+	assignment.submit()
+	return assignment.name
+
+
 def apply_company_holidays(company, config, canton, choices, assign=True):
 	"""Write the company's payroll Holiday List for this year and the next, keep the choice on the
 	social insurance configuration and, when ``assign``, make it the company's and the employees'
@@ -270,6 +309,7 @@ def apply_company_holidays(company, config, canton, choices, assign=True):
 	if assign:
 		previous = frappe.db.get_value("Company", company, "default_holiday_list")
 		frappe.db.set_value("Company", company, "default_holiday_list", result["holiday_list"])
+		assign_holiday_list("Company", company, result["holiday_list"])  # //// Neoffice — 16, see the function
 		followers = frappe.get_all(
 			"Employee",
 			filters={"company": company, "status": "Active"},
@@ -278,6 +318,7 @@ def apply_company_holidays(company, config, canton, choices, assign=True):
 		)
 		for employee in followers:
 			frappe.db.set_value("Employee", employee, "holiday_list", result["holiday_list"])
+			assign_holiday_list("Employee", employee, result["holiday_list"])  # //// Neoffice — 16
 		result["employees"] = len(followers)
 	return result
 
@@ -507,3 +548,24 @@ def extend_holiday_lists_in_use():
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error("Holiday lists: next year not added", f"{name}\n{frappe.get_traceback()}")
+
+
+# //// Neoffice — 16: the file of an employee and the one of a company still show the field, and still let a person choose a
+# //// list there. hrms no longer reads it: without this, the choice changed nothing and nobody was told.
+def follow_the_chosen_holiday_list(doc, method=None):
+	"""Employee and Company on_update: the list chosen on the file is the one hrms reads. Nothing on Frappe 15."""
+	field = "holiday_list" if doc.doctype == "Employee" else "default_holiday_list"
+	if not doc.has_value_changed(field) or not frappe.db.exists("DocType", "Holiday List Assignment"):
+		return
+	chosen = doc.get(field)
+	start = frappe.db.get_value("Holiday List", chosen, "from_date") if chosen else None
+	# An assignment that already runs and starts later than this list would still win; one of a year to come stays.
+	running = [["assigned_to", "=", doc.name], ["docstatus", "=", 1], ["from_date", "<=", getdate()]]
+	if start:
+		running.append(["from_date", ">=", start])
+	for row in frappe.get_all("Holiday List Assignment", filters=running, fields=["name", "holiday_list"]):
+		if row.holiday_list != chosen:
+			previous = frappe.get_doc("Holiday List Assignment", row.name)
+			previous.flags.ignore_permissions = True
+			previous.cancel()
+	assign_holiday_list(doc.doctype, doc.name, chosen)

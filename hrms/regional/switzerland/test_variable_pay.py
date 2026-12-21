@@ -13,6 +13,7 @@ from frappe.utils import flt
 
 from hrms.regional.switzerland import variable_pay as vp
 from hrms.regional.switzerland import wage_type_data
+from hrms.regional.switzerland.public_holidays import assign_holiday_list
 from hrms.regional.switzerland.test_distribution import _male_gender
 from hrms.regional.switzerland.test_payroll_hooks import _ensure_custom_fields, _ensure_wage_type
 
@@ -187,6 +188,7 @@ class VariablePayCase(FrappeTestCase):
 				**fields,
 			}
 		).insert(ignore_permissions=True)
+		assign_holiday_list("Employee", doc.name, self.holiday_list)  # where 16 reads it; nothing on 15
 		if assign:
 			frappe.get_doc(
 				{
@@ -555,6 +557,8 @@ class TestWhoMayDoIt(VariablePayCase):
 	def test_the_payroll_staff_who_cannot_create_an_additional_salary_plans_but_does_not_apply(self):
 		employee = self.employee("ManagerOnly")
 		line = self.line(employee, "K-MGR")
+		if frappe.has_permission("Additional Salary", "create", user=self.hr_manager_only):
+			self.skipTest("the standard rights of this HRMS give Additional Salary to HR Manager (16 does)")
 		with as_role(self.hr_manager_only):
 			self.assertEqual(vp.plan(self.company, YEAR, MONTH, [line])["summary"]["to_create"], 1)
 			with self.assertRaises(frappe.PermissionError):

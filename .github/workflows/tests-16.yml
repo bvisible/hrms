@@ -1,0 +1,35 @@
+# //// Neoffice — added file (no upstream equivalent): the suite of this app on Frappe 16 as the fleet will run it, every app at its branch
+# version-16 (an app without one runs the same code on both). Each night after version-15 has been carried there, and by hand. It stays
+# until the fleet has moved; then version-16's own tests.yml takes over. Its red opens an issue of its own (lane suite-16).
+name: Tests on Frappe 16
+on:
+  schedule:
+    - cron: "29 3 * * *"
+  workflow_dispatch:
+    inputs:
+      test_args:
+        description: "Extra args for bench run-tests (e.g. --module x.tests.y)"
+        type: string
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: tests-16
+  cancel-in-progress: true
+jobs:
+  ci:
+    uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
+    with:
+      app: hrms
+      install_apps: "erpnext,payments,neoffice_theme"
+      erpnext_bootstrap: false
+      skip_build: true
+      parallel_runner: true
+      tests_timeout_minutes: 60
+      app_ref: version-16
+      frappe_major: "fleet-16"
+      python-version: "3.14"
+      node_version: "24"
+      test_args: ${{ inputs.test_args || '' }}
+      lane: ${{ inputs.test_args && 'suite-16-part' || 'suite-16' }}
+    secrets: inherit
