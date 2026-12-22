@@ -13,6 +13,10 @@
 		<link rel="apple-touch-icon" sizes="180x180" href="/assets/neoffice_theme/icons/home_screen/hrms/apple-touch-icon.png" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Roster</title>
+		<!-- //// Neoffice — added: the tasks between colleagues. This page has no shared menu, where they have their line; the
+		     //// theme writes the script of a tab at the edge of the screen (neoffice_theme/tasks/screen.py, tasks_door), for a desk
+		     //// account only. « ignore missing »: without the theme, the page is as it was. -->
+		{% include "neoffice_theme/templates/includes/tasks_door.html" ignore missing %}
 		<script type="module" crossorigin src="/assets/hrms/roster/assets/index-CpdlJXZk.js"></script>
 		<link rel="stylesheet" crossorigin href="/assets/hrms/roster/assets/index-D6rG5lUy.css">
 	</head>
