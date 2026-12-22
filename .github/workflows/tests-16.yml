@@ -23,7 +23,8 @@ jobs:
       app: hrms
       install_apps: "erpnext,payments,neoffice_theme"
       erpnext_bootstrap: false
-      skip_build: true
+      # //// Neoffice — the assets are built: Frappe 16 refuses any new field on Employee while the app's Vue islands are not
+      # //// (« Island "hrms.employee_profile" is not on this site »). The committed SPAs are not built again.
       parallel_runner: true
       tests_timeout_minutes: 60
       app_ref: version-16
