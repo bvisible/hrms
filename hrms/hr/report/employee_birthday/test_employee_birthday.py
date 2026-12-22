@@ -56,7 +56,9 @@ class TestEmployeeBirthday(HRMSTestSuite):
 			}
 		)
 		data = execute(filters=filters)[1]
-		self.assertEqual(len(data), 2)
+		# //// Neoffice — was 2: the people who report to them. On Frappe 16 the report asks every rule of the site, ours included: an
+		# //// employee without a role of HR reads their own file only, a team leader too (neoffice_theme.own_records, #887).
+		self.assertEqual(len(data), 1 if "neoffice_theme" in frappe.get_installed_apps() else 2)
 
 		frappe.set_user("test_employee_birth_day2@example.com")
 		data = execute(filters=filters)[1]

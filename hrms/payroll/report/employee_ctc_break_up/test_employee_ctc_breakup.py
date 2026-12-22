@@ -1,4 +1,5 @@
 import frappe
+from frappe.tests.utils import change_settings  # //// Neoffice — for test_ctc_summary_cards
 from frappe.utils import add_months, flt, get_year_start, getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
@@ -33,6 +34,9 @@ class TestEmployeeCTCBreakup(HRMSTestSuite):
 	        - 4% cess
 	"""
 
+	# //// Neoffice — the numbers below are written "1,116,000.00". Upstream's CI never sets its site up (--lightmode) and keeps that format;
+	# //// ours does, in India (tests/test_utils.before_tests), whose numbers read "11,16,000.00".
+	@change_settings("System Settings", {"number_format": "#,###.##"})
 	def test_ctc_summary_cards(self):
 		test_data = {
 			"Monthly": {

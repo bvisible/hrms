@@ -1432,13 +1432,18 @@ def get_events(start: str, end: str, filters: str | None = None) -> list[dict]:
 
 def add_department_leaves(events, start, end, employee, company):
 	if department := frappe.db.get_value("Employee", employee, "department"):
-		department_employees = frappe.get_list(
-			"Employee", filters={"department": department, "company": company}, pluck="name"
-		)
-		filters = [["employee", "in", department_employees]]
+		# //// Neoffice — the setting is read first: it also opens the list of the colleagues. An employee reads their own file
+		# //// only (neoffice_theme.own_records), so with the setting on their calendar still showed nobody else.
 		show_leaves_of_all_members = frappe.db.get_single_value(
 			"HR Settings", "show_leaves_of_all_department_members_in_calendar"
 		)
+		department_employees = frappe.get_list(
+			"Employee",
+			filters={"department": department, "company": company},
+			pluck="name",
+			ignore_permissions=cint(show_leaves_of_all_members),  # //// Neoffice — see above
+		)
+		filters = [["employee", "in", department_employees]]
 		add_leaves(events, start, end, filters=filters, ignore_permissions=cint(show_leaves_of_all_members))
 
 

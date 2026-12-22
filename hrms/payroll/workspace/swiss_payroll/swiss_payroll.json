@@ -289,5 +289,6 @@
    "type": "DocType"
   }
  ],
- "title": "Swiss Payroll"
+ "title": "Swiss Payroll",
+ "type": "Workspace"
 }

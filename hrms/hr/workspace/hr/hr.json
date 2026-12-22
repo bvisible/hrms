@@ -381,5 +381,6 @@
    "type": "Dashboard"
   }
  ],
- "title": "HR"
+ "title": "HR",
+ "type": "Workspace"
 }

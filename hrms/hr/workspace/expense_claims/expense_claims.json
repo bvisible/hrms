@@ -258,5 +258,6 @@
   }
  ],
  "title": "Expense Claims",
+ "type": "Workspace",
  "parent_page": "HR"
 }
