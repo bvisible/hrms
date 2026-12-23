@@ -6624,9 +6624,10 @@ msgstr "Seuls les interviewers sont autorisés à soumettre des commentaires d'e
 msgid "Only Interviews with Cleared or Rejected status can be submitted."
 msgstr "Seules les entrevues avec statut effacé ou rejeté peuvent être envoyées."
 
+# //// Neoffice — upstream writes « Appouvée »; a manager reads this sentence when a request still open is submitted
 #: hrms/hr/doctype/leave_application/leave_application.py:104
 msgid "Only Leave Applications with status 'Approved' and 'Rejected' can be submitted"
-msgstr "Seules les Demandes de Congés avec le statut 'Appouvée' ou 'Rejetée' peuvent être soumises"
+msgstr "Seules les Demandes de Congés avec le statut 'Approuvée' ou 'Rejetée' peuvent être soumises"
 
 #: hrms/hr/doctype/shift_request/shift_request.py:46
 msgid "Only Shift Request with status 'Approved' and 'Rejected' can be submitted"
