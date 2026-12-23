@@ -30,13 +30,14 @@ DEFAULT_SOURCE = "Website Listing"
 
 
 def base_url() -> str:
-	"""The public address of the site being browsed (a multi-site instance has several)."""
-	try:
-		from webshop.webshop.multi_site import site_url
+	"""The public address of the site being browsed (a multi-site instance has several).
 
-		return site_url("").rstrip("/")
-	except Exception:
-		return frappe.utils.get_url().rstrip("/")
+	The app that resolves the site answers, through the hook `site_url_provider`; with none, the instance's own address.
+	It was asked of the old shop's app inside a catch-all: without that app, a second site shared the main site's address,
+	a wrong link and no error."""
+	for provider in frappe.get_hooks("site_url_provider") or []:
+		return frappe.get_attr(provider)("").rstrip("/")
+	return frappe.utils.get_url().rstrip("/")
 
 
 def page_url(route: str) -> str:
