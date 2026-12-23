@@ -9,7 +9,10 @@ required_apps = ["frappe/erpnext"]
 # //// link and the version check point at the code the instances actually run.
 source_link = "https://github.com/bvisible/hrms"
 app_logo_url = "/assets/hrms/images/frappe-hr-logo.svg"
-app_home = "/desk/hr-setup"
+# //// Neoffice — upstream 16: "/desk/hr-setup". Our menu replaces the desk's own sidebars and the theme removes the
+# //// workspaces that only serve them, « HR Setup » among them (neoffice_theme/migrations/cleanup_workspaces.py): that
+# //// address opened « not found ». « HR » is the space of our menu, as on version-15 (/app/hr).
+app_home = "/desk/hr"
 
 add_to_apps_screen = [
 	{
