@@ -25,7 +25,10 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ github.actor != 'github-actions[bot]' }}
+    # //// Neoffice — no guard on the robot. There was `if: github.actor != 'github-actions[bot]'`, to ignore the robot's
+    # //// own artifact commit; that commit starts no workflow anyway (GitHub ignores a push made with the token of a run).
+    # //// It only stopped the build that carry-to-16.yml asks for once version-15 is merged here, and the page of
+    # //// version-16 then named files the merge had removed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
