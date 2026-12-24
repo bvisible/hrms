@@ -509,6 +509,9 @@ class SwissPayrollCycle {
 		if (data.debtor_error) {
 			errors.push({ message: data.debtor_error });
 		}
+		if (data.file_refusal) {
+			errors.push({ message: data.file_refusal });
+		}
 		if (errors.length) {
 			frappe.msgprint({
 				title: __("Payment file"),
