@@ -215,8 +215,9 @@ def get_debtor_details(company, config=None):
 	return {"name": company, "iban": iban, "bic": bic, "address": address}
 
 
+# //// Neoffice — typed: `company` filters the salaries, and an untyped value sent as JSON could be an operator.
 @frappe.whitelist()
-def get_salary_payments(company, year, month):
+def get_salary_payments(company: str, year: int | str, month: int | str):
 	"""Preflight for the salary payment file of one payroll cycle.
 
 	Lists the submitted salary slips of the month with the bank details
