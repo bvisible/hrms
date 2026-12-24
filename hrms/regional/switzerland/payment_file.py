@@ -318,8 +318,22 @@ def get_salary_payments(company, year, month):
 		"issues": issues,
 		"debtor": debtor,
 		"debtor_error": debtor_error,
+		# Of the file only: the salaries can still be paid through a payment proposal.
+		"file_refusal": refusal_of_the_file(company, payments),
 		"total": float(sum(Decimal(str(p["amount"])) for p in payments)) if payments else 0.0,
 	}
+
+
+def refusal_of_the_file(company, payments):
+	"""Why this file cannot be made on this site, or None. A site may ask another person's yes before a payment goes to
+	the bank; this file carries none, a payment proposal does. Apps answer through `payment_file_without_proposal`."""
+	for method in frappe.get_hooks("payment_file_without_proposal"):
+		refusal = frappe.get_attr(method)(
+			company=company, amounts=[payment["amount"] for payment in payments], salaries=True
+		)
+		if refusal:
+			return refusal
+	return None
 
 
 def _postal_address_element(parent, address, default_country="CH"):
@@ -434,6 +448,8 @@ def generate_pain001(company, year, month, execution_date=None):
 		)
 	if data["debtor_error"]:
 		frappe.throw(data["debtor_error"])
+	if data["file_refusal"]:
+		frappe.throw(data["file_refusal"], title=_("Payment file"))
 	if not data["payments"]:
 		frappe.throw(_("No submitted salary slip found for {0}-{1}.").format(year, f"{month:02d}"))
 
