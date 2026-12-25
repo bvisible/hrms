@@ -1347,14 +1347,26 @@ def get_events(start, end, filters=None):
 
 def add_department_leaves(events, start, end, employee, company):
 	if department := frappe.db.get_value("Employee", employee, "department"):
+		# //// Neoffice — the setting is read here and opens the leaves of the reader's own department, nothing else. Upstream's 15 reads
+		# //// it in add_leaves, for every list the calendar asks for; upstream moved it here for 16 (57abcd27e). The list of the
+		# //// colleagues follows the setting too: an employee may be held to their own file. Drop this when a merge of upstream brings it.
+		show_leaves_of_all_members = cint(
+			frappe.db.get_single_value("HR Settings", "show_leaves_of_all_department_members_in_calendar")
+		)
+		# //// Neoffice — who the colleagues are, under the same setting.
 		department_employees = frappe.get_list(
-			"Employee", filters={"department": department, "company": company}, pluck="name"
+			"Employee",
+			filters={"department": department, "company": company},
+			pluck="name",
+			ignore_permissions=show_leaves_of_all_members,
 		)
 		filters = [["employee", "in", department_employees]]
-		add_leaves(events, start, end, filters=filters)
+		# //// Neoffice — the setting goes with this list, and no other.
+		add_leaves(events, start, end, filters=filters, ignore_permissions=show_leaves_of_all_members)
 
 
-def add_leaves(events, start, end, filters=None):
+# //// Neoffice — ignore_permissions is the caller's word, false unless said: see add_department_leaves.
+def add_leaves(events, start, end, filters=None, ignore_permissions=False):
 	if not filters:
 		filters = []
 	filters.extend(
@@ -1378,13 +1390,10 @@ def add_leaves(events, start, end, filters=None):
 		"'Leave Application' as doctype",
 	]
 
-	show_leaves_of_all_members = frappe.db.get_single_value(
-		"HR Settings", "show_leaves_of_all_department_members_in_calendar"
+	# //// Neoffice — always a list of what the reader may read; the setting is no longer read here (see add_department_leaves).
+	leave_applications = frappe.get_list(
+		"Leave Application", filters=filters, fields=fields, ignore_permissions=ignore_permissions
 	)
-	if cint(show_leaves_of_all_members):
-		leave_applications = frappe.get_all("Leave Application", filters=filters, fields=fields)
-	else:
-		leave_applications = frappe.get_list("Leave Application", filters=filters, fields=fields)
 
 	for d in leave_applications:
 		d["title"] = f"{d['employee_name']} ({d['leave_type']})"
