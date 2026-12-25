@@ -323,7 +323,10 @@ def get_feedback_history(employee, appraisal):
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def get_kras_for_employee(doctype, txt, searchfield, start, page_len, filters):
+# //// Neoffice — typed as in upstream's v16 line (#4304). Goes with this branch.
+def get_kras_for_employee(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
+) -> list | tuple:
 	appraisal = frappe.db.get_value(
 		"Appraisal",
 		{
@@ -332,6 +335,11 @@ def get_kras_for_employee(doctype, txt, searchfield, start, page_len, filters):
 		},
 		"name",
 	)
+	# //// Neoffice — rights are checked on the appraisal, as in upstream's v16 line.
+	# //// Goes with this branch.
+	if not appraisal:
+		return []
+	frappe.has_permission("Appraisal", "read", doc=appraisal, throw=True)
 
 	return frappe.get_all(
 		"Appraisal KRA",

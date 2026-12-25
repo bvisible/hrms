@@ -1,9 +1,17 @@
 import frappe
+from frappe import _  # //// Neoffice — for the message of the right check of get_children
 from frappe.query_builder.functions import Count
 
 
+# //// Neoffice — the parameters are typed, as in upstream's v16 line.
 @frappe.whitelist()
-def get_children(parent=None, company=None, exclude_node=None):
+def get_children(parent: str | None = None, company: str | None = None, exclude_node: str | None = None):
+	# //// Neoffice — rights are checked on the page: its own roles decide, as in upstream's v16 line. Goes with this branch.
+	if (
+		frappe.get_cached_value("User", frappe.session.user, "user_type") != "System User"
+		or not frappe.get_cached_doc("Page", "organizational-chart").is_permitted()
+	):
+		frappe.throw(_("You do not have access to the Organizational Chart"), frappe.PermissionError)
 	filters = [["status", "=", "Active"]]
 	if company and company != "All Companies":
 		filters.append(["company", "=", company])

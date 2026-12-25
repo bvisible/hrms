@@ -136,8 +136,12 @@ def create_interview(doc, interview_round):
 	return interview
 
 
+# //// Neoffice — the parameters are typed, as in upstream's v16 line.
 @frappe.whitelist()
-def get_interview_details(job_applicant):
+def get_interview_details(job_applicant: str):
+	# //// Neoffice — rights are checked on the applicant, as in upstream's v16 line.
+	# //// Goes with this branch.
+	frappe.has_permission("Job Applicant", "read", job_applicant, throw=True)
 	interview_details = frappe.db.get_all(
 		"Interview",
 		filters={"job_applicant": job_applicant, "docstatus": ["!=", 2]},

@@ -376,6 +376,15 @@ itself has changed, edit the row and say why. Never delete a row to get green.
 | `hrms/hr/doctype/interview/interview.py` | present | `frappe\.has_permission\("Interview", "read", interview, throw=True\)` | 2026-12-11, security port: the feedback and the skill ratings of any interview were readable by any signed-in user. |
 | `hrms/hr/doctype/interview/interview.py` | present | `frappe\.has_permission\("Interview Round", "read", interview_round, throw=True\)` | 2026-12-11, security port: the interviewers and the expected skills of any round were readable by any signed-in user. |
 | `hrms/hr/doctype/interview/interview.py` | present | `self\.check_permission\("write"\)` | 2026-12-11, security port: `reschedule_interview` emails the interviewers and the applicant, and any signed-in user could call it. |
+| `hrms/hr/doctype/full_and_final_statement/full_and_final_statement.py` | present | `frappe\.has_permission\(ref_doctype, "read", ref_document, throw=True\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the document of a final statement. |
+| `hrms/overrides/employee_payment_entry.py` | present | `frappe\.has_permission\(reference_doctype, "read", reference_name, throw=True\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the document an employee is paid for. |
+| `hrms/hr/page/organizational_chart/organizational_chart.py` | present | `frappe\.get_cached_doc\("Page", "organizational-chart"\)\.is_permitted\(\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the organizational chart, by the page's own roles. |
+| `hrms/payroll/doctype/salary_slip/salary_slip.py` | present | `frappe\.has_permission\("Salary Slip", "read", name, throw=True\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the salary slips sent by email. |
+| `hrms/payroll/doctype/salary_slip/salary_slip.py` | present | `frappe\.has_permission\("Timesheet", "read", source_name, throw=True\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the timesheet a salary slip is made from. |
+| `hrms/hr/doctype/exit_interview/exit_interview.py` | present | `frappe\.has_permission\("Exit Interview", "write"` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the exit interviews. |
+| `hrms/hr/doctype/job_applicant/job_applicant.py` | present | `frappe\.has_permission\("Job Applicant", "read", job_applicant, throw=True\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the applicant. |
+| `hrms/hr/doctype/staffing_plan/staffing_plan.py` | present | `frappe\.has_permission\("Staffing Plan", "read", throw=True\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the staffing plans. |
+| `hrms/hr/doctype/department_approver/department_approver.py` | present | `frappe\.has_permission\(filters\.get\("doctype"\) or "Employee", "write", throw=True\)` | 2026-12-25 (#4304): rights are checked on the form that asks for its approvers. |
 
 ## A rotation keeps its weeks when the nightly job writes the next days (2026-11-18)
 
@@ -456,6 +465,11 @@ reads the branch name `develop` or a `chore(release):` commit message). Python 3
 `get_feedback`, `get_skill_wise_average_rating`, `get_interviewers`, `get_expected_skill_set`, `get_interviewer_list` read right),
 and the expense claim scope (`validate_employee_scope`: the claim of another employee needs a write role beyond Employee and
 Employee Self Service, such as HR User, HR Manager or Expense Approver). Tests: `hrms/tests/test_neoffice_security_ports.py`.
+
+**Security ports, 2026-12-25 (#4304)**: the right checks of upstream's v16 line on the documents of an employee. Each is marked in
+place, the main ones are held by a contract above, and all of them go with this branch: our Frappe 16 line has
+upstream's own. Three of them also accept the right to write the document that asks (a final statement, an expense claim, a
+payment), because our roles give HR, the approvers and the accountants fewer read rights than upstream does. Tests: `hrms/tests/test_neoffice_security_ports.py`.
 
 **Compatibility shim (until erpnext is merged)**: upstream hrms 15.64.10 imports `get_mode_of_payment_account` from erpnext's
 `sales_invoice`, a name erpnext has only since 15.126 (before, the same plain lookup is called `get_bank_cash_account`). On an

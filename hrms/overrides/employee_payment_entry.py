@@ -223,12 +223,20 @@ def get_payment_reference_details(
 		)
 
 
+# //// Neoffice — the parameters are typed, as in upstream's v16 line.
 @frappe.whitelist()
-def get_reference_details_for_employee(reference_doctype, reference_name, party_account_currency):
+def get_reference_details_for_employee(
+	reference_doctype: str, reference_name: str, party_account_currency: str
+):
 	"""
 	Returns payment reference details for employee related doctypes:
 	Employee Advance, Expense Claim, Gratuity, Leave Encashment
 	"""
+	# //// Neoffice — rights are checked on the document, as in upstream's v16 line.
+	# //// Upstream asks for the read right alone; on our sites an accountant pays a gratuity or an encashment
+	# //// without reading it, so the right to enter a payment is enough. Goes with this branch.
+	if not frappe.has_permission("Payment Entry", "create"):
+		frappe.has_permission(reference_doctype, "read", reference_name, throw=True)
 	total_amount = outstanding_amount = exchange_rate = None
 
 	ref_doc = frappe.get_doc(reference_doctype, reference_name)

@@ -155,8 +155,11 @@ class EmployeeBoardingController(Document):
 		)
 
 
+# //// Neoffice — the parameters are typed, as in upstream's v16 line.
 @frappe.whitelist()
-def get_onboarding_details(parent, parenttype):
+def get_onboarding_details(parent: str, parenttype: str):
+	# //// Neoffice — rights are checked on the arrival or the departure, as in upstream's v16 line. Goes with this branch.
+	frappe.has_permission(parenttype, "read", parent, throw=True)
 	return frappe.get_all(
 		"Employee Boarding Activity",
 		fields=[

@@ -157,6 +157,9 @@ class EmployeeBenefitApplication(Document):
 
 @frappe.whitelist()
 def get_max_benefits(employee, on_date):
+	# //// Neoffice — rights are checked on the employee. Upstream's v16 line no longer has the
+	# //// method: goes with this branch.
+	frappe.has_permission("Employee", "read", employee, throw=True)
 	sal_struct = get_assigned_salary_structure(employee, on_date)
 	if sal_struct:
 		max_benefits = frappe.db.get_value("Salary Structure", sal_struct, "max_benefits", cache=True)
@@ -334,6 +337,9 @@ def get_earning_components(doctype, txt, searchfield, start, page_len, filters):
 	if len(filters) < 2:
 		return {}
 
+	# //// Neoffice — rights are checked on the employee. Upstream's v16 line no longer has the
+	# //// method: goes with this branch.
+	frappe.has_permission("Employee", "read", filters["employee"], throw=True)
 	salary_structure = get_assigned_salary_structure(filters["employee"], filters["date"])
 	if salary_structure:
 		return frappe.db.sql(
@@ -355,6 +361,9 @@ def get_earning_components(doctype, txt, searchfield, start, page_len, filters):
 
 @frappe.whitelist()
 def get_earning_components_max_benefits(employee, date, earning_component):
+	# //// Neoffice — rights are checked on the employee. Upstream's v16 line no longer has the
+	# //// method: goes with this branch.
+	frappe.has_permission("Employee", "read", employee, throw=True)
 	salary_structure = get_assigned_salary_structure(employee, date)
 	amount = frappe.db.sql(
 		"""

@@ -29,8 +29,11 @@ class VehicleLog(Document):
 			frappe.db.set_value("Vehicle", self.license_plate, "last_odometer", updated_odometer_value)
 
 
+# //// Neoffice — the parameters are typed, as in upstream's v16 line.
 @frappe.whitelist()
-def make_expense_claim(docname):
+def make_expense_claim(docname: str):
+	# //// Neoffice — rights are checked on the vehicle log, as in upstream's v16 line. Goes with this branch.
+	frappe.has_permission("Vehicle Log", "read", docname, throw=True)
 	expense_claim = frappe.db.exists("Expense Claim", {"vehicle_log": docname})
 	if expense_claim:
 		frappe.throw(_("Expense Claim {0} already exists for the Vehicle Log").format(expense_claim))

@@ -26744,3 +26744,7 @@ msgstr "{0} est obligatoire pour une demande de demi-journée."
 #, python-brace-format
 msgid "{0} yesterday"
 msgstr "{0} hier"
+
+#: hrms/hr/page/organizational_chart/organizational_chart.py
+msgid "You do not have access to the Organizational Chart"
+msgstr "Vous n'avez pas accès à l'organigramme"

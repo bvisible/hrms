@@ -37,6 +37,9 @@ class TrainingResult(Document):
 		training_event.save()
 
 
+# //// Neoffice — the parameters are typed, as in upstream's v16 line.
 @frappe.whitelist()
-def get_employees(training_event):
+def get_employees(training_event: str):
+	# //// Neoffice — rights are checked on the training event, as in upstream's v16 line. Goes with this branch.
+	frappe.has_permission("Training Event", "read", training_event, throw=True)
 	return frappe.get_doc("Training Event", training_event).employees

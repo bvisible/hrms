@@ -100,6 +100,9 @@ class SalaryWithholding(Document):
 
 @frappe.whitelist()
 def get_payroll_frequency(employee: str, posting_date: str | date) -> str | None:
+	# //// Neoffice — rights are checked on the employee, as in upstream's v16 line.
+	# //// Goes with this branch.
+	frappe.has_permission("Employee", "read", employee, throw=True)
 	salary_structure = frappe.db.get_value(
 		"Salary Structure Assignment",
 		{

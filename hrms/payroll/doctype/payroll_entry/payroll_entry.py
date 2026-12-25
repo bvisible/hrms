@@ -1624,6 +1624,9 @@ def submit_salary_slips_for_employees(payroll_entry, salary_slips, publish_progr
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def get_payroll_entries_for_jv(doctype, txt, searchfield, start, page_len, filters):
+	# //// Neoffice — rights are checked on the journal entry, whose form asks for them, as in upstream's v16
+	# //// line. Goes with this branch.
+	frappe.has_permission("Journal Entry", "read", throw=True)
 	# nosemgrep: frappe-semgrep-rules.rules.frappe-using-db-sql
 	return frappe.db.sql(
 		f"""

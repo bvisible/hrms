@@ -283,11 +283,17 @@ class FullandFinalStatement(Document):
 				self.update_reference_document_payment_status(payable)
 
 
+# //// Neoffice — the parameters are typed, as in upstream's v16 line.
 @frappe.whitelist()
-def get_account_and_amount(ref_doctype, ref_document, company):
+def get_account_and_amount(ref_doctype: str, ref_document: str, company: str):
 	if not ref_doctype or not ref_document:
 		return None
 
+	# //// Neoffice — rights are checked on the document, as in upstream's v16 line.
+	# //// Upstream asks for the read right on each document alone; on our sites HR writes the final statement
+	# //// without reading the advances, so the right to write a statement is enough. Goes with this branch.
+	if not frappe.has_permission("Full and Final Statement", "write"):
+		frappe.has_permission(ref_doctype, "read", ref_document, throw=True)
 	if ref_doctype == "Salary Slip":
 		salary_details = frappe.db.get_value(
 			"Salary Slip", ref_document, ["payroll_entry", "net_pay"], as_dict=1

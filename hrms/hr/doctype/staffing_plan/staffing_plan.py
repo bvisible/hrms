@@ -199,6 +199,9 @@ def get_designation_counts(designation, company, job_opening=None):
 	if not designation:
 		return False
 
+	# //// Neoffice — rights are checked on the staffing plans or the job openings, as in upstream's v16 line. Goes with this branch.
+	if not (frappe.has_permission("Staffing Plan", "read") or frappe.has_permission("Job Opening", "read")):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	company_set = get_descendants_of("Company", company)
 	company_set.append(company)
 
@@ -217,6 +220,8 @@ def get_designation_counts(designation, company, job_opening=None):
 
 @frappe.whitelist()
 def get_active_staffing_plan_details(company, designation, from_date=None, to_date=None):
+	# //// Neoffice — rights are checked on the staffing plans, as in upstream's v16 line. Goes with this branch.
+	frappe.has_permission("Staffing Plan", "read", throw=True)
 	if from_date is None:
 		from_date = getdate(nowdate())
 	if to_date is None:

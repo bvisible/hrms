@@ -209,6 +209,8 @@ def validate_active_appraisal_cycle(appraisal_cycle: str) -> None:
 
 @frappe.whitelist()
 def get_appraisal_cycle_summary(cycle_name: str) -> dict:
+	# //// Neoffice — rights are checked on the appraisal cycle, as in upstream's v16 line. Goes with this branch.
+	frappe.has_permission("Appraisal Cycle", "read", cycle_name, throw=True)
 	summary = frappe._dict()
 
 	summary["appraisees"] = frappe.db.count(

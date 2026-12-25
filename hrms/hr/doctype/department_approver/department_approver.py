@@ -12,9 +12,14 @@ class DepartmentApprover(Document):
 	pass
 
 
+# //// Neoffice — the parameters are typed, as in upstream's v16 line.
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def get_approvers(doctype, txt, searchfield, start, page_len, filters):
+def get_approvers(doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict):
+	# //// Neoffice — the forms of a leave, a claim and a shift request ask for these names: whoever may write one
+	# //// keeps them. Goes with this branch.
+	frappe.has_permission(filters.get("doctype") or "Employee", "write", throw=True)
+
 	if not filters.get("employee"):
 		frappe.throw(_("Please select Employee first."))
 
@@ -29,6 +34,11 @@ def get_approvers(doctype, txt, searchfield, start, page_len, filters):
 	)
 
 	employee_department = filters.get("department") or employee.department
+	# //// Neoffice — rights are checked on another department than the employee's own, as in upstream's v16
+	# //// line. Goes with this branch.
+	if employee_department != employee.department:
+		frappe.has_permission("Department", "read", doc=employee_department, throw=True)
+		frappe.has_permission("Employee", "read", doc=filters.get("employee"), throw=True)
 	if employee_department:
 		department_details = frappe.db.get_value(
 			"Department", {"name": employee_department}, ["lft", "rgt"], as_dict=True

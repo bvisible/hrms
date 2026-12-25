@@ -2417,6 +2417,9 @@ def get_lwp_or_ppl_for_date_range(employee, start_date, end_date):
 
 @frappe.whitelist()
 def make_salary_slip_from_timesheet(source_name, target_doc=None):
+	# //// Neoffice — rights are checked on the timesheet, as in upstream's v16 line.
+	# //// Goes with this branch.
+	frappe.has_permission("Timesheet", "read", source_name, throw=True)
 	target = frappe.new_doc("Salary Slip")
 	set_missing_values(source_name, target)
 	target.run_method("get_emp_and_working_day_details")
@@ -2511,6 +2514,9 @@ def enqueue_email_salary_slips(names) -> None:
 
 	if isinstance(names, str):
 		names = json.loads(names)
+	# //// Neoffice — rights are checked on the salary slips, as in upstream's v16 line. Goes with this branch.
+	for name in names:
+		frappe.has_permission("Salary Slip", "read", name, throw=True)
 
 	frappe.enqueue("hrms.payroll.doctype.salary_slip.salary_slip.email_salary_slips", names=names)
 	frappe.msgprint(

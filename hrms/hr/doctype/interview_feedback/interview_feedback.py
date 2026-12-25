@@ -81,4 +81,7 @@ class InterviewFeedback(Document):
 
 @frappe.whitelist()
 def get_applicable_interviewers(interview: str) -> list[str]:
+	# //// Neoffice — rights are checked on the interview, as in upstream's v16 line.
+	# //// Goes with this branch.
+	frappe.has_permission("Interview", "read", interview, throw=True)
 	return frappe.get_all("Interview Detail", filters={"parent": interview}, pluck="interviewer")

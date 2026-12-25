@@ -60,6 +60,9 @@ class ExitInterview(Document):
 @frappe.whitelist(methods=["POST"])
 def send_exit_questionnaire(interviews):
 	interviews = get_interviews(interviews)
+	# //// Neoffice — rights are checked on the exit interviews, as in upstream's v16 line. Goes with this branch.
+	for exit_interview in interviews:
+		frappe.has_permission("Exit Interview", "write", exit_interview.get("name"), throw=True)
 	validate_questionnaire_settings()
 
 	email_success = []

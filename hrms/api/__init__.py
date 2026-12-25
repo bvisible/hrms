@@ -683,6 +683,10 @@ def get_employee_advance_balance() -> list[dict]:
 
 @frappe.whitelist()
 def get_advance_account(company: str) -> str | None:
+	# //// Neoffice — rights are checked on the company, as in upstream's v16 line. An
+	# //// employee keeps the account their own phone form asks for, whatever their role reads. Goes with this branch.
+	if not get_current_employee_info():
+		frappe.has_permission("Company", "read", company, throw=True)
 	return frappe.db.get_value("Company", company, "default_employee_advance_account", cache=True)
 
 
@@ -732,6 +736,10 @@ def get_currency_symbols() -> dict:
 
 @frappe.whitelist()
 def get_company_cost_center_and_expense_account(company: str) -> dict:
+	# //// Neoffice — rights are checked on the company, as in upstream's v16 line. An
+	# //// employee keeps the account their own phone form asks for, whatever their role reads. Goes with this branch.
+	if not get_current_employee_info():
+		frappe.has_permission("Company", "read", company, throw=True)
 	return frappe.db.get_value(
 		"Company", company, ["cost_center", "default_expense_claim_payable_account"], as_dict=True
 	)

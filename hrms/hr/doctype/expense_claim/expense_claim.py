@@ -602,6 +602,12 @@ def make_bank_entry(dt, dn):
 
 @frappe.whitelist()
 def get_expense_claim_account_and_cost_center(expense_claim_type, company):
+	# //// Neoffice — rights are checked on the expense claim types and the company, as in upstream's v16 line.
+	# //// Upstream asks for the types alone; on our sites an HR user and an approver enter a claim without reading
+	# //// them, so the right to enter a claim is enough. Goes with this branch.
+	if not frappe.has_permission("Expense Claim", "create"):
+		frappe.has_permission("Expense Claim Type", "read", throw=True)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
 	data = get_expense_claim_account(expense_claim_type, company)
 	cost_center = erpnext.get_default_cost_center(company)
 
@@ -660,8 +666,17 @@ def get_advances(employee: str, advance_id: str | None = None, company: str | No
 
 @frappe.whitelist()
 def get_expense_claim(
-	employee_name, company, employee_advance_name, posting_date, paid_amount, claimed_amount, return_amount
+	employee_name,
+	company,
+	employee_advance_name: str,  # //// Neoffice — typed, as upstream's v16 line types its own (#4304)
+	posting_date,
+	paid_amount,
+	claimed_amount,
+	return_amount,
 ):
+	# //// Neoffice — rights are checked on the advance, as in upstream's v16 line.
+	# //// Goes with this branch.
+	frappe.has_permission("Employee Advance", "read", employee_advance_name, throw=True)
 	advance_currency = frappe.db.get_value("Employee Advance", employee_advance_name, "currency")
 	company_currency = frappe.get_cached_value("Company", company, "default_currency")
 	if advance_currency and advance_currency != company_currency:
