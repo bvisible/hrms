@@ -76,6 +76,7 @@
 				</div>
 				<div class="w-full flex flex-col items-center justify-center gap-5 p-4 max-h-[80vh]">
 					<div class="flex flex-col w-full space-y-4 overflow-y-auto px-0.5">
+						<!-- //// Neoffice — listClosed: the server says which lists this user may not read, FormField asks for none of them -->
 						<FormField
 							v-for="field in expensesTableFields.data"
 							:key="field.fieldname"
@@ -84,6 +85,7 @@
 							:fieldtype="field.fieldtype"
 							:fieldname="field.fieldname"
 							:options="field.options"
+							:listClosed="field.list_closed"
 							:hidden="field.hidden"
 							:reqd="field.reqd"
 							:default="field.default"

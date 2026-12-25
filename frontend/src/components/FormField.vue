@@ -25,12 +25,14 @@
 		/>
 
 		<!-- Link field -->
+		<!-- //// Neoffice — listClosed: a list the server refuses to this user is never asked for -->
 		<Link
 			v-else-if="props.fieldtype === 'Link'"
 			:doctype="props.options"
 			:modelValue="modelValue"
 			:filters="props.linkFilters"
 			:disabled="isReadOnly"
+			:listClosed="Boolean(props.listClosed)"
 			@update:modelValue="(v) => emit('update:modelValue', v)"
 		/>
 
@@ -166,6 +168,8 @@ const props = defineProps({
 	options: [String, Array],
 	linkFilters: Object,
 	documentList: Array,
+	//// Neoffice — added: see isListClosed below.
+	listClosed: [Boolean, Number],
 	readOnly: [Boolean, Number],
 	reqd: [Boolean, Number],
 	hidden: {
@@ -184,8 +188,17 @@ const props = defineProps({
 const emit = defineEmits(["change", "update:modelValue"])
 const dayjs = inject("$dayjs")
 
+//// Neoffice — added: a list the person may not read offers nothing to choose. Such a field is shown with the value it
+//// already has, and hidden like any other read-only field when it is empty; a mandatory one stays, so that « … is
+//// mandatory » names a field that is on the screen (maintenance#3360). A field given its own choices (the approvers) is
+//// not concerned.
+const isListClosed = computed(
+	() => Boolean(props.listClosed) && !props.documentList && (!props.reqd || Boolean(props.modelValue))
+)
+
 const showField = computed(() => {
-	if (props.readOnly && !isLayoutField.value && !props.modelValue) return false
+	//// Neoffice — `isReadOnly.value` instead of upstream's `props.readOnly`, for isListClosed.
+	if (isReadOnly.value && !isLayoutField.value && !props.modelValue) return false
 
 	return props.fieldtype !== "Table" && !props.hidden
 })
@@ -199,7 +212,7 @@ const isLayoutField = computed(() => {
 })
 
 const isReadOnly = computed(() => {
-	return Boolean(props.readOnly)
+	return Boolean(props.readOnly) || isListClosed.value //// Neoffice — `|| isListClosed.value` added, see above
 })
 
 const selectionList = computed(() => {

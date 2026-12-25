@@ -95,6 +95,7 @@
 									:isFormReadOnly="isFormReadOnly"
 								></slot>
 
+								<!-- //// Neoffice — listClosed: the server says which lists this user may not read, FormField asks for none of them -->
 								<FormField
 									v-else
 									:fieldtype="field.fieldtype"
@@ -105,6 +106,7 @@
 									:options="field.options"
 									:linkFilters="field.linkFilters"
 									:documentList="field.documentList"
+									:listClosed="field.list_closed"
 									:readOnly="isFieldReadOnly(field)"
 									:reqd="Boolean(field.reqd)"
 									:hidden="Boolean(field.hidden)"
@@ -135,6 +137,7 @@
 				</template>
 
 				<div class="flex flex-col space-y-4 p-4" v-else>
+					<!-- //// Neoffice — listClosed: the server says which lists this user may not read, FormField asks for none of them -->
 					<FormField
 						v-for="field in props.fields"
 						:key="field.name"
@@ -146,6 +149,7 @@
 						:options="field.options"
 						:linkFilters="field.linkFilters"
 						:documentList="field.documentList"
+						:listClosed="field.list_closed"
 						:readOnly="isFieldReadOnly(field)"
 						:reqd="Boolean(field.reqd)"
 						:hidden="Boolean(field.hidden)"

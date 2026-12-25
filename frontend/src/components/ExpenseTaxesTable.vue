@@ -70,6 +70,7 @@
 						class="w-full flex flex-col items-center justify-center gap-5 p-4"
 					>
 						<div class="flex flex-col w-full space-y-4">
+							<!-- //// Neoffice — listClosed: the server says which lists this user may not read, FormField asks for none of them -->
 							<FormField
 								v-for="field in taxesTableFields.data"
 								:key="field.fieldname"
@@ -79,6 +80,7 @@
 								:fieldname="field.fieldname"
 								:options="field.options"
 								:linkFilters="field.linkFilters"
+								:listClosed="field.list_closed"
 								:hidden="field.hidden"
 								:reqd="field.reqd"
 								:readOnly="field.read_only || isReadOnly"

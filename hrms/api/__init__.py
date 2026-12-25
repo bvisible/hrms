@@ -726,11 +726,26 @@ def get_doctype_fields(doctype: str) -> list[dict]:
 	meta = frappe.get_meta(doctype)
 	frappe.has_permission(get_parent_dt(doctype) if meta.istable else doctype, "read", throw=True)
 	fields = meta.fields
+	# //// Neoffice — upstream returns the fields as they are; each one now goes through _say_if_list_is_closed, below.
 	return [
-		field
+		_say_if_list_is_closed(field)
 		for field in fields
 		if field.fieldtype in SUPPORTED_FIELD_TYPES and field.fieldname != "amended_from"
 	]
+
+
+# //// Neoffice — added (no upstream equivalent): a Link field whose doctype the person may neither select nor read carries
+# //// `list_closed`. The phone app searched every Link field of a form as it opened: an employee got a 403 for the account,
+# //// the cost center, the project, the department… (neoffice-maintenance#3360). It now leaves those lists alone. The answer
+# //// is the one of the search itself (DatabaseQuery: select or read, shares included). Remove once upstream's form asks first.
+def _say_if_list_is_closed(field):
+	if field.fieldtype != "Link" or not field.options:
+		return field
+	if frappe.db.exists("DocType", field.options, cache=True) and (
+		frappe.has_permission(field.options, "select") or frappe.has_permission(field.options, "read")
+	):
+		return field
+	return {**field.as_dict(no_nulls=True), "list_closed": 1}
 
 
 @frappe.whitelist()

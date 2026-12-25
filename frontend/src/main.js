@@ -13,6 +13,8 @@ import {
 	FormControl,
 } from "frappe-ui"
 import { translationsPlugin } from "./plugins/translationsPlugin.js"
+//// Neoffice — added import, used by setConfig below.
+import { resourceFetcher } from "./utils/resourceFetcher.js"
 //// Neoffice — the languages of our clients for the dates (maintenance#3349)
 import "dayjs/locale/fr"
 import "dayjs/locale/de"
@@ -43,7 +45,8 @@ const app = createApp(App)
 //// so provide("$socket") below handed null to every screen. Keep it before that provide.
 const socket = initSocket()
 
-setConfig("resourceFetcher", frappeRequest)
+//// Neoffice — `resourceFetcher` instead of upstream's `frappeRequest`: a refusal is said once, not three times.
+setConfig("resourceFetcher", resourceFetcher)
 app.use(resourcesPlugin)
 app.use(translationsPlugin)
 
