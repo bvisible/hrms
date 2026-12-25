@@ -25,7 +25,8 @@
 			"in_list_view": 1,
 			"label": "Parent Tariff",
 			"options": "Swiss QST Tariff",
-			"reqd": 1
+			"reqd": 1,
+			"search_index": 1
 		},
 		{
 			"fieldname": "canton",
@@ -98,7 +99,7 @@
 	],
 	"in_create": 1,
 	"links": [],
-	"modified": "2026-02-21 00:00:00.000000",
+	"modified": "2026-12-25 02:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Payroll",
 	"name": "Swiss QST Tariff Bracket",
