@@ -26698,6 +26698,28 @@ msgstr "Document {0} avec succès !"
 msgid "today"
 msgstr "aujourd'hui"
 
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1065
+msgid "Missing Payment Account"
+msgstr "Compte de paiement manquant"
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:493
+msgid "Select Payment Account"
+msgstr "Sélectionner le compte de paiement"
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1062
+#, python-brace-format
+msgid "Set the Payment Account in {0} before making the bank entry"
+msgstr "Définissez le compte de paiement dans {0} avant de créer l'écriture bancaire"
+
+#: hrms/hr/doctype/hr_settings/hr_settings.py:29
+#, python-brace-format
+msgid "Value cannot be more than {0} for {1}"
+msgstr "La valeur ne peut pas dépasser {0} pour {1}"
+
+#: hrms/hr/doctype/hr_settings/hr_settings.py:32
+msgid "Value is too large"
+msgstr "La valeur est trop grande"
+
 #: hrms/hr/doctype/employee_advance/employee_advance.py:439
 #, python-brace-format
 msgid "Bank/Cash Account {0} must be a {1} Bank or Cash account of company {2}"

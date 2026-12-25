@@ -104,6 +104,7 @@ def get_hr_settings() -> dict:
 		allow_employee_checkin_from_mobile_app=settings.allow_employee_checkin_from_mobile_app,
 		allow_geolocation_tracking=settings.allow_geolocation_tracking,
 		prevent_self_leave_approval=settings.prevent_self_leave_approval,
+		emp_created_by=settings.emp_created_by,
 	)
 
 
@@ -273,7 +274,14 @@ def get_filters(
 				"Leave Application": "leave_approver",
 				"Expense Claim": "expense_approver",
 			}
-			filters.status = "Open" if doctype == "Leave Application" else "Draft"
+			# an approved or rejected request stays a draft until the approver submits it
+			draft_statuses = {
+				"Shift Request": ["Draft", "Approved", "Rejected"],
+				"Leave Application": ["Open", "Approved", "Rejected"],
+				# its approval is tracked in approval_status, a draft's status is always Draft
+				"Expense Claim": ["Draft"],
+			}
+			filters.status = ("in", draft_statuses[doctype])
 			if approver_id:
 				filters[approver_field_map[doctype]] = approver_id
 	else:
@@ -703,6 +711,7 @@ def get_advance_currency() -> str | None:
 		{"employee": employee.name, "docstatus": 1},
 		"currency",
 		order_by="from_date desc",
+		# //// Neoffice — the company's currency when no salary structure is assigned
 	) or frappe.get_cached_value("Company", employee.company, "default_currency")
 
 

@@ -14,6 +14,8 @@ file when its **full path** appears here.
 
 ### Base and attribution (measured 2026-09-04)
 
+> **2026-12-25: the base is now `d323406383`** (tag `v15.64.14`); see the merge record at the end.
+>
 > **2026-12-11: the base is now `845a2c4e500a1a500552591cd1acfa043f5830c2`** (`chore(release): Bumped to Version 15.64.12`,
 > tag `v15.64.12`, 2026-12-08), after the merges of v15.64.3 to v15.64.8 (October and November) and of 15.64.8 to 15.64.12
 > (57 upstream commits, one conflict, `.github/workflows/assets.yml`). The table below is the measure of 2026-09-04.
@@ -470,3 +472,21 @@ company match of `validate_employee_scope`, and `version-15-hotfix` beyond what 
 release of the v15 line.
 
 **Migration**: none (no DocType, no patch). A restart is enough.
+
+## Merge record — upstream version-15 v15.64.14, 2026-12-25
+
+**Absorbed**: 43 upstream commits, the whole tag. Bank entry of a payroll run refused without a payment account, which the form
+now asks for; retirement age as a number up to 100; monthly earned leave credited without rounding; shift location with 7
+decimals; approved and rejected drafts listed in the team requests of the phone app; a shift checked before its neighbour is
+extended in the roster; HTML-only replies cleaned in the daily work summary.
+
+**Conflicts (2), both settled with upstream's code**: `hr/doctype/shift_location/shift_location.js` and
+`public/js/erpnext/employee.js`.
+
+**Deviations retired**: our two workarounds of « No permission for HR Settings » on the Employee and Shift Location forms
+(neoffice-maintenance#712). Upstream now reads the settings through `hrms.api.get_hr_settings`.
+
+**Still ours**: the import fallback of `expense_claim.py` for erpnext < 15.126 (retired in our Frappe 16 line only). No new
+import from erpnext in this range.
+
+**Migration**: `HR Settings.retirement_age` changes from Data to Int; no patch.
