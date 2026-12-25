@@ -13,6 +13,7 @@ from pathlib import Path
 
 import frappe
 from frappe.desk.search import search_link
+from frappe.permissions import add_permission, setup_custom_perms
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import today
 
@@ -75,17 +76,40 @@ class TestThePhoneFormsAskForNoListAnEmployeeMayNotRead(FrappeTestCase):
 						self.assertRaises(frappe.PermissionError, search_link, field.get("options"), "")
 					else:
 						search_link(field.get("options"), "")
-		# the searches the issue names, on the expense claim
+		# the searches of the issue that ERPNext itself closes to an employee. The others (cost center, project, department)
+		# are the choice of each site: next test.
 		for name in (
-			"cost_center",
-			"project",
-			"payable_account",
-			"taxes_and_charges",
-			"department",
-			"mode_of_payment",
+			("Expense Claim", "payable_account"),
+			("Expense Claim", "mode_of_payment"),
+			("Expense Taxes and Charges", "account_head"),
 		):
-			self.assertIn(("Expense Claim", name), closed)
+			self.assertIn(name, closed)
 		self.assertNotIn(("Expense Claim Detail", "expense_type"), closed)
+
+	def test_a_list_opens_and_closes_with_the_right_the_site_gives(self):
+		# ERPNext lets an employee pick a cost center, and a site takes that right back: the form says what is in force
+		frappe.db.savepoint("rights_on_cost_centers")
+		self.addCleanup(frappe.clear_cache, doctype="Cost Center")
+		self.addCleanup(frappe.db.rollback, save_point="rights_on_cost_centers")
+		setup_custom_perms("Cost Center")
+		frappe.db.delete("Custom DocPerm", {"parent": "Cost Center", "role": "Employee"})
+		for given in (False, True):
+			with self.subTest(given=given):
+				frappe.set_user("Administrator")
+				if given:
+					add_permission("Cost Center", "Employee", ptype="select")
+				frappe.clear_cache(doctype="Cost Center")
+				frappe.set_user(PERSON)
+				field = next(
+					f
+					for f in hrms.api.get_doctype_fields("Expense Claim")
+					if f.get("fieldname") == "cost_center"
+				)
+				self.assertEqual(bool(field.get("list_closed")), not given)
+				if given:
+					search_link("Cost Center", "")
+				else:
+					self.assertRaises(frappe.PermissionError, search_link, "Cost Center", "")
 
 	def test_nothing_is_closed_to_who_reads_everything(self):
 		for form in FORMS:
