@@ -34,6 +34,12 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
+	//// Neoffice — added: the person may not list this doctype (`list_closed`, hrms.api.get_doctype_fields). Nothing is
+	//// asked then: each search was a 403 (maintenance#3360). The value already set is still shown, by `listed`.
+	listClosed: {
+		type: Boolean,
+		default: false,
+	},
 })
 
 const emit = defineEmits(["update:modelValue"])
@@ -85,6 +91,7 @@ const listed = computed(
 )
 
 const reloadOptions = (searchTextVal) => {
+	if (props.listClosed) return //// Neoffice — see the prop
 	options.update({
 		params: {
 			txt: searchTextVal,

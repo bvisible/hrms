@@ -686,6 +686,23 @@ def get_advance_account(company: str) -> str | None:
 	return frappe.db.get_value("Company", company, "default_employee_advance_account", cache=True)
 
 
+# //// Neoffice — added (no upstream equivalent): the currency of an advance the signed-in employee asks for from the phone.
+# //// Upstream's form asks the salary structure alone (get_employee_currency), which throws when there is none: a 417 at each
+# //// opening for an employee paid without a structure (neoffice-maintenance#3360). The company's currency then. No employee
+# //// in the parameters: a person asks for themselves. Remove once upstream falls back on the company by itself.
+@frappe.whitelist()
+def get_advance_currency() -> str | None:
+	employee = get_current_employee_info()
+	if not employee:
+		return None
+	return frappe.db.get_value(
+		"Salary Structure Assignment",
+		{"employee": employee.name, "docstatus": 1},
+		"currency",
+		order_by="from_date desc",
+	) or frappe.get_cached_value("Company", employee.company, "default_currency")
+
+
 # Company
 @frappe.whitelist()
 def get_company_currencies() -> dict:
@@ -721,11 +738,26 @@ def get_company_cost_center_and_expense_account(company: str) -> dict:
 @frappe.whitelist()
 def get_doctype_fields(doctype: str) -> list[dict]:
 	fields = frappe.get_meta(doctype).fields
+	# //// Neoffice — upstream returns the fields as they are; each one now goes through _say_if_list_is_closed, below.
 	return [
-		field
+		_say_if_list_is_closed(field)
 		for field in fields
 		if field.fieldtype in SUPPORTED_FIELD_TYPES and field.fieldname != "amended_from"
 	]
+
+
+# //// Neoffice — added (no upstream equivalent): a Link field whose doctype the person may neither select nor read carries
+# //// `list_closed`. The phone app searched every Link field of a form as it opened: an employee got a 403 for the account,
+# //// the cost center, the project, the department… (neoffice-maintenance#3360). It now leaves those lists alone. The answer
+# //// is the one of the search itself (DatabaseQuery: select or read, shares included). Remove once upstream's form asks first.
+def _say_if_list_is_closed(field):
+	if field.fieldtype != "Link" or not field.options:
+		return field
+	if frappe.db.exists("DocType", field.options, cache=True) and (
+		frappe.has_permission(field.options, "select") or frappe.has_permission(field.options, "read")
+	):
+		return field
+	return {**field.as_dict(no_nulls=True), "list_closed": 1}
 
 
 @frappe.whitelist()
