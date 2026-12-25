@@ -379,6 +379,9 @@ itself has changed, edit the row and say why. Never delete a row to get green.
 | `hrms/hr/doctype/interview/interview.py` | present | `frappe\.has_permission\("Interview", "read", interview, throw=True\)` | 2026-12-11, security port: the feedback and the skill ratings of any interview were readable by any signed-in user. |
 | `hrms/hr/doctype/interview/interview.py` | present | `frappe\.has_permission\("Interview Type", "read", interview_type, throw=True\)` | 2026-12-11, security port: the interviewers and the expected skills of any round were readable by any signed-in user. (16: Interview Round is now Interview Type, and upstream carries the check.) |
 | `hrms/hr/doctype/interview/interview.py` | present | `self\.check_permission\("write"\)` | 2026-12-11, security port: `reschedule_interview` emails the interviewers and the applicant, and any signed-in user could call it. |
+| `hrms/hr/doctype/department_approver/department_approver.py` | present | `frappe\.has_permission\(filters\.get\("doctype"\) or "Employee", "write", throw=True\)` | 2026-12-25 (#4304): rights are checked on the form that asks for its approvers. |
+| `hrms/overrides/employee_payment_entry.py` | present | `if not frappe\.has_permission\("Payment Entry", "create"\):` | 2026-12-25 (#4304): an accountant pays a gratuity or an encashment without reading it. |
+| `hrms/hr/doctype/full_and_final_statement/full_and_final_statement.py` | present | `if not frappe\.has_permission\("Full and Final Statement", "write"\):` | 2026-12-25 (#4304): HR writes a final statement without reading the advances. |
 
 ## A rotation keeps its weeks when the nightly job writes the next days (2026-11-18)
 
@@ -509,6 +512,14 @@ place.
 **Added**: the User Type « Employee Self Service » (an employee without a desk) reads their own CTC like the Employee role
 (`CTC_ROLE_PERMISSIONS` in `setup.py`; upstream forgets it, and the phone app read 0).
 Test: `hrms/tests/test_an_employee_without_a_desk_reads_their_own_ctc.py`.
+
+**Security ports, 2026-12-25 (#4304)**: this line has upstream's own right checks on the documents of an employee. Four of them
+also accept the right to write the document that asks (a final statement, an expense claim, a payment) or the employee's own
+file, because our roles give HR, the approvers and the accountants fewer read rights than upstream does; the approvers of a form
+are read by whoever may write it. Marked in place, same lines as in version-15. Tests:
+`hrms/tests/test_neoffice_security_ports.py`, played as an account of the portal, HR, an accountant and an employee.
+
+**French**: `hrms/locale/fr.po` — nine more strings upstream leaves in English, added at the end of the file.
 
 **Migration**: `hrms.patches.v16_0.restrict_employee_ctc`; `Salary Structure Assignment.employee_promotion` and the salary fields
 of Employee Promotion.

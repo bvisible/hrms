@@ -31498,3 +31498,41 @@ msgstr "{0} hier"
 #, python-brace-format
 msgid "{0} yet to be paid"
 msgstr "{0} reste à payer"
+
+#: hrms/hr/notification/asset_request_decided/asset_request_decided.json
+#, python-brace-format
+msgid "Your asset request {0} is approved"
+msgstr "Votre demande de matériel {0} est approuvée"
+
+#: hrms/hr/notification/asset_request_decided/asset_request_decided.json
+#, python-brace-format
+msgid "Your asset request {0} is rejected"
+msgstr "Votre demande de matériel {0} est refusée"
+
+#: hrms/hr/notification/bank_details_change_request_decided/bank_details_change_request_decided.json
+msgid "Your bank details change request is approved"
+msgstr "Votre demande de modification des coordonnées bancaires est approuvée"
+
+#: hrms/hr/notification/bank_details_change_request_decided/bank_details_change_request_decided.json
+msgid "Your bank details change request is rejected"
+msgstr "Votre demande de modification des coordonnées bancaires est refusée"
+
+#: hrms/hr/notification/exit_interview_scheduled/exit_interview_scheduled.json
+msgid "Exit Interview Scheduled:"
+msgstr "Entretien de départ planifié :"
+
+#: hrms/hr/notification/exit_interview_scheduled/exit_interview_scheduled.json
+msgid "Interview Document"
+msgstr "Document d'entretien"
+
+#: hrms/hr/notification/training_scheduled/training_scheduled.json
+msgid "Note: This Training Event is mandatory"
+msgstr "Remarque : cette formation est obligatoire"
+
+#: hrms/payroll/notification/retention_bonus/retention_bonus.json
+msgid "Retention Bonus for"
+msgstr "Prime de fidélité pour"
+
+#: hrms/payroll/notification/retention_bonus/retention_bonus.json
+msgid "due on"
+msgstr "prévue le"

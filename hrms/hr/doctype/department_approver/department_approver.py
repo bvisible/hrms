@@ -16,6 +16,10 @@ class DepartmentApprover(Document):
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def get_approvers(doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict):
+	# //// Neoffice — the forms of a leave, a claim and a shift request ask for these names: whoever may write one
+	# //// keeps them. Same line as in version-15 (#4304).
+	frappe.has_permission(filters.get("doctype") or "Employee", "write", throw=True)
+
 	if not filters.get("employee"):
 		frappe.throw(_("Please select Employee first."))
 

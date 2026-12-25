@@ -719,7 +719,10 @@ def get_currency_symbols() -> dict:
 
 @frappe.whitelist()
 def get_company_cost_center_and_expense_account(company: str) -> dict:
-	frappe.has_permission("Company", "read", company, throw=True)
+	# //// Neoffice — rights are checked on the company, as upstream does. An employee keeps the account their own
+	# //// phone form asks for, whatever their role reads (#4304). Goes when every employee reads their company.
+	if not get_current_employee_info():
+		frappe.has_permission("Company", "read", company, throw=True)
 	return frappe.db.get_value(
 		"Company",
 		company,

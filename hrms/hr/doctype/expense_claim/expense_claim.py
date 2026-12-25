@@ -697,7 +697,11 @@ def get_outstanding_amount_for_claim(claim):
 
 @frappe.whitelist()
 def get_expense_claim_account_and_cost_center(expense_claim_type: str, company: str) -> dict:
-	frappe.has_permission("Expense Claim Type", "read", throw=True)
+	# //// Neoffice — rights are checked on the expense claim types and the company, as upstream does. Upstream asks
+	# //// for the types alone; on our sites an HR user and an approver enter a claim without reading them, so the
+	# //// right to enter a claim is enough (#4304). Goes when both read the types.
+	if not frappe.has_permission("Expense Claim", "create"):
+		frappe.has_permission("Expense Claim Type", "read", throw=True)
 	frappe.has_permission("Company", "select", doc=company, throw=True)
 	data = get_expense_claim_account(expense_claim_type, company)
 	cost_center = erpnext.get_default_cost_center(company)

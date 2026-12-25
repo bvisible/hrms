@@ -253,7 +253,11 @@ def get_payment_reference_details(
 	party_type: str | None = None,
 	party: str | None = None,
 ):
-	frappe.has_permission(reference_doctype, "read", reference_name, throw=True)
+	# //// Neoffice — rights are checked on the document, as upstream does. Upstream asks for the read right alone; on
+	# //// our sites an accountant pays a gratuity or an encashment without reading it, so the right to enter a payment
+	# //// is enough (#4304). Goes when the accountants read both.
+	if not frappe.has_permission("Payment Entry", "create"):
+		frappe.has_permission(reference_doctype, "read", reference_name, throw=True)
 	if reference_doctype in ("Expense Claim", "Employee Advance", "Gratuity", "Leave Encashment"):
 		return get_reference_details_for_employee(reference_doctype, reference_name, party_account_currency)
 	else:
@@ -270,7 +274,11 @@ def get_reference_details_for_employee(
 	Returns payment reference details for employee related doctypes:
 	Employee Advance, Expense Claim, Gratuity, Leave Encashment
 	"""
-	frappe.has_permission(reference_doctype, "read", reference_name, throw=True)
+	# //// Neoffice — rights are checked on the document, as upstream does. Upstream asks for the read right alone; on
+	# //// our sites an accountant pays a gratuity or an encashment without reading it, so the right to enter a payment
+	# //// is enough (#4304). Goes when the accountants read both.
+	if not frappe.has_permission("Payment Entry", "create"):
+		frappe.has_permission(reference_doctype, "read", reference_name, throw=True)
 	total_amount = outstanding_amount = exchange_rate = None
 
 	ref_doc = frappe.get_doc(reference_doctype, reference_name)

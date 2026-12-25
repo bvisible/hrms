@@ -354,7 +354,11 @@ def get_account_and_amount(ref_doctype: str, ref_document: str, company: str) ->
 	if not ref_doctype or not ref_document:
 		return None
 
-	frappe.has_permission(ref_doctype, "read", ref_document, throw=True)
+	# //// Neoffice — rights are checked on the document, as upstream does. Upstream asks for the read right on each
+	# //// document alone; on our sites HR writes the final statement without reading the advances, so the right to
+	# //// write a statement is enough (#4304). Goes when HR reads the advances.
+	if not frappe.has_permission("Full and Final Statement", "write"):
+		frappe.has_permission(ref_doctype, "read", ref_document, throw=True)
 
 	if ref_doctype == "Salary Slip":
 		salary_details = frappe.db.get_value(
