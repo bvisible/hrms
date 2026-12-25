@@ -442,7 +442,13 @@ def get_holidays_for_employee(employee: str) -> list[dict]:
 
 @frappe.whitelist()
 def get_leave_approval_details(employee: str) -> dict:
-	frappe.has_permission("Employee", "read", employee, throw=True)
+	# //// Neoffice — the approver opens a request of the team in the phone app: upstream asks for read on that Employee, which an
+	# //// approver does not hold, answers 403 and leaves « Leave Approver » empty on the form (neoffice-maintenance#3360). The
+	# //// door is now the one of the leave's own details, validate_leave_access: the employee, the employee's leave approver,
+	# //// or whoever reads the Employee. Any other account is still refused (#742). Remove once upstream lets the approver in.
+	from hrms.hr.doctype.leave_application.leave_application import validate_leave_access
+
+	validate_leave_access(employee)
 	leave_approver, department = frappe.get_cached_value(
 		"Employee",
 		employee,
