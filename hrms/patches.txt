@@ -70,6 +70,7 @@ hrms.patches.v16_0.create_default_appointment_letter_template
 hrms.patches.v16_0.add_employee_profile_fields #2026-11-18
 hrms.patches.v16_0.rename_employee_profile_island
 hrms.patches.v16_0.remove_shift_request_submit_from_ess
+hrms.patches.v16_0.restrict_employee_ctc
 # //// Neoffice — the Swiss payroll patches. Keep them BELOW upstream's list at a merge
 # //// and never reorder upstream's. Each entry has its module in hrms/patches/v15_0/:
 # //// an entry whose file is missing aborts `bench migrate` on the whole fleet.

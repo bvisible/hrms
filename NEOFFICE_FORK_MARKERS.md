@@ -14,6 +14,9 @@ file when its **full path** appears here.
 
 ### Base and attribution (measured 2026-09-04)
 
+> **2026-12-25: the base of the 15 line is `d323406383`** (tag `v15.64.14`), that of the 16 line `e1cfb4c16c` (tag `v16.62.0`);
+> see the merge records at the end.
+>
 > **2026-12-11: the base is now `845a2c4e500a1a500552591cd1acfa043f5830c2`** (`chore(release): Bumped to Version 15.64.12`,
 > tag `v15.64.12`, 2026-12-08), after the merges of v15.64.3 to v15.64.8 (October and November) and of 15.64.8 to 15.64.12
 > (57 upstream commits, one conflict, `.github/workflows/assets.yml`). The table below is the measure of 2026-09-04.
@@ -470,3 +473,42 @@ company match of `validate_employee_scope`, and `version-15-hotfix` beyond what 
 release of the v15 line.
 
 **Migration**: none (no DocType, no patch). A restart is enough.
+
+## Merge record — upstream version-15 v15.64.14, 2026-12-25
+
+**Absorbed**: 43 upstream commits, the whole tag. Bank entry of a payroll run refused without a payment account, which the form
+now asks for; retirement age as a number up to 100; monthly earned leave credited without rounding; shift location with 7
+decimals; approved and rejected drafts listed in the team requests of the phone app; a shift checked before its neighbour is
+extended in the roster; HTML-only replies cleaned in the daily work summary.
+
+**Conflicts (2), both settled with upstream's code**: `hr/doctype/shift_location/shift_location.js` and
+`public/js/erpnext/employee.js`.
+
+**Deviations retired**: our two workarounds of « No permission for HR Settings » on the Employee and Shift Location forms
+(neoffice-maintenance#712). Upstream now reads the settings through `hrms.api.get_hr_settings`.
+
+**Still ours**: the import fallback of `expense_claim.py` for erpnext < 15.126 (retired in our Frappe 16 line only). No new
+import from erpnext in this range.
+
+**Migration**: `HR Settings.retirement_age` changes from Data to Int; no patch.
+
+## Merge record — upstream version-16 v16.62.0, 2026-12-25 (Frappe 16 line only)
+
+**Absorbed**: 55 upstream commits, the whole tag. Employee Promotion revises the salary (current and revised base, CTC break-up,
+draft Salary Structure Assignment, promotion letter by email); Payroll Entry asks for a missing payment account and the server
+refuses a bank entry without one; the leave calendar follows the filters of the list; approved and rejected drafts in the team
+requests; the CTC of an employee readable by HR and by the employee only (patch `restrict_employee_ctc`, permission level 1).
+
+**Conflicts (4)**: `shift_location.js` and `public/js/erpnext/employee.js` take upstream's code; `test_shift_assignment_tool.py`
+takes upstream's class-level companies and keeps our « Day Shift » fixture; `patches.txt` keeps upstream's patch above our block.
+
+**Deviations retired**: the two workarounds of neoffice-maintenance#712 (as in the 15 line); the import fallback for
+erpnext < 15.126 in `expense_claim.py` (this line requires erpnext 16.50); our copy of `SELF_SERVICE_ROLES`, back at upstream's
+place.
+
+**Added**: the User Type « Employee Self Service » (an employee without a desk) reads their own CTC like the Employee role
+(`CTC_ROLE_PERMISSIONS` in `setup.py`; upstream forgets it, and the phone app read 0).
+Test: `hrms/tests/test_an_employee_without_a_desk_reads_their_own_ctc.py`.
+
+**Migration**: `hrms.patches.v16_0.restrict_employee_ctc`; `Salary Structure Assignment.employee_promotion` and the salary fields
+of Employee Promotion.

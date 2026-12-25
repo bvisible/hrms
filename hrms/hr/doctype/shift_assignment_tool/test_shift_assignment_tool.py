@@ -10,14 +10,17 @@ from hrms.hr.doctype.shift_assignment_tool.shift_assignment_tool import ShiftAss
 from hrms.hr.doctype.shift_request.test_shift_request import make_shift_request
 from hrms.hr.doctype.shift_schedule.shift_schedule import get_or_insert_shift_schedule
 from hrms.hr.doctype.shift_type.test_shift_type import make_shift_assignment, setup_shift_type
-from hrms.tests.test_utils import create_company
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestShiftAssignmentTool(HRMSTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		create_shared_company("_Test Company2")
+
 	def setUp(self):
-		create_company()
-		create_company("_Test Company2")
 		# //// Neoffice — make_shift_request() (test_shift_request) hardcodes the "Day Shift"
 		# //// Shift Type, which is a GLOBAL test record that three other files delete in their
 		# //// setUp (shift_assignment, shift_type, employee_checkin); once any of them commits,

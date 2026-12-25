@@ -28107,49 +28107,3394 @@ msgstr "Votre mot de passe a été mis à jour."
 msgid "{0} applicable after {1} calendar days"
 msgstr "{0} applicable après {1} jours calendaires"
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:439
+#: hrms/hr/doctype/employee_checkin/employee_checkin.py:168
+#, python-brace-format
+msgid "'employee_fieldname' must be one of {0}."
+msgstr "« employee_fieldname » doit faire partie de : {0}."
+
+#: hrms/public/js/erpnext/employee_overview.js:8
+msgid "1 advance"
+msgstr "1 avance"
+
+#: hrms/public/js/erpnext/employee_overview.js:7
+msgid "1 claim"
+msgstr "1 note de frais"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:52
+msgid "1 direct report"
+msgstr "1 collaborateur direct"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:33
+#, python-brace-format
+msgid "1 month at {0}"
+msgstr "1 mois chez {0}"
+
+#: islands/src/employee_profile/employee_profile.vue:142
+msgid "1 open request"
+msgstr "1 demande en cours"
+
+#: islands/src/organizational_chart/components/EmployeePopover.vue:23
+msgid "1 report"
+msgstr "1 subordonné"
+
+#: hrms/public/js/erpnext/employee_overview.js:6
+msgid "1 request"
+msgstr "1 demande"
+
+#: hrms/public/js/erpnext/employee_overview.js:5
+msgid "1 salary slip"
+msgstr "1 fiche de salaire"
+
+#: hrms/hr/working_time/views.py:51
+msgid "1 week"
+msgstr "1 semaine"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:28
+#, python-brace-format
+msgid "1 year at {0}"
+msgstr "1 an chez {0}"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:129
+msgid "1 year today"
+msgstr "1 an aujourd'hui"
+
+#. Description of the Onboarding Step 'Pay a one-off amount'
+#: hrms/payroll/onboarding_step/create_additional_salary/create_additional_salary.json:5
+msgid "A bonus, arrear or deduction for one payroll period. See [Additional Salary](https://docs.frappe.io/hr/additional-salary)."
+msgstr "Une prime, un rappel de salaire ou une retenue pour une période de paie. Voir [Salaire supplémentaire](https://docs.frappe.io/hr/additional-salary)."
+
+#. Description of the 'Proof' (Attach) field in DocType 'Bank Details Change
+#. Request'
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.json:115
+msgid "A cancelled cheque or a bank statement of the new account"
+msgstr "Un chèque annulé ou un relevé bancaire du nouveau compte"
+
+#: islands/src/employee_profile/components/BankSection.vue:79
+msgid "A cancelled cheque or a bank statement of this account"
+msgstr "Un chèque annulé ou un relevé bancaire de ce compte"
+
+#. Description of the Onboarding Step 'Plan a training program'
+#: hrms/tenure/onboarding_step/create_training_program/create_training_program.json:5
+msgid "A course you run for employees, with its trainer and what it covers. See [Training Program](https://docs.frappe.io/hr/training-program)."
+msgstr "Un cours que vous organisez pour vos employés, avec son formateur et son contenu. Voir [Programme de formation](https://docs.frappe.io/hr/training-program)."
+
+#: hrms/hr/page/employee_profile/employee_profile.py:828
+msgid "A document can only be verified or rejected"
+msgstr "Un document ne peut être que validé ou rejeté"
+
+#. Description of the Onboarding Step 'Add a leave type'
+#: hrms/leaves/onboarding_step/create_leave_type/create_leave_type.json:5
+msgid "A kind of leave, such as casual or sick, and its rules. See [Leave Type](https://docs.frappe.io/hr/leave-type)."
+msgstr "Un type de congé, comme le congé d'urgence ou le congé maladie, et ses règles. Voir [Type de congé](https://docs.frappe.io/hr/leave-type)."
+
+#. Description of the Onboarding Step 'Set a goal'
+#: hrms/performance/onboarding_step/create_goal/create_goal.json:5
+msgid "A measurable target for an employee, tracked against a KRA. See [Goal](https://docs.frappe.io/hr/goal)."
+msgstr "Un objectif mesurable pour un employé, suivi par rapport à un KRA. Voir [Objectif](https://docs.frappe.io/hr/goal)."
+
+#: hrms/hr/page/employee_profile/employee_profile.py:605
+#, python-brace-format
+msgid "A profile can have at most {0} sections"
+msgstr "Un profil peut comporter au plus {0} sections"
+
+#. Description of the Onboarding Step 'Record a check-in'
+#: hrms/shift_and_attendance/onboarding_step/create_employee_checkin/create_employee_checkin.json:5
+msgid "A punch from a biometric device or the mobile app. Auto attendance turns these into attendance. See [Employee Checkin](https://docs.frappe.io/hr/employee-checkin)."
+msgstr "Un pointage issu d'une pendule biométrique ou de l'application mobile. La présence automatique les transforme en présences. Voir [Pointage employé](https://docs.frappe.io/hr/employee-checkin)."
+
+#. Description of the Onboarding Step 'Give feedback'
+#: hrms/performance/onboarding_step/create_employee_performance_feedback/create_employee_performance_feedback.json:5
+msgid "A reviewer's ratings and comments on an employee for the cycle. See [Employee Performance Feedback](https://docs.frappe.io/hr/employee-performance-feedback)."
+msgstr "Les notes et commentaires d'un évaluateur sur un employé pour le cycle. Voir [Commentaire sur la performance des employés](https://docs.frappe.io/hr/employee-performance-feedback)."
+
+#. Description of the Onboarding Step 'Open a job'
+#: hrms/recruitment/onboarding_step/create_job_opening/create_job_opening.json:5
+msgid "A role you are hiring for, which you can publish on your job portal. See [Job Opening](https://docs.frappe.io/hr/job-opening)."
+msgstr "Un poste que vous pourvoyez et que vous pouvez publier sur votre portail d'emploi. Voir [Offre d'emploi](https://docs.frappe.io/hr/job-opening)."
+
+#. Description of the Onboarding Step 'Schedule a training'
+#: hrms/tenure/onboarding_step/create_training_event/create_training_event.json:5
+msgid "A session of a training program and the employees attending it. See [Training Event](https://docs.frappe.io/hr/training-event)."
+msgstr "Une séance d'un programme de formation et les employés qui y participent. Voir [Événement de formation](https://docs.frappe.io/hr/training-event)."
+
+#. Description of the Onboarding Step 'Define a shift'
+#: hrms/shift_and_attendance/onboarding_step/create_shift_type/create_shift_type.json:5
+msgid "A shift's working hours and the rules for marking attendance from check-ins. See [Shift Type](https://docs.frappe.io/hr/shift-type)."
+msgstr "Les heures de travail d'un quart et les règles de saisie des présences à partir des pointages. Voir [Type de quart](https://docs.frappe.io/hr/shift-type)."
+
+#: islands/src/employee_profile/components/PublicProfile.vue:135
+msgid "About me"
+msgstr "À propos de moi"
+
+#: islands/src/employee_profile/components/BankSection.vue:375
+#: islands/src/employee_profile/components/BankSection.vue:400
+msgid "Account change"
+msgstr "Changement de compte"
+
+#: islands/src/employee_profile/components/BankSection.vue:39
+#: islands/src/employee_profile/components/BankSection.vue:65
+msgid "Account number"
+msgstr "Numéro de compte"
+
+#: hrms/public/js/erpnext/employee_overview.js:378
+#, python-brace-format
+msgid "Across {0} leave types"
+msgstr "Sur {0} types de congé"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:390
+msgid "Activities can only be planned while the onboarding is a draft"
+msgstr "Les activités ne peuvent être planifiées que tant que l'intégration est un brouillon"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:221
+msgid "Add a document"
+msgstr "Ajouter un document"
+
+#. Title of an Onboarding Step
+#: hrms/performance/onboarding_step/create_kra/create_kra.json:19
+msgid "Add a key result area"
+msgstr "Ajouter une zone de résultat clé"
+
+#. Title of an Onboarding Step
+#: hrms/leaves/onboarding_step/create_leave_type/create_leave_type.json:20
+msgid "Add a leave type"
+msgstr "Ajouter un type de congé"
+
+#: islands/src/employee_profile/components/PublicProfile.vue:187
+msgid "Add a line about you"
+msgstr "Ajoutez une ligne sur vous"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/create_salary_component/create_salary_component.json:19
+msgid "Add a salary component"
+msgstr "Ajouter un élément de salaire"
+
+#: islands/src/employee_profile/components/SectionDialog.vue:79
+msgid "Add a topic"
+msgstr "Ajouter un sujet"
+
+#. Title of an Onboarding Step
+#: hrms/recruitment/onboarding_step/create_job_applicant/create_job_applicant.json:19
+msgid "Add an applicant"
+msgstr "Ajouter un candidat"
+
+#: islands/src/employee_profile/components/BankSection.vue:310
+#: islands/src/employee_profile/components/BankSection.vue:318
+msgid "Add bank details"
+msgstr "Ajouter vos coordonnées bancaires"
+
+#. Label of an action in the Onboarding Step 'Record a check-in'
+#: hrms/shift_and_attendance/onboarding_step/create_employee_checkin/create_employee_checkin.json:3
+msgid "Add Checkin"
+msgstr "Ajouter un pointage"
+
+#: hrms/hr/doctype/employee_checkin/employee_checkin_list.js:55
+msgid "Add Checkin for Another Employee"
+msgstr "Ajouter un pointage pour un autre employé"
+
+#. Label of an action in the Onboarding Step 'Add your employees'
+#: hrms/hr_setup/onboarding_step/create_employee/create_employee.json:3
+#: islands/src/organizational_chart/organizational_chart.vue:400
+msgid "Add Employee"
+msgstr "Ajouter un employé"
+
+#. Title of an Onboarding Step
+#: hrms/tax_and_benefits/onboarding_step/create_income_tax_slab/create_income_tax_slab.json:19
+msgid "Add income tax slabs"
+msgstr "Ajouter les barèmes d'impôt"
+
+#. Label of an action in the Onboarding Step 'Add an applicant'
+#: hrms/recruitment/onboarding_step/create_job_applicant/create_job_applicant.json:3
+msgid "Add Job Applicant"
+msgstr "Ajouter un candidat"
+
+#: islands/src/employee_profile/components/SectionDialog.vue:136
+msgid "Add link"
+msgstr "Ajouter un lien"
+
+#: hrms/public/js/utils/employee_quick_entry.js:113
+msgid "Add more now"
+msgstr "En ajouter d'autres"
+
+#: islands/src/employee_profile/components/SectionDialog.vue:178
+msgid "Add photo"
+msgstr "Ajouter une photo"
+
+#. Title of an Onboarding Step
+#: hrms/hr_setup/onboarding_step/create_employee/create_employee.json:20
+msgid "Add your employees"
+msgstr "Ajouter vos employés"
+
+#. Label of the section_break_4 (Section Break) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:388
+msgid "Additional Terms"
+msgstr "Conditions complémentaires"
+
+#: hrms/public/js/erpnext/employee_overview.js:615
+msgid "Advances to Settle"
+msgstr "Avances à régulariser"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:30
+msgid "All departments"
+msgstr "Tous les services"
+
+#: hrms/public/js/erpnext/employee_overview.js:668
+#: hrms/public/js/erpnext/employee_overview.js:675
+msgid "All Document Types"
+msgstr "Tous les types de documents"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:31
+msgid "All offices"
+msgstr "Tous les bureaux"
+
+#. Description of the 'Enable Multi-Currency Expense Claims' (Check) field in
+#. DocType 'HR Settings'
+#: hrms/hr/doctype/hr_settings/hr_settings.json:315
+msgid "Allow expense claims to be raised in a currency other than the company currency"
+msgstr "Autoriser les notes de frais dans une devise autre que celle de la société"
+
+#: hrms/payroll/doctype/additional_salary/additional_salary.py:278
+msgid "Amount Exceeds Available Balance"
+msgstr "Le montant dépasse le solde disponible"
+
+#. Description of the Onboarding Step 'Add a key result area'
+#: hrms/performance/onboarding_step/create_kra/create_kra.json:5
+msgid "An area an employee is measured on, such as quality or delivery. See [Appraisal Template](https://docs.frappe.io/hr/appraisal-template)."
+msgstr "Un domaine sur lequel un employé est évalué, comme la qualité ou la livraison. Voir [Modèle d'évaluation](https://docs.frappe.io/hr/appraisal-template)."
+
+#. Description of the Onboarding Step 'Add a salary component'
+#: hrms/payroll/onboarding_step/create_salary_component/create_salary_component.json:5
+msgid "An earning or deduction on the salary slip, such as Basic or Provident Fund. See [Salary Component](https://docs.frappe.io/hr/salary-component)."
+msgstr "Un élément de gain ou de retenue sur la fiche de salaire, comme le salaire de base ou la prévoyance. Voir [Élément de salaire](https://docs.frappe.io/hr/salary-component)."
+
+#. Description of the Onboarding Step 'Approve an expense claim'
+#: hrms/expenses/onboarding_step/create_expense_claim/create_expense_claim.json:5
+msgid "An employee's claim for money they spent on work. The expense approver approves and submits it. See [Expense Claim](https://docs.frappe.io/hr/expense-claim)."
+msgstr "La demande de remboursement de frais professionnels d'un employé. L'approbateur des dépenses l'approuve et la valide. Voir [Note de frais](https://docs.frappe.io/hr/expense-claim)."
+
+#. Description of the Onboarding Step 'Approve a leave request'
+#: hrms/leaves/onboarding_step/create_leave_application/create_leave_application.json:5
+msgid "An employee's request for time off. Their leave approver approves and submits it. See [Leave Application](https://docs.frappe.io/hr/leave-application)."
+msgstr "La demande de congé d'un employé. Son approbateur de congés l'approuve et la valide. Voir [Demande de congé](https://docs.frappe.io/hr/leave-application)."
+
+#. Description of the Onboarding Step 'Request attendance'
+#: hrms/shift_and_attendance/onboarding_step/create_attendance_request/create_attendance_request.json:5
+msgid "An employee's request to be marked present for days on duty or working from home. See [Attendance Request](https://docs.frappe.io/hr/attendance-request)."
+msgstr "La demande d'un employé pour être noté présent lors de jours de mission ou de télétravail. Voir [Demande de validation de présence](https://docs.frappe.io/hr/attendance-request)."
+
+#: hrms/hr/doctype/shift_type/shift_type.py:136
+#, python-brace-format
+msgid "An error occurred during marking attendance. Refer the full error log {0}"
+msgstr "Une erreur est survenue lors de l'enregistrement des présences. Consultez le journal d'erreurs complet {0}"
+
+#. Description of the Onboarding Step 'Schedule an interview'
+#: hrms/recruitment/onboarding_step/create_interview/create_interview.json:5
+msgid "An interview round with the applicant and the people interviewing them. See [Interview](https://docs.frappe.io/hr/interview)."
+msgstr "Un tour d'entretien avec le candidat et les personnes qui le reçoivent. Voir [Entretien](https://docs.frappe.io/hr/interview)."
+
+#: hrms/public/js/utils/index.js:222
+msgid "An unknown error occurred while fetching your geolocation"
+msgstr "Une erreur inconnue est survenue lors de la récupération de votre géolocalisation"
+
+#. Label of the annual_gross_earning (Currency) field in DocType 'Salary
+#. Structure Assignment'
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.json:127
+msgid "Annual Gross Earning"
+msgstr "Salaire brut annuel"
+
+#. Label of an action in the Onboarding Step 'Approve a leave request'
+#: hrms/leaves/onboarding_step/create_leave_application/create_leave_application.json:3
+msgid "Apply for Leave"
+msgstr "Demander un congé"
+
+#. Label of a number card in the Performance Workspace
+#: hrms/performance/workspace/performance/performance.json:32
+msgid "Appraisals (This Year)"
+msgstr "Évaluations (cette année)"
+
+#. Title of an Onboarding Step
+#: hrms/performance/onboarding_step/create_appraisal/create_appraisal.json:19
+msgid "Appraise an employee"
+msgstr "Évaluer un employé"
+
+#. Description of the Onboarding Step 'Plan a work trip'
+#: hrms/expenses/onboarding_step/create_travel_request/create_travel_request.json:5
+msgid "Approval and funding for a work trip before it happens. See [Travel Request](https://docs.frappe.io/hr/travel-request)."
+msgstr "Accord et financement d'un déplacement professionnel avant qu'il n'ait lieu. Voir [Demande de déplacement](https://docs.frappe.io/hr/travel-request)."
+
+#. Title of an Onboarding Step
+#: hrms/leaves/onboarding_step/create_leave_application/create_leave_application.json:19
+msgid "Approve a leave request"
+msgstr "Approuver une demande de congé"
+
+#. Title of an Onboarding Step
+#: hrms/expenses/onboarding_step/create_expense_claim/create_expense_claim.json:19
+msgid "Approve an expense claim"
+msgstr "Approuver une note de frais"
+
+#. Description of the Onboarding Step 'Settle employee expenses'
+#: hrms/hr_setup/onboarding_step/complete_expenses_onboarding/complete_expenses_onboarding.json:5
+msgid "Approve an expense claim and pay the employee back."
+msgstr "Approuver une note de frais et rembourser l'employé."
+
+#: hrms/hr/doctype/asset_request/asset_request.py:103
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:90
+msgid "Approve or reject the request before submitting it"
+msgstr "Approuvez ou rejetez la demande avant de la valider"
+
+#: islands/src/employee_profile/components/BankSection.vue:249
+msgid "Approve this change?"
+msgstr "Approuver ce changement ?"
+
+#. Label of the approved_by (Link) field in DocType 'Working Time Week'
+#: hrms/hr/doctype/working_time_week/working_time_week.json:176
+msgid "Approved By"
+msgstr "Approuvé par"
+
+#. Description of the Onboarding Step 'See what is still owed'
+#. Description of a report in the Onboarding Step 'See what is still owed'
+#: hrms/expenses/onboarding_step/view_unpaid_expense_claim/view_unpaid_expense_claim.json:5
+#: hrms/expenses/onboarding_step/view_unpaid_expense_claim/view_unpaid_expense_claim.json:17
+msgid "Approved claims that have not been paid back yet."
+msgstr "Notes de frais approuvées qui n'ont pas encore été remboursées."
+
+#: hrms/public/js/erpnext/employee_overview.js:605
+msgid "approved, not paid"
+msgstr "approuvé, non remboursé"
+
+#: hrms/hr/doctype/leave_allocation/leave_allocation.js:46
+msgid "Are you sure you want to expire this allocation?"
+msgstr "Voulez-vous vraiment faire expirer cette allocation ?"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:221
+msgid "Ask for a document"
+msgstr "Demander un document"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:90
+msgid "Ask for it again"
+msgstr "Redemander"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:391
+#, python-brace-format
+msgid "Ask for {0}"
+msgstr "Demander {0}"
+
+#: islands/src/employee_profile/components/PublicProfile.vue:111
+#: islands/src/employee_profile/components/PublicProfile.vue:113
+msgid "Ask me about"
+msgstr "Me poser une question sur"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:239
+#: islands/src/employee_profile/components/AssetsSection.vue:472
+#, python-brace-format
+msgid "Asked on {0}"
+msgstr "Demandé le {0}"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:89
+#, python-brace-format
+msgid "Asks for {0}"
+msgstr "Demande {0}"
+
+#. Name of a DocType
+#: hrms/hr/doctype/asset_request/asset_request.json:155
+msgid "Asset Request"
+msgstr "Demande de matériel"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:722
+msgid "Asset request must be a set of fields"
+msgstr "La demande de matériel doit être un ensemble de champs"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:81
+#, python-brace-format
+msgid "Asset {0} already has an open return request {1}"
+msgstr "L'actif {0} a déjà une demande de retour ouverte {1}"
+
+#. Title of an Onboarding Step
+#: hrms/shift_and_attendance/onboarding_step/create_shift_assignment/create_shift_assignment.json:19
+msgid "Assign a shift"
+msgstr "Attribuer un quart"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:261
+msgid "Assign asset"
+msgstr "Attribuer un actif"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/create_salary_structure_assignment/create_salary_structure_assignment.json:19
+msgid "Assign it to an employee"
+msgstr "Attribuer à un employé"
+
+#. Label of an action in the Onboarding Step 'Assign it to an employee'
+#: hrms/payroll/onboarding_step/create_salary_structure_assignment/create_salary_structure_assignment.json:3
+msgid "Assign Salary Structure"
+msgstr "Attribuer une grille salariale"
+
+#: hrms/hr/doctype/leave_policy_assignment/leave_policy_assignment.py:564
+msgid "Assignment Failed"
+msgstr "Échec de l'attribution"
+
+#: hrms/public/js/erpnext/employee.js:200
+#, python-brace-format
+msgid "Assignment must start between {0} and {1}"
+msgstr "L'attribution doit commencer entre {0} et {1}"
+
+#: hrms/hr/doctype/shift_type/shift_type.py:132
+msgid "Attendance has been marked as per employee check-ins."
+msgstr "Les présences ont été saisies selon les pointages des employés."
+
+#: hrms/hr/doctype/shift_type/shift_type.py:127
+#, python-brace-format
+msgid "Attendance marking has been queued. It may take a few minutes. You can monitor the job status {0}"
+msgstr "L'enregistrement des présences est en file d'attente. Cela peut prendre quelques minutes. Vous pouvez suivre l'état de la tâche {0}"
+
+#: hrms/public/js/erpnext/employee_overview.js:436
+#, python-brace-format
+msgid "Avg net pay {0} a month"
+msgstr "Salaire net moyen de {0} par mois"
+
+#. Name of a DocType
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.json:150
+msgid "Bank Details Change Request"
+msgstr "Demande de modification des coordonnées bancaires"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:690
+msgid "Bank details must be a set of fields"
+msgstr "Les coordonnées bancaires doivent être un ensemble de champs"
+
+#: hrms/overrides/employee_payment_entry.py:107
+#: hrms/overrides/employee_payment_entry.py:111
+msgid "Bank/Cash Account Required"
+msgstr "Compte de caisse ou de banque requis"
+
+#: hrms/hr/doctype/employee_advance/employee_advance.py:378
 #, python-brace-format
 msgid "Bank/Cash Account {0} must be a {1} Bank or Cash account of company {2}"
 msgstr "Le compte bancaire ou de caisse {0} doit être un compte {1} de type banque ou caisse de la société {2}"
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:160
+#. Option for the 'Calculate Component Amount From' (Select) field in DocType
+#. 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:236
+msgid "Base and Variable"
+msgstr "Base et variable"
+
+#. Name of a Dashboard Chart
+#. Label of a chart in the Tax & Benefits Workspace
+#: hrms/payroll/dashboard_chart/benefit_claims/benefit_claims.json:3
+#: hrms/tax_and_benefits/workspace/tax_&_benefits/tax_&_benefits.json:6
+msgid "Benefit Claims"
+msgstr "Demandes de prestations"
+
+#. Label of a number card in the Tax & Benefits Workspace
+#: hrms/tax_and_benefits/workspace/tax_&_benefits/tax_&_benefits.json:32
+msgid "Benefit Claims (This Month)"
+msgstr "Demandes de prestations (ce mois-ci)"
+
+#. Label of a Sidebar Item
+#: hrms/tax_and_benefits/sidebar/tax_&_benefits/tax_&_benefits.json:123
+msgid "Benefit Ledger"
+msgstr "Grand livre des prestations"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:128
+msgid "Birthday today"
+msgstr "Anniversaire aujourd'hui"
+
+#. Description of a DocType
+#: hrms/hr/doctype/hr_telemetry_milestone/hr_telemetry_milestone.json:6
+msgid "Bookkeeping for once-per-site activation telemetry. The document name is the event name, so the primary key makes claiming a milestone atomic across concurrent transactions."
+msgstr "Tenue des comptes de la télémétrie d'activation d'un site, une seule fois. Le nom du document est le nom de l'événement ; la clé primaire rend la prise d'un jalon atomique entre transactions concurrentes."
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/create_salary_structure/create_salary_structure.json:19
+msgid "Build a salary structure"
+msgstr "Construire une grille salariale"
+
+#. Description of the Onboarding Step 'Run your first payroll'
+#: hrms/hr_setup/onboarding_step/complete_payroll_onboarding/complete_payroll_onboarding.json:5
+msgid "Build a salary structure, assign it and run payroll."
+msgstr "Construisez une grille salariale, attribuez-la et lancez la paie."
+
+#. Title of an Onboarding Step
+#: hrms/performance/onboarding_step/create_appraisal_template/create_appraisal_template.json:20
+msgid "Build an appraisal template"
+msgstr "Construire un modèle d'évaluation"
+
+#. Title of an Onboarding Step
+#: hrms/leaves/onboarding_step/create_leave_policy/create_leave_policy.json:19
+msgid "Bundle leave types into a policy"
+msgstr "Regrouper les types de congé dans une politique"
+
+#. Label of the calculate_component_amount_from (Select) field in DocType 'Job
+#. Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:234
+msgid "Calculate Component Amount From"
+msgstr "Calculer le montant de la composante à partir de"
+
+#: islands/src/employee_profile/components/BankSection.vue:245
+#: islands/src/employee_profile/components/BankSection.vue:418
+msgid "Cancel change"
+msgstr "Annuler la modification"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:761
+msgid "Cancel the Payment Entry made against it, correct the advance account to be of type Receivable, and create a new Payment Entry."
+msgstr "Annulez l'écriture de paiement liée, corrigez le compte d'avances pour qu'il soit de type Créance, puis créez une nouvelle écriture de paiement."
+
+#: islands/src/employee_profile/components/BankSection.vue:238
+msgid "Cancel this change?"
+msgstr "Annuler ce changement ?"
+
+#: hrms/hr/doctype/vehicle_log/vehicle_log.js:81
+#, python-brace-format
+msgid "Cancelling Vehicle Log {0} will delete draft Expense Claim {1} because it only contains Vehicle Expenses.<br><br>Do you want to continue?"
+msgstr "L'annulation du journal de véhicule {0} supprimera la note de frais brouillon {1} car elle ne contient que des frais de véhicule.<br><br>Voulez-vous continuer ?"
+
+#: hrms/hr/doctype/vehicle_log/vehicle_log.js:87
+#, python-brace-format
+msgid "Cancelling Vehicle Log {0} will update draft Expense Claim {1}.<br><br>Vehicle Expenses rows will be removed. Other expenses will remain.<br><br>Do you want to continue?"
+msgstr "L'annulation du journal de véhicule {0} mettra à jour la note de frais brouillon {1}.<br><br>Les lignes de frais de véhicule seront retirées, les autres frais resteront.<br><br>Voulez-vous continuer ?"
+
+#: hrms/payroll/doctype/payroll_correction/payroll_correction.py:179
+#, python-brace-format
+msgid "Cannot calculate payroll correction for salary component {0} because salary slip {1} has zero {2}."
+msgstr "Impossible de calculer la correction de paie pour l'élément de salaire {0} car la fiche de salaire {1} a un montant {2} nul."
+
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2736
+#, python-brace-format
+msgid "Cannot create Salary Slip: no active Salary Structure is assigned to employee {0}."
+msgstr "Impossible de créer la fiche de salaire : aucune grille salariale active n'est attribuée à l'employé {0}."
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:54
+msgid "Celebrating"
+msgstr "En fête"
+
+#: islands/src/employee_profile/employee_profile.vue:488
+msgid "Change cover"
+msgstr "Changer de remplaçant"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:356
+#: islands/src/employee_profile/components/BankSection.vue:362
+msgid "Change request"
+msgstr "Demande de changement"
+
+#: islands/src/employee_profile/components/BankSection.vue:164
+#: islands/src/employee_profile/components/BankSection.vue:194
+msgid "Change requested"
+msgstr "Changement demandé"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:365
+msgid "Check back later, or ask HR directly."
+msgstr "Revenez plus tard, ou adressez-vous directement aux RH."
+
+#. Title of an Onboarding Step
+#: hrms/tax_and_benefits/onboarding_step/view_income_tax_computation/view_income_tax_computation.json:22
+msgid "Check each employee's tax"
+msgstr "Vérifier l'impôt de chaque employé"
+
+#: hrms/hr/doctype/employee_checkin/employee_checkin_list.js:91
+msgid "Check in to create your first log."
+msgstr "Pointez pour créer votre premier journal."
+
+#. Title of an Onboarding Step
+#: hrms/leaves/onboarding_step/view_employee_leave_balance/view_employee_leave_balance.json:22
+msgid "Check leave balances"
+msgstr "Vérifier les soldes de congés"
+
+#. Title of an Onboarding Step
+#: hrms/shift_and_attendance/onboarding_step/view_monthly_attendance_sheet/view_monthly_attendance_sheet.json:22
+msgid "Check the month's attendance"
+msgstr "Contrôler les présences du mois"
+
+#: hrms/hr/doctype/employee_checkin/employee_checkin_list.js:45
+msgid "Checking In..."
+msgstr "Pointage d'entrée en cours..."
+
+#: hrms/hr/doctype/employee_checkin/employee_checkin_list.js:39
+msgid "Checking Out..."
+msgstr "Pointage de sortie en cours..."
+
+#. Title of an Onboarding Step
+#: hrms/tax_and_benefits/onboarding_step/create_employee_benefit_application/create_employee_benefit_application.json:19
+msgid "Choose flexible benefits"
+msgstr "Choisir des avantages flexibles"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:736
+msgid "Choose whether to request or return an asset"
+msgstr "Choisissez si vous demandez ou restituez un matériel"
+
+#: hrms/public/js/erpnext/employee_overview.js:594
+msgid "Claims Awaiting Approval"
+msgstr "Notes de frais en attente d'approbation"
+
+#: hrms/public/js/erpnext/employee_overview.js:602
+msgid "Claims to Reimburse"
+msgstr "Notes de frais à rembourser"
+
+#: hrms/hr/doctype/job_opening/job_opening.js:21
+msgid "Close Job Opening"
+msgstr "Fermer l'offre d'emploi"
+
+#: hrms/hr/doctype/hr_settings/hr_settings.js:26
+#: hrms/hr/doctype/hr_settings/hr_settings.js:32
+msgid "Cloud Settings"
+msgstr "Paramètres du cloud"
+
+#. Description of the 'Weekly Off' (Data) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:298
+msgid "Comma separated, for example: Saturday, Sunday"
+msgstr "Séparés par des virgules, par exemple : samedi, dimanche"
+
+#. Title of an Onboarding Step
+#: hrms/performance/onboarding_step/view_appraisal_overview/view_appraisal_overview.json:22
+msgid "Compare scores across a cycle"
+msgstr "Comparer les notes sur un cycle"
+
+#. Label of the compensation_tab (Tab Break) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:205
+msgid "Compensation"
+msgstr "Rémunération"
+
+#: frontend/src/views/leave/CompensatoryLeaveRequestList.vue:5
+#: frontend/src/views/leave/Dashboard.vue:15
+#: hrms/public/frontend/assets/Dashboard-Dr6OZJD5.js:1
+msgid "Compensatory Leave Requests"
+msgstr "Demandes de congé compensatoire"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:118
+#, python-brace-format
+msgid "Complete or skip {0} on onboarding {1} before creating the employee"
+msgstr "Terminez ou ignorez {0} de l'intégration {1} avant de créer l'employé"
+
+#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:44
+#, python-brace-format
+msgid "Component {0} is not a benefit in the Salary Structure Assignment {1}"
+msgstr "La composante {0} n'est pas un avantage dans l'attribution de grille salariale {1}"
+
+#: hrms/hr/doctype/hr_settings/hr_settings.py:95
+msgid "Confirm change in Frequency"
+msgstr "Confirmer le changement de fréquence"
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:317
+#, python-brace-format
+msgid "Congratulations on your promotion to {0}, with effect from {1}. Please find your promotion letter attached."
+msgstr "Félicitations pour votre promotion au poste de {0}, avec effet au {1}. Vous trouverez votre lettre de promotion en pièce jointe."
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:319
+#, python-brace-format
+msgid "Congratulations on your promotion, with effect from {0}. Please find your promotion letter attached."
+msgstr "Félicitations pour votre promotion, avec effet au {0}. Vous trouverez votre lettre de promotion en pièce jointe."
+
+#: islands/src/employee_profile/employee_profile.vue:141
+msgid "Contact and emergency"
+msgstr "Contact et urgence"
+
+#: hrms/public/js/utils/employee_quick_entry.js:10
+msgid "Contact and login"
+msgstr "Contact et connexion"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:180
+#: islands/src/employee_profile/components/ProfileCard.vue:185
+msgid "Copy email"
+msgstr "Copier le courriel"
+
+#: hrms/public/js/erpnext/employee_overview.js:346
+#: hrms/public/js/erpnext/employee_overview.js:462
+msgid "Could not load attendance"
+msgstr "Impossible de charger les présences"
+
+#: hrms/public/js/erpnext/employee_overview.js:369
+#: hrms/public/js/erpnext/employee_overview.js:509
+msgid "Could not load leave balances"
+msgstr "Impossible de charger les soldes de congés"
+
+#: hrms/public/js/erpnext/employee_overview.js:300
+msgid "Could not load overview"
+msgstr "Impossible de charger la vue d'ensemble"
+
+#: hrms/public/js/erpnext/employee_overview.js:562
+msgid "Could not load pending items"
+msgstr "Impossible de charger les éléments en attente"
+
+#: hrms/public/js/erpnext/employee_overview.js:316
+#: hrms/public/js/erpnext/employee_overview.js:402
+msgid "Could not load salary slips"
+msgstr "Impossible de charger les fiches de salaire"
+
+#: hrms/public/js/erpnext/employee_overview.js:241
+msgid "Could not load the overview"
+msgstr "Impossible de charger la vue d'ensemble"
+
+#: hrms/hr/doctype/hr_settings/hr_settings.js:34
+msgid "Could not open Cloud Settings."
+msgstr "Impossible d'ouvrir les paramètres du cloud."
+
+#. Option for the 'Section Type' (Select) field in DocType 'Employee Profile
+#. Section'
+#: hrms/hr/doctype/employee_profile_section/employee_profile_section.json:21
+msgid "Cover"
+msgstr "Bandeau"
+
+#. Label of an action in the Onboarding Step 'Send an appointment letter'
+#: hrms/recruitment/onboarding_step/create_appointment_letter/create_appointment_letter.json:3
+msgid "Create Appointment Letter"
+msgstr "Créer une lettre de nomination"
+
+#. Label of an action in the Onboarding Step 'Appraise an employee'
+#: hrms/performance/onboarding_step/create_appraisal/create_appraisal.json:3
+msgid "Create Appraisal"
+msgstr "Créer une évaluation"
+
+#. Label of an action in the Onboarding Step 'Start an appraisal cycle'
+#: hrms/performance/onboarding_step/create_appraisal_cycle/create_appraisal_cycle.json:3
+msgid "Create Appraisal Cycle"
+msgstr "Créer un cycle d'évaluation"
+
+#. Label of an action in the Onboarding Step 'Build an appraisal template'
+#: hrms/performance/onboarding_step/create_appraisal_template/create_appraisal_template.json:3
+msgid "Create Appraisal Template"
+msgstr "Créer un modèle d'évaluation"
+
+#: hrms/public/js/erpnext/employee.js:266
+msgid "Create Assignments"
+msgstr "Créer les affectations"
+
+#. Label of an action in the Onboarding Step 'Request attendance'
+#: hrms/shift_and_attendance/onboarding_step/create_attendance_request/create_attendance_request.json:3
+msgid "Create Attendance Request"
+msgstr "Créer une demande de validation de présence"
+
+#. Label of an action in the Onboarding Step 'Choose flexible benefits'
+#: hrms/tax_and_benefits/onboarding_step/create_employee_benefit_application/create_employee_benefit_application.json:3
+msgid "Create Benefit Application"
+msgstr "Créer une demande d'avantage"
+
+#. Label of an action in the Onboarding Step 'Declare tax exemptions'
+#: hrms/tax_and_benefits/onboarding_step/create_employee_tax_exemption_declaration/create_employee_tax_exemption_declaration.json:3
+msgid "Create Declaration"
+msgstr "Créer une déclaration"
+
+#. Label of an action in the Onboarding Step 'Give an employee an advance'
+#: hrms/expenses/onboarding_step/create_employee_advance/create_employee_advance.json:3
+msgid "Create Employee Advance"
+msgstr "Créer une avance employé"
+
+#. Label of an action in the Onboarding Step 'Approve an expense claim'
+#: hrms/expenses/onboarding_step/create_expense_claim/create_expense_claim.json:3
+msgid "Create Expense Claim"
+msgstr "Créer une note de frais"
+
+#. Label of an action in the Onboarding Step 'Set a goal'
+#: hrms/performance/onboarding_step/create_goal/create_goal.json:3
+msgid "Create Goal"
+msgstr "Créer un objectif"
+
+#. Label of an action in the Onboarding Step 'Set up a gratuity rule'
+#: hrms/tax_and_benefits/onboarding_step/create_gratuity_rule/create_gratuity_rule.json:3
+msgid "Create Gratuity Rule"
+msgstr "Créer une règle de gratification"
+
+#. Label of an action in the Onboarding Step 'Add a key result area'
+#: hrms/performance/onboarding_step/create_kra/create_kra.json:3
+msgid "Create KRA"
+msgstr "Créer une zone de résultat clé"
+
+#. Label of an action in the Onboarding Step 'Bundle leave types into a policy'
+#: hrms/leaves/onboarding_step/create_leave_policy/create_leave_policy.json:3
+msgid "Create Leave Policy"
+msgstr "Créer une politique de congé"
+
+#. Label of an action in the Onboarding Step 'Run payroll'
+#: hrms/payroll/onboarding_step/create_payroll_entry/create_payroll_entry.json:3
+msgid "Create Payroll Entry"
+msgstr "Créer une entrée de paie"
+
+#. Label of an action in the Onboarding Step 'Define a shift'
+#: hrms/shift_and_attendance/onboarding_step/create_shift_type/create_shift_type.json:3
+msgid "Create Shift Type"
+msgstr "Créer un type de quart"
+
+#. Label of an action in the Onboarding Step 'Write an onboarding checklist'
+#: hrms/tenure/onboarding_step/create_employee_onboarding_template/create_employee_onboarding_template.json:3
+msgid "Create Template"
+msgstr "Créer un modèle"
+
+#. Label of an action in the Onboarding Step 'Schedule a training'
+#: hrms/tenure/onboarding_step/create_training_event/create_training_event.json:3
+msgid "Create Training Event"
+msgstr "Créer un événement de formation"
+
+#. Label of an action in the Onboarding Step 'Plan a training program'
+#: hrms/tenure/onboarding_step/create_training_program/create_training_program.json:3
+msgid "Create Training Program"
+msgstr "Créer un programme de formation"
+
+#. Label of an action in the Onboarding Step 'Plan a work trip'
+#: hrms/expenses/onboarding_step/create_travel_request/create_travel_request.json:3
+msgid "Create Travel Request"
+msgstr "Créer une demande de déplacement"
+
+#. Description of the Onboarding Step 'Run payroll'
+#: hrms/payroll/onboarding_step/create_payroll_entry/create_payroll_entry.json:5
+msgid "Creates salary slips for everyone in a period and books the salary. See [Payroll Entry](https://docs.frappe.io/hr/payroll-entry)."
+msgstr "Crée les fiches de salaire de tous les employés pour une période et comptabilise le salaire. Voir [Entrée de paie](https://docs.frappe.io/hr/payroll-entry)."
+
+#. Label of the ctc_breakup (Table) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:289
+msgid "CTC Break-up"
+msgstr "Ventilation du CTC"
+
+#: hrms/hr/doctype/job_offer/job_offer.js:322
+#, python-brace-format
+msgid "CTC set to {0}, the closest this salary structure can produce."
+msgstr "CTC fixé à {0}, la valeur la plus proche que cette grille salariale peut produire."
+
+#: islands/src/employee_profile/employee_profile.vue:168
+#: islands/src/employee_profile/employee_profile.vue:290
+msgid "Current address"
+msgstr "Adresse actuelle"
+
+#. Label of the current_base (Currency) field in DocType 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:251
+msgid "Current Base"
+msgstr "Base actuelle"
+
+#. Label of the salary_details_section (Section Break) field in DocType
+#. 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:120
+msgid "Current Salary"
+msgstr "Salaire actuel"
+
+#. Label of the current_salary_structure (Link) field in DocType 'Employee
+#. Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:243
+msgid "Current Salary Structure"
+msgstr "Grille salariale actuelle"
+
+#. Label of the current_salary_structure_assignment (Link) field in DocType
+#. 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:235
+msgid "Current Salary Structure Assignment"
+msgstr "Attribution de grille salariale actuelle"
+
+#: islands/src/employee_profile/components/PublicProfile.vue:108
+#: islands/src/employee_profile/components/PublicProfile.vue:145
+msgid "Currently"
+msgstr "Actuellement"
+
+#: hrms/hr/utils.py:211
+msgid "Date Range Too Long"
+msgstr "Plage de dates trop longue"
+
+#: hrms/public/js/erpnext/employee_overview.js:506
+msgid "Days left in the current allocation"
+msgstr "Jours restants dans l'allocation en cours"
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.js:105
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:313
+#: hrms/hr/doctype/job_offer/job_offer.js:181
+#, python-brace-format
+msgid "Dear {0},"
+msgstr "Bonjour {0},"
+
+#. Option for the 'Status' (Select) field in DocType 'Working Time Closing'
+#: hrms/hr/doctype/working_time_closing/working_time_closing.json:62
+msgid "Decided"
+msgstr "Tranché"
+
+#. Title of an Onboarding Step
+#: hrms/tax_and_benefits/onboarding_step/create_employee_tax_exemption_declaration/create_employee_tax_exemption_declaration.json:19
+msgid "Declare tax exemptions"
+msgstr "Déclarer les exonérations fiscales"
+
+#. Title of an Onboarding Step
+#. Title of the Module Onboarding 'Tax and Benefits Onboarding'
+#: hrms/hr_setup/onboarding_step/complete_tax_and_benefits_onboarding/complete_tax_and_benefits_onboarding.json:19
+#: hrms/tax_and_benefits/module_onboarding/tax_and_benefits_onboarding/tax_and_benefits_onboarding.json:50
+msgid "Deduct the right tax"
+msgstr "Appliquer le bon impôt"
+
+#. Title of an Onboarding Step
+#: hrms/shift_and_attendance/onboarding_step/create_shift_type/create_shift_type.json:19
+msgid "Define a shift"
+msgstr "Définir un quart"
+
+#. Description of the Onboarding Step 'Track attendance and shifts'
+#: hrms/hr_setup/onboarding_step/complete_shift_and_attendance_onboarding/complete_shift_and_attendance_onboarding.json:5
+msgid "Define a shift, put an employee on it and mark their attendance."
+msgstr "Définissez un quart, affectez-y un employé et saisissez ses présences."
+
+#: hrms/hr/page/employee_profile/employee_profile.py:576
+#, python-brace-format
+msgid "Department {0} is not in {1}"
+msgstr "Le service {0} ne fait pas partie de {1}"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:538
+msgid "Details must be a set of fields"
+msgstr "Les détails doivent être un ensemble de champs"
+
+#: islands/src/organizational_chart/organizational_chart.vue:55
+msgid "Directory"
+msgstr "Répertoire"
+
+#. Label of the document_number (Data) field in DocType 'Employee Document'
+#: hrms/hr/doctype/employee_document/employee_document.json:39
+msgid "Document Number"
+msgstr "Numéro du document"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:396
+msgid "Document submission required"
+msgstr "Envoi du document requis"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:47
+#, python-brace-format
+msgid "Due {0}"
+msgstr "Échéance {0}"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.py:109
+msgid "Duplicate Application"
+msgstr "Candidature en double"
+
+#: islands/src/employee_profile/components/SectionDialog.vue:20
+msgid "e.g. payroll, Figma, chess"
+msgstr "p. ex. paie, Figma, échecs"
+
+#. Description of the Onboarding Step 'Check the month's attendance'
+#. Description of a report in the Onboarding Step 'Check the month's
+#. attendance'
+#: hrms/shift_and_attendance/onboarding_step/view_monthly_attendance_sheet/view_monthly_attendance_sheet.json:5
+#: hrms/shift_and_attendance/onboarding_step/view_monthly_attendance_sheet/view_monthly_attendance_sheet.json:17
+msgid "Each employee's attendance for every day of the month."
+msgstr "La présence de chaque employé pour chaque jour du mois."
+
+#. Description of the Onboarding Step 'Compare scores across a cycle'
+#. Description of a report in the Onboarding Step 'Compare scores across a
+#. cycle'
+#: hrms/performance/onboarding_step/view_appraisal_overview/view_appraisal_overview.json:5
+#: hrms/performance/onboarding_step/view_appraisal_overview/view_appraisal_overview.json:17
+msgid "Each employee's goal, feedback and self appraisal scores in a cycle."
+msgstr "L'objectif, le commentaire et l'auto-évaluation de chaque employé sur un cycle."
+
+#: islands/src/employee_profile/components/PublicProfile.vue:195
+msgid "Edit bio"
+msgstr "Modifier la biographie"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:423
+#, python-brace-format
+msgid "Edit request for {0}"
+msgstr "Modifier la demande de {0}"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:330
+#, python-brace-format
+msgid "Edit return of {0}"
+msgstr "Modifier le retour de {0}"
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.js:22
+msgid "Email Appointment Letter"
+msgstr "Envoyer par courriel la lettre de nomination"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:78
+msgid "Email copied"
+msgstr "Courriel copié"
+
+#: hrms/hr/doctype/job_offer/job_offer.js:151
+msgid "Email Offer Letter"
+msgstr "Envoyer par courriel la lettre d'offre"
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:277
+msgid "Email Promotion Letter"
+msgstr "Envoyer par courriel la lettre de promotion"
+
+#: islands/src/organizational_chart/components/EmployeePopover.vue:136
+#: islands/src/organizational_chart/components/EmployeePopover.vue:143
+#, python-brace-format
+msgid "Email {0}"
+msgstr "Envoyer un courriel à {0}"
+
+#: hrms/public/js/utils/employee_quick_entry.js:29
+#: islands/src/employee_profile/employee_profile.vue:658
+#: islands/src/employee_profile/employee_profile.vue:670
+msgid "Emergency contact"
+msgstr "Contact d'urgence"
+
+#: hrms/hr/doctype/employee_advance/employee_advance.js:236
+#, python-brace-format
+msgid "Employee Advance return is scheduled via Additional Salary: {0} | <a href='{1}'> {2} </a>"
+msgstr "Le remboursement de l'avance employé est planifié via le salaire supplémentaire : {0} | <a href='{1}'> {2} </a>"
+
+#: hrms/payroll/doctype/additional_salary/additional_salary.py:263
+#, python-brace-format
+msgid "Employee Advance {0} has {1} available for return. {2} has already been scheduled for deduction in {3}."
+msgstr "L'avance employé {0} a {1} disponible au remboursement. {2} est déjà planifiée en retenue dans {3}."
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:751
+#, python-brace-format
+msgid "Employee Advance {0} is in currency {1} and can only be claimed in an Expense Claim of the same currency. This Expense Claim is in {2}."
+msgstr "L'avance employé {0} est en devise {1} et ne peut être réclamée que dans une note de frais de même devise. Cette note de frais est en {2}."
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:778
+#, python-brace-format
+msgid "Employee Advance {0} is linked to account {1}, which is not of type Receivable. Please correct the account type before making a payment against it."
+msgstr "L'avance employé {0} est liée au compte {1}, qui n'est pas de type Créance. Corrigez le type du compte avant d'effectuer un paiement."
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:769
+#, python-brace-format
+msgid "Employee Advance {0} is linked to account {1}, which is not of type Receivable. {2}"
+msgstr "L'avance employé {0} est liée au compte {1}, qui n'est pas de type Créance. {2}"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:796
+#, python-brace-format
+msgid "Employee Advance {0}'s payment does not match its Receivable account. This can happen if the account's type was changed after the payment was made. {1}"
+msgstr "Le paiement de l'avance employé {0} ne correspond pas à son compte Créance. Cela peut arriver si le type du compte a été modifié après le paiement. {1}"
+
+#. Name of a DocType
+#: hrms/hr/doctype/employee_document/employee_document.json:84
+msgid "Employee Document"
+msgstr "Document employé"
+
+#. Name of a DocType
+#. Label of a Link in the HR Workspace
+#: hrms/hr/doctype/employee_document_type/employee_document_type.json:67
+#: hrms/hr/workspace/hr/hr.json:111
+msgid "Employee Document Type"
+msgstr "Type de document employé"
+
+#. Label of the employee_email (Data) field in DocType 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:67
+msgid "Employee Email"
+msgstr "Courriel de l'employé"
+
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:33
+#, python-brace-format
+msgid "Employee Onboarding: {0} already exists for Job Offer: {1}"
+msgstr "L'intégration employé {0} existe déjà pour l'offre d'emploi {1}"
+
+#. Name of a DocType
+#: hrms/hr/doctype/employee_profile_section/employee_profile_section.json:44
+msgid "Employee Profile Section"
+msgstr "Section du profil employé"
+
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:165
+#, python-brace-format
+msgid "Employee Promotion {0} already has Salary Structure Assignment {1}"
+msgstr "La promotion de l'employé {0} a déjà une attribution de grille salariale {1}"
+
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:153
+#, python-brace-format
+msgid "Employee Promotion {0} must be submitted and for employee {1}"
+msgstr "La promotion de l'employé {0} doit être validée et concerner l'employé {1}"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:139
+#, python-brace-format
+msgid "Employee {0} does not belong to company: {1}"
+msgstr "L'employé {0} n'appartient pas à la société : {1}"
+
+#. Description of the Onboarding Step 'Look at your workforce'
+#. Description of a report in the Onboarding Step 'Look at your workforce'
+#: hrms/tenure/onboarding_step/view_employee_analytics/view_employee_analytics.json:5
+#: hrms/tenure/onboarding_step/view_employee_analytics/view_employee_analytics.json:17
+msgid "Employees by branch, department, designation or grade."
+msgstr "Employés par site, service, poste ou échelon."
+
+#: hrms/hr/doctype/hr_settings/hr_settings.py:93
+#, python-brace-format
+msgid "Employees will miss holiday reminders from {0} until {1}. <br> Do you want to proceed with this change?"
+msgstr "Les employés ne recevront pas les rappels de jours fériés de {0} jusqu'au {1}. <br> Voulez-vous poursuivre cette modification ?"
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:749
+#, python-brace-format
+msgid "Employer contribution accrual for salaries from {0} to {1}"
+msgstr "Provision de cotisations employeur pour les salaires du {0} au {1}"
+
+#: islands/src/employee_profile/employee_profile.vue:120
+msgid "Employment"
+msgstr "Emploi"
+
+#. Label of the employment_policy_tab (Tab Break) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:351
+msgid "Employment Policy"
+msgstr "Politique d'emploi"
+
+#. Label of the enable_multi_currency_expense_claim (Check) field in DocType
+#. 'HR Settings'
+#: hrms/hr/doctype/hr_settings/hr_settings.json:318
+msgid "Enable Multi-Currency Expense Claims"
+msgstr "Autoriser les notes de frais multi-devises"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:381
+msgid "Enter a name for the activity"
+msgstr "Saisissez un nom pour l'activité"
+
+#: islands/src/employee_profile/components/CardEditor.vue:94
+msgid "Enter a phone number of 7 to 15 digits"
+msgstr "Saisissez un numéro de téléphone de 7 à 15 chiffres"
+
+#: islands/src/employee_profile/components/CardEditor.vue:90
+msgid "Enter a whole number"
+msgstr "Saisissez un nombre entier"
+
+#. Description of the Onboarding Step 'Review the salary register'
+#. Description of a report in the Onboarding Step 'Review the salary register'
+#: hrms/payroll/onboarding_step/view_salary_register/view_salary_register.json:5
+#: hrms/payroll/onboarding_step/view_salary_register/view_salary_register.json:17
+msgid "Every salary slip in a period, component by component."
+msgstr "Chaque fiche de salaire d'une période, élément par élément."
+
+#: islands/src/employee_profile/employee_profile.vue:131
+#: islands/src/employee_profile/employee_profile.vue:537
+#, python-brace-format
+msgid "Everyone at {0}"
+msgstr "Tout le monde chez {0}"
+
+#: islands/src/employee_profile/employee_profile.vue:604
+#, python-brace-format
+msgid "Everyone at {0} sees this"
+msgstr "Tout le monde chez {0} voit ceci"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:178
 msgid "Expense Approver is mandatory"
 msgstr "L'approbateur de dépenses est obligatoire"
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:97
+#: islands/src/employee_profile/components/DocumentsSection.vue:43
+#, python-brace-format
+msgid "Expires {0}"
+msgstr "Expire le {0}"
+
+#: islands/src/organizational_chart/organizational_chart.vue:468
+#: islands/src/organizational_chart/organizational_chart.vue:472
+msgid "Export as image"
+msgstr "Exporter en image"
+
+#: hrms/setup_wizard.py:16 hrms/setup_wizard.py:26 hrms/setup_wizard.py:33
+msgid "Failed to personalize your setup"
+msgstr "Impossible de personnaliser votre configuration"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:670
+msgid "Files must be uploaded from your profile"
+msgstr "Les fichiers doivent être chargés depuis votre profil"
+
+#: islands/src/organizational_chart/organizational_chart.vue:432
+msgid "Find a person"
+msgstr "Trouver une personne"
+
+#: islands/src/organizational_chart/organizational_chart.vue:452
+#: islands/src/organizational_chart/organizational_chart.vue:456
+msgid "Find me"
+msgstr "Me retrouver"
+
+#: islands/src/organizational_chart/components/ChartCanvas.vue:356
+#: islands/src/organizational_chart/components/ChartCanvas.vue:360
+msgid "Fit to screen"
+msgstr "Ajuster à l'écran"
+
+#: islands/src/employee_profile/components/BankSection.vue:394
+msgid "Fix what HR asked for and request the change again."
+msgstr "Corrigez ce que les RH ont demandé, puis refaites la demande de modification."
+
+#. Label of the fixed_components (Data) field in DocType 'Job Offer Component'
+#: hrms/hr/doctype/job_offer_component/job_offer_component.json:20
+msgid "Fixed Components"
+msgstr "Composantes fixes"
+
+#: islands/src/employee_profile/components/PublicProfile.vue:142
+msgid "Focus hours, how you prefer feedback, the best way to reach you."
+msgstr "Plages de concentration, façon préférée de recevoir les retours, meilleur moyen de vous joindre."
+
+#. Description of the 'Fraction of Daily Salary per Leave' (Float) field in
+#. DocType 'Leave Type'
+#: hrms/hr/doctype/leave_type/leave_type.json:201
+#, python-format
+msgid "Fraction of one day's salary that is paid for each day of this leave. For example, 0.60 pays 60% of the daily salary for a leave day, and the remaining 40% is deducted as Leave Without Pay. Enter 1 for fully paid and 0 for fully unpaid."
+msgstr "Fraction du salaire journalier payée pour chaque jour de ce congé. Par exemple, 0,60 paie 60 % du salaire journalier pour un jour de congé, et les 40 % restants sont déduits comme congé sans solde. Saisissez 1 pour un congé entièrement payé et 0 pour un congé entièrement non payé."
+
+#: islands/src/employee_profile/components/BankSection.vue:184
+msgid "From the first payroll after HR approves"
+msgstr "À partir de la première paie après validation par les RH"
+
+#: islands/src/employee_profile/components/BankSection.vue:216
+#, python-brace-format
+msgid "From the first payroll after {0}"
+msgstr "À partir de la première paie après {0}"
+
+#. Title of the Module Onboarding 'HR Onboarding'
+#: hrms/hr_setup/module_onboarding/hr_onboarding/hr_onboarding.json:58
+msgid "Get to know Frappe HR"
+msgstr "Découvrir Frappe HR"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:52
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:47
+#, python-brace-format
+msgid "Give a rejection reason, so {0} knows what to do next"
+msgstr "Indiquez un motif de refus, pour que {0} sache quoi faire ensuite"
+
+#. Title of an Onboarding Step
+#: hrms/expenses/onboarding_step/create_employee_advance/create_employee_advance.json:19
+msgid "Give an employee an advance"
+msgstr "Donner une avance à un employé"
+
+#. Title of an Onboarding Step
+#: hrms/leaves/onboarding_step/create_leave_allocation/create_leave_allocation.json:19
+msgid "Give an employee leave"
+msgstr "Accorder un congé à un employé"
+
+#. Label of an action in the Onboarding Step 'Give feedback'
+#: hrms/performance/onboarding_step/create_employee_performance_feedback/create_employee_performance_feedback.json:3
+msgid "Give Feedback"
+msgstr "Donner son avis"
+
+#. Title of an Onboarding Step
+#: hrms/performance/onboarding_step/create_employee_performance_feedback/create_employee_performance_feedback.json:19
+msgid "Give feedback"
+msgstr "Donner son avis"
+
+#: hrms/public/js/utils/employee_quick_entry.js:36
+msgid "Give them a login to the employee portal"
+msgstr "Leur donner un accès au portail employé"
+
+#: hrms/hr/doctype/goal/goal_list.js:70 hrms/hr/doctype/goal/goal_list.js:81
+msgid "goal"
+msgstr "objectif"
+
+#: hrms/hr/doctype/goal/goal_list.js:70 hrms/hr/doctype/goal/goal_list.js:81
+msgid "goals"
+msgstr "objectifs"
+
+#. Label of a number card in the Performance Workspace
+#: hrms/performance/workspace/performance/performance.json:36
+msgid "Goals In Progress"
+msgstr "Objectifs en cours"
+
+#: hrms/public/js/erpnext/employee_overview.js:399
+msgid "Gross and net pay from submitted salary slips"
+msgstr "Salaire brut et net issu des fiches de salaire validées"
+
+#. Description of the 'Gross Pay' (Currency) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:273
+msgid "Gross earnings for one payroll cycle, before deductions. Shown as a row in the break-up; kept as a field because statutory wage ceilings are drawn on it."
+msgstr "Gains bruts d'un cycle de paie, avant déductions. Affiché comme une ligne de la ventilation ; conservé comme champ, car les plafonds de salaire légaux s'appuient dessus."
+
+#: islands/src/employee_profile/components/AssetsSection.vue:232
+msgid "Hand it back to HR"
+msgstr "Le remettre aux RH"
+
+#. Title of an Onboarding Step
+#: hrms/tenure/onboarding_step/create_employee_separation/create_employee_separation.json:19
+msgid "Handle an exit"
+msgstr "Gérer un départ"
+
+#. Label of the has_number (Check) field in DocType 'Employee Document Type'
+#: hrms/hr/doctype/employee_document_type/employee_document_type.json:43
+msgid "Has a Number"
+msgstr "Possède un numéro"
+
+#. Label of the has_expiry (Check) field in DocType 'Employee Document Type'
+#: hrms/hr/doctype/employee_document_type/employee_document_type.json:49
+msgid "Has an Expiry Date"
+msgstr "Possède une date d'expiration"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:200
+msgid "Hide mobile"
+msgstr "Masquer le mobile"
+
+#: islands/src/organizational_chart/components/EmployeePopover.vue:146
+#: islands/src/organizational_chart/components/EmployeePopover.vue:149
+msgid "Hide team"
+msgstr "Masquer l'équipe"
+
+#: islands/src/organizational_chart/components/TeamToggle.vue:17
+#, python-brace-format
+msgid "Hide the team of {0}"
+msgstr "Masquer l'équipe de {0}"
+
+#. Title of an Onboarding Step
+#. Title of the Module Onboarding 'Recruitment Onboarding'
+#: hrms/hr_setup/onboarding_step/complete_recruitment_onboarding/complete_recruitment_onboarding.json:19
+#: hrms/recruitment/module_onboarding/recruitment_onboarding/recruitment_onboarding.json:46
+msgid "Hire your first employee"
+msgstr "Engagez votre premier employé"
+
+#. Label of a Sidebar Item
+#. Label of a Workspace Sidebar Item
+#: hrms/recruitment/sidebar/recruitment/recruitment.json:50
+#: hrms/workspace_sidebar/recruitment.json:39
+msgid "Hiring Pipeline"
+msgstr "Pipeline de recrutement"
+
+#. Description of the 'Public Holidays' (Int) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:304
+msgid "Holidays in the year other than weekly offs"
+msgstr "Jours fériés de l'année, hors repos hebdomadaires"
+
+#. Description of the Onboarding Step 'Choose flexible benefits'
+#: hrms/tax_and_benefits/onboarding_step/create_employee_benefit_application/create_employee_benefit_application.json:5
+msgid "How an employee splits their flexible benefit amount across components. See [Employee Benefit Application](https://docs.frappe.io/hr/employee-benefit-application)."
+msgstr "Comment un employé répartit son montant d'avantages flexibles entre les composantes. Voir [Demande d'avantages sociaux de l'employé](https://docs.frappe.io/hr/employee-benefit-application)."
+
+#. Description of the Onboarding Step 'Set up a gratuity rule'
+#: hrms/tax_and_benefits/onboarding_step/create_gratuity_rule/create_gratuity_rule.json:5
+msgid "How gratuity is calculated from years of service. See [Gratuity Rule](https://docs.frappe.io/hr/gratuity-rule)."
+msgstr "Mode de calcul de la gratification selon les années de service. Voir [Règle de gratification](https://docs.frappe.io/hr/gratuity-rule)."
+
+#: islands/src/employee_profile/components/PublicProfile.vue:140
+msgid "How I like to work"
+msgstr "Ma façon de travailler"
+
+#. Description of the Onboarding Step 'Bundle leave types into a policy'
+#: hrms/leaves/onboarding_step/create_leave_policy/create_leave_policy.json:5
+msgid "How many days of each leave type an employee gets in a year. See [Leave Policy](https://docs.frappe.io/hr/leave-policy)."
+msgstr "Nombre de jours de chaque type de congé accordés à un employé par an. Voir [Politique de congé](https://docs.frappe.io/hr/leave-policy)."
+
+#: hrms/public/js/setup_wizard.js:47
+msgid "How many employees do you have?"
+msgstr "Combien d'employés avez-vous ?"
+
+#. Description of the Onboarding Step 'Check leave balances'
+#. Description of a report in the Onboarding Step 'Check leave balances'
+#: hrms/leaves/onboarding_step/view_employee_leave_balance/view_employee_leave_balance.json:5
+#: hrms/leaves/onboarding_step/view_employee_leave_balance/view_employee_leave_balance.json:17
+msgid "How much of each leave type every employee has left."
+msgstr "Solde restant de chaque type de congé pour chaque employé."
+
+#: islands/src/employee_profile/components/BankSection.vue:179
+msgid "HR checks the proof before approving"
+msgstr "Les RH vérifient le justificatif avant validation"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:231
+msgid "HR hands it over next"
+msgstr "Les RH le transmettront ensuite"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:882
+#, python-brace-format
+msgid "HR has verified {0}. Ask HR to remove it."
+msgstr "Les RH ont vérifié {0}. Demandez aux RH de le supprimer."
+
+#: islands/src/employee_profile/components/BankSection.vue:222
+msgid "HR rejected the change"
+msgstr "Les RH ont refusé la modification"
+
+#. Name of a DocType
+#: hrms/hr/doctype/hr_telemetry_milestone/hr_telemetry_milestone.json:31
+msgid "HR Telemetry Milestone"
+msgstr "Jalon de télémétrie RH"
+
+#: islands/src/employee_profile/components/BankSection.vue:209
+msgid "HR verified the new account"
+msgstr "Les RH ont vérifié le nouveau compte"
+
+#: islands/src/employee_profile/components/BankSection.vue:178
+msgid "HR verifies the new account"
+msgstr "Les RH vérifient le nouveau compte"
+
+#: islands/src/employee_profile/components/PublicProfile.vue:301
+msgid "Ideas for your profile"
+msgstr "Idées pour votre profil"
+
+#. Description of the 'Prevent Duplicate Applications' (Check) field in DocType
+#. 'Job Opening'
+#: hrms/hr/doctype/job_opening/job_opening.json:265
+msgid "If enabled, candidates who have already applied with the same email address will not be allowed to apply again"
+msgstr "Si activé, les candidats ayant déjà postulé avec la même adresse e-mail ne pourront plus postuler à nouveau"
+
+#: islands/src/employee_profile/components/BankSection.vue:401
+#: islands/src/employee_profile/components/DocumentsSection.vue:30
+msgid "In review"
+msgstr "En cours d'examen"
+
+#. Label of a Sidebar Item
+#: hrms/tax_and_benefits/sidebar/tax_&_benefits/tax_&_benefits.json:34
+msgid "Income Tax"
+msgstr "Impôt sur le revenu"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.js:225
+msgid "Interview scheduled successfully"
+msgstr "Entretien planifié avec succès"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.py:247
+#, python-brace-format
+msgid "Interview Type {0} is only applicable for Designation {1}"
+msgstr "Le type d'entretien {0} ne s'applique qu'à la désignation {1}"
+
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:156
+msgid "Invalid Employee Promotion"
+msgstr "Promotion d'employé invalide"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:81
+msgid "Invalid Shift"
+msgstr "Quart invalide"
+
+#. Label of the is_summary (Check) field in DocType 'Job Offer Component'
+#: hrms/hr/doctype/job_offer_component/job_offer_component.json:54
+msgid "Is Summary"
+msgstr "Est un total"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:360
+msgid "It comes off their record, with the file they gave."
+msgstr "Il est retiré de son dossier, avec le fichier fourni."
+
+#: islands/src/employee_profile/employee_profile.vue:145
+#: islands/src/employee_profile/employee_profile.vue:754
+msgid "Job details"
+msgstr "Détails du poste"
+
+#. Name of a DocType
+#: hrms/hr/doctype/job_offer_component/job_offer_component.json:64
+msgid "Job Offer Component"
+msgstr "Composante de l'offre d'emploi"
+
+#: hrms/overrides/employee_master.py:107
+msgid "Job Offer Status Not Updated"
+msgstr "Statut de l'offre d'emploi non mis à jour"
+
+#: hrms/hr/doctype/job_offer/job_offer.py:88
+#, python-brace-format
+msgid "Job Offer {0} already exists for {1}"
+msgstr "L'offre d'emploi {0} existe déjà pour {1}"
+
+#: islands/src/employee_profile/employee_profile.vue:189
+#: islands/src/employee_profile/employee_profile.vue:333
+msgid "Joined"
+msgstr "Entré·e"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:36
+#, python-brace-format
+msgid "Joined {0} recently"
+msgstr "Arrivé·e récemment ({0})"
+
+#: hrms/public/js/utils/employee_quick_entry.js:107
+msgid "Just the basics to create the record. Add the rest now or later."
+msgstr "Juste l'essentiel pour créer la fiche. Complétez le reste maintenant ou plus tard."
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:366
+msgid "Keep"
+msgstr "Conserver"
+
+#: islands/src/employee_profile/components/BankSection.vue:244
+msgid "Keep request"
+msgstr "Conserver la demande"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:383
+#, python-brace-format
+msgid "Keep the activity name within {0} characters"
+msgstr "Gardez le nom de l'activité à {0} caractères maximum"
+
+#: islands/src/employee_profile/employee_profile.vue:778
+msgid "Kept by HR. To change something here, talk to your manager or HR."
+msgstr "Conservé par les RH. Pour modifier quoi que ce soit ici, adressez-vous à votre responsable ou aux RH."
+
+#. Label of the retention_until (Date) field in DocType 'Working Time
+#. Statement'
+#: hrms/hr/doctype/working_time_statement/working_time_statement.json:239
+msgid "Kept Until"
+msgstr "Conservé jusqu'au"
+
+#: hrms/public/js/setup_wizard.js:99
+msgid "Leave & Attendance"
+msgstr "Congés et présences"
+
+#. Label of the leave_policy_tab (Tab Break) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:295
+msgid "Leave & Holidays"
+msgstr "Congés et jours fériés"
+
+#. Name of a Dashboard Chart
+#. Label of a chart in the Leaves Workspace
+#: hrms/hr/dashboard_chart/leave_applications_by_type/leave_applications_by_type.json:2
+#: hrms/leaves/workspace/leaves/leaves.json:6
+msgid "Leave Applications by Type"
+msgstr "Demandes de congé par type"
+
+#: islands/src/employee_profile/components/BankSection.vue:106
+#, python-brace-format
+msgid "Leave empty to keep {0}"
+msgstr "Laisser vide pour conserver {0}"
+
+#. Label of the is_optional_leave (Check) field in DocType 'Leave Type'
+#: hrms/hr/doctype/leave_type/leave_type.json:104
+msgid "Leave for optional holiday"
+msgstr "Congé pour jour férié facultatif"
+
+#: hrms/hr/doctype/leave_policy_assignment/leave_policy_assignment.py:553
+msgid "Leave policy could not be assigned to the following employees:"
+msgstr "La politique de congé n'a pas pu être attribuée aux employés suivants :"
+
+#. Label of the title (Data) field in DocType 'Leave Policy'
+#: hrms/hr/doctype/leave_policy/leave_policy.json:45
+msgid "Leave Policy Name"
+msgstr "Nom de la politique de congé"
+
+#: hrms/public/js/erpnext/employee_overview.js:581
+msgid "Leave Requests"
+msgstr "Demandes de congé"
+
+#: islands/src/organizational_chart/organizational_chart.vue:63
+msgid "Left to right"
+msgstr "De gauche à droite"
+
+#. Label of the letter_body (Text Editor) field in DocType 'Appointment Letter'
+#. Label of the letter_body (Text Editor) field in DocType 'Appointment Letter
+#. Template'
+#: hrms/hr/doctype/appointment_letter/appointment_letter.json:204
+#: hrms/hr/doctype/appointment_letter_template/appointment_letter_template.json:27
+msgid "Letter Body"
+msgstr "Corps de la lettre"
+
+#. Label of the letter_date (Date) field in DocType 'Appointment Letter'
+#: hrms/hr/doctype/appointment_letter/appointment_letter.json:93
+msgid "Letter Date"
+msgstr "Date de la lettre"
+
+#. Label of the letter_details_section (Section Break) field in DocType
+#. 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:175
+msgid "Letter Details"
+msgstr "Détails de la lettre"
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.js:95
+#, python-brace-format
+msgid "Letter of Appointment - {0}"
+msgstr "Lettre de nomination – {0}"
+
+#. Label of the liability_account (Link) field in DocType 'Salary Component
+#. Account'
+#: hrms/payroll/doctype/salary_component_account/salary_component_account.json:34
+msgid "Liability Account"
+msgstr "Compte de passif"
+
+#. Description of the 'Liability Account' (Link) field in DocType 'Salary
+#. Component Account'
+#: hrms/payroll/doctype/salary_component_account/salary_component_account.json:30
+msgid "Liability account credited for employer contributions. Applicable only for Employer Contribution components, where Account is debited as the expense."
+msgstr "Compte de passif crédité pour les cotisations de l'employeur. Ne s'applique qu'aux composantes de cotisation employeur, dont le compte est débité en charge."
+
+#: islands/src/employee_profile/components/SectionDialog.vue:119
+#, python-brace-format
+msgid "Link {0} title"
+msgstr "Titre du lien {0}"
+
+#: islands/src/employee_profile/components/SectionDialog.vue:124
+#, python-brace-format
+msgid "Link {0} URL"
+msgstr "URL du lien {0}"
+
+#: hrms/overrides/employee_master.py:105
+#, python-brace-format
+msgid "Linked Job Offer {0} was {1}. Please update the Job Offer status if this hire was intended."
+msgstr "L'offre d'emploi liée {0} était {1}. Mettez à jour son statut si cet engagement était prévu."
+
+#: hrms/hr/page/employee_profile/employee_profile.py:639
+msgid "Links must start with http:// or https://"
+msgstr "Les liens doivent commencer par http:// ou https://"
+
+#. Title of an Onboarding Step
+#: hrms/tenure/onboarding_step/view_employee_analytics/view_employee_analytics.json:22
+msgid "Look at your workforce"
+msgstr "Découvrez vos effectifs"
+
+#. Title of an Onboarding Step
+#: hrms/recruitment/onboarding_step/create_job_offer/create_job_offer.json:19
+msgid "Make an offer"
+msgstr "Faire une offre"
+
+#. Title of an Onboarding Step
+#. Title of the Module Onboarding 'Leaves Onboarding'
+#: hrms/hr_setup/onboarding_step/complete_leaves_onboarding/complete_leaves_onboarding.json:19
+#: hrms/leaves/module_onboarding/leaves_onboarding/leaves_onboarding.json:46
+msgid "Manage time off"
+msgstr "Gérer les congés"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:147
+msgid "Manages"
+msgstr "Dirige"
+
+#. Title of an Onboarding Step
+#: hrms/shift_and_attendance/onboarding_step/create_attendance/create_attendance.json:20
+msgid "Mark attendance"
+msgstr "Saisir les présences"
+
+#: hrms/public/js/erpnext/employee_overview.js:457
+msgid "Marked attendance in this period"
+msgstr "Présences saisies sur cette période"
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1065
+msgid "Missing Payment Account"
+msgstr "Compte de paiement manquant"
+
+#. Description of the Onboarding Step 'Give an employee an advance'
+#: hrms/expenses/onboarding_step/create_employee_advance/create_employee_advance.json:5
+msgid "Money paid before the expense, settled later against the claim. See [Employee Advance](https://docs.frappe.io/hr/employee-advance)."
+msgstr "Somme versée avant la dépense, régularisée ensuite sur la note de frais. Voir [Avance versée à l'employé](https://docs.frappe.io/hr/employee-advance)."
+
+#: hrms/public/js/erpnext/employee_overview.js:398
+msgid "Monthly Pay"
+msgstr "Salaire mensuel"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:277
+#, python-brace-format
+msgid "More for {0}"
+msgstr "Plus pour {0}"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:66
+msgid "My team"
+msgstr "Mon équipe"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:59
+#: islands/src/employee_profile/components/AssetsSection.vue:122
+#: islands/src/employee_profile/components/DocumentsSection.vue:165
+msgid "Needed by"
+msgstr "Nécessaire pour le"
+
+#: islands/src/employee_profile/components/BankSection.vue:352
+msgid "New account"
+msgstr "Nouveau compte"
+
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:81
+#: islands/src/employee_profile/components/BankSection.vue:147
+msgid "New bank"
+msgstr "Nouvelle banque"
+
+#. Label of the new_bank_details_section (Section Break) field in DocType 'Bank
+#. Details Change Request'
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.json:81
+msgid "New Bank Details"
+msgstr "Nouvelles coordonnées bancaires"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:314
+msgid "New joiner"
+msgstr "Nouvel arrivant"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:60
+msgid "New joiners"
+msgstr "Nouveaux arrivants"
+
+#: islands/src/organizational_chart/organizational_chart.vue:333
+#, python-brace-format
+msgid "No active employees in {0}"
+msgstr "Aucun employé actif dans {0}"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:348
+msgid "No assets assigned"
+msgstr "Aucun équipement attribué"
+
+#: hrms/public/js/erpnext/employee_overview.js:465
+msgid "No attendance marked in this period"
+msgstr "Aucune présence saisie sur cette période"
+
+#: hrms/hr/doctype/employee_checkin/employee_checkin_list.js:90
+msgid "No check-ins yet"
+msgstr "Aucun enregistrement pour le moment"
+
+#: islands/src/organizational_chart/organizational_chart.vue:336
+msgid "No company found"
+msgstr "Aucune société trouvée"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:104
+msgid "No department"
+msgstr "Aucun département"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:323
+msgid "No documents yet"
+msgstr "Aucun document pour le moment"
+
+#: islands/src/employee_profile/employee_profile.vue:712
+msgid "No emergency contact yet"
+msgstr "Aucun contact d'urgence pour le moment"
+
+#: hrms/public/js/erpnext/employee_overview.js:512
+msgid "No leave allocated"
+msgstr "Aucun congé attribué"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:240
+#: islands/src/organizational_chart/organizational_chart.vue:433
+msgid "No one found"
+msgstr "Aucune personne trouvée"
+
+#: hrms/public/js/erpnext/employee_overview.js:327
+#: hrms/public/js/erpnext/employee_overview.js:337
+#: hrms/public/js/erpnext/employee_overview.js:404
+msgid "No salary slips in this period"
+msgstr "Aucune fiche de salaire sur cette période"
+
+#: islands/src/employee_profile/employee_profile.vue:144
+msgid "None assigned"
+msgstr "Aucun attribué"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:430
+msgid "Not permitted to see this bank account"
+msgstr "Vous n'êtes pas autorisé à voir ce compte bancaire"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:68
+msgid "Not the Custodian"
+msgstr "Pas le responsable"
+
+#: hrms/public/js/erpnext/employee_overview.js:588
+#: hrms/public/js/erpnext/employee_overview.js:598
+msgid "Nothing awaiting approval"
+msgstr "Rien en attente de validation"
+
+#: islands/src/employee_profile/employee_profile.vue:143
+msgid "Nothing due"
+msgstr "Rien d'échu"
+
+#: hrms/public/js/erpnext/employee_overview.js:625
+msgid "Nothing outstanding"
+msgstr "Rien en suspens"
+
+#: hrms/public/js/erpnext/employee_overview.js:606
+msgid "Nothing to reimburse"
+msgstr "Rien à rembourser"
+
+#: islands/src/employee_profile/employee_profile.vue:202
+#: islands/src/employee_profile/employee_profile.vue:344
+msgid "Notice period"
+msgstr "Préavis"
+
+#. Label of the notice_number_of_days (Int) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:370
+msgid "Notice Period (Days)"
+msgstr "Préavis (jours)"
+
+#. Label of the notice_period_during_probation (Int) field in DocType 'Job
+#. Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:363
+msgid "Notice Period During Probation (Days)"
+msgstr "Préavis pendant la période d'essai (jours)"
+
+#. Label of a number card in the Leaves Workspace
+#: hrms/leaves/workspace/leaves/leaves.json:32
+msgid "Number of Employees on Leave (This Month)"
+msgstr "Nombre d'employés en congé (ce mois-ci)"
+
+#. Label of a number card in the Leaves Workspace
+#: hrms/leaves/workspace/leaves/leaves.json:28
+msgid "Number of Employees on Leave (Today)"
+msgstr "Nombre d'employés en congé (aujourd'hui)"
+
+#: hrms/hr/doctype/job_offer/job_offer.js:162
+#, python-brace-format
+msgid "Offer of Employment - {0}"
+msgstr "Offre d'emploi – {0}"
+
+#. Label of the offer_valid_till (Date) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:142
+msgid "Offer Valid Till"
+msgstr "Offre valable jusqu'au"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:31
+msgid "On file"
+msgstr "Au dossier"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:98
 msgid "On submission, attendance will be marked under this shift."
 msgstr "À la validation, la présence sera enregistrée sous cette équipe."
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:93
+#. Title of an Onboarding Step
+#: hrms/tenure/onboarding_step/create_employee_onboarding/create_employee_onboarding.json:20
+msgid "Onboard a new hire"
+msgstr "Intégrer un nouvel employé"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:121
+msgid "Onboarding Activities Pending"
+msgstr "Activités d'intégration en attente"
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:149
+msgid "one (1) day"
+msgstr "un (1) jour"
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:156
+msgid "one (1) month"
+msgstr "un (1) mois"
+
+#. Description of the Onboarding Step 'Appraise an employee'
+#: hrms/performance/onboarding_step/create_appraisal/create_appraisal.json:5
+msgid "One employee's ratings for a cycle. The cycle can create these for everyone in it. See [Appraisal](https://docs.frappe.io/hr/appraisal)."
+msgstr "Évaluations d'un employé pour un cycle. Le cycle peut les créer pour tous ses participants. Voir [Évaluation](https://docs.frappe.io/hr/appraisal)."
+
+#: islands/src/employee_profile/components/PublicProfile.vue:170
+msgid "One line about you, at the top of your profile"
+msgstr "Une phrase sur vous, en haut de votre profil"
+
+#. Label of a number card in the Performance Workspace
+#: hrms/performance/workspace/performance/performance.json:28
+msgid "Ongoing Appraisal Cycles"
+msgstr "Cycles d'évaluation en cours"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:354
+msgid "Only activities added on this onboarding can be removed; skip the others"
+msgstr "Seules les activités ajoutées à cette intégration peuvent être retirées ; ignorez les autres"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:771
+msgid "Only bank details and asset requests can be approved or rejected here"
+msgstr "Seules les coordonnées bancaires et les demandes d'équipement peuvent être validées ou refusées ici"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:751
+msgid "Only bank details and asset requests can be withdrawn here"
+msgstr "Seules les coordonnées bancaires et les demandes d'équipement peuvent être retirées ici"
+
+#: hrms/hr/doctype/interview/interview.py:119
+msgid "Only draft interviews can be rescheduled"
+msgstr "Seuls les entretiens en brouillon peuvent être replanifiés"
+
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:56
+msgid "Only HR can approve or reject a Bank Details Change Request"
+msgstr "Seuls les RH peuvent valider ou refuser une demande de modification des coordonnées bancaires"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:60
+msgid "Only HR can approve or reject an Asset Request"
+msgstr "Seuls les RH peuvent valider ou refuser une demande d'équipement"
+
+#: islands/src/employee_profile/employee_profile.vue:555
+msgid "Only you and HR"
+msgstr "Vous et les RH uniquement"
+
+#: islands/src/employee_profile/employee_profile.vue:606
+msgid "Only you and HR see this"
+msgstr "Vous et les RH uniquement verront ceci"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:761
+msgid "Only your own open requests can be changed"
+msgstr "Seules vos demandes en cours peuvent être modifiées"
+
+#: islands/src/employee_profile/employee_profile.vue:556
+#, python-brace-format
+msgid "Only {0} and HR"
+msgstr "{0} et les RH uniquement"
+
+#: islands/src/employee_profile/employee_profile.vue:607
+#, python-brace-format
+msgid "Only {0} and HR see this"
+msgstr "{0} et les RH uniquement verront ceci"
+
+#. Title of an Onboarding Step
+#: hrms/recruitment/onboarding_step/create_job_opening/create_job_opening.json:20
+msgid "Open a job"
+msgstr "Ouvrir un poste"
+
+#. Description of the Onboarding Step 'Hire your first employee'
+#: hrms/hr_setup/onboarding_step/complete_recruitment_onboarding/complete_recruitment_onboarding.json:5
+msgid "Open a job, add an applicant and make them an offer."
+msgstr "Ouvrez un poste, ajoutez un candidat et faites-lui une offre."
+
+#. Label of an action in the Onboarding Step 'Compare scores across a cycle'
+#: hrms/performance/onboarding_step/view_appraisal_overview/view_appraisal_overview.json:3
+msgid "Open Appraisal Overview"
+msgstr "Ouvrir la vue d'ensemble des évaluations"
+
+#. Label of an action in the Onboarding Step 'Look at your workforce'
+#: hrms/tenure/onboarding_step/view_employee_analytics/view_employee_analytics.json:3
+msgid "Open Employee Analytics"
+msgstr "Ouvrir les statistiques des employés"
+
+#. Label of an action in the Onboarding Step 'Check leave balances'
+#: hrms/leaves/onboarding_step/view_employee_leave_balance/view_employee_leave_balance.json:3
+msgid "Open Employee Leave Balance"
+msgstr "Ouvrir le solde de congés des employés"
+
+#: islands/src/employee_profile/employee_profile.vue:86
+msgid "Open Employee record"
+msgstr "Ouvrir la fiche employé"
+
+#. Label of an action in the Onboarding Step 'Settle employee expenses'
+#: hrms/hr_setup/onboarding_step/complete_expenses_onboarding/complete_expenses_onboarding.json:3
+msgid "Open Expenses"
+msgstr "Ouvrir les notes de frais"
+
+#. Label of an action in the Onboarding Step 'Check each employee's tax'
+#: hrms/tax_and_benefits/onboarding_step/view_income_tax_computation/view_income_tax_computation.json:3
+msgid "Open Income Tax Computation"
+msgstr "Ouvrir le calcul de l'impôt sur le revenu"
+
+#. Label of an action in the Onboarding Step 'Manage time off'
+#: hrms/hr_setup/onboarding_step/complete_leaves_onboarding/complete_leaves_onboarding.json:3
+msgid "Open Leaves"
+msgstr "Ouvrir les congés"
+
+#. Label of an action in the Onboarding Step 'Check the month's attendance'
+#: hrms/shift_and_attendance/onboarding_step/view_monthly_attendance_sheet/view_monthly_attendance_sheet.json:3
+msgid "Open Monthly Attendance Sheet"
+msgstr "Ouvrir la feuille de présences mensuelle"
+
+#. Label of an action in the Onboarding Step 'Run your first payroll'
+#: hrms/hr_setup/onboarding_step/complete_payroll_onboarding/complete_payroll_onboarding.json:3
+msgid "Open Payroll"
+msgstr "Ouvrir la paie"
+
+#. Label of an action in the Onboarding Step 'Review performance'
+#: hrms/hr_setup/onboarding_step/complete_performance_onboarding/complete_performance_onboarding.json:3
+msgid "Open Performance"
+msgstr "Ouvrir la performance"
+
+#: islands/src/organizational_chart/components/EmployeePopover.vue:131
+msgid "Open profile"
+msgstr "Ouvrir le profil"
+
+#. Label of an action in the Onboarding Step 'Hire your first employee'
+#: hrms/hr_setup/onboarding_step/complete_recruitment_onboarding/complete_recruitment_onboarding.json:3
+msgid "Open Recruitment"
+msgstr "Ouvrir le recrutement"
+
+#. Label of an action in the Onboarding Step 'Track hiring against your plan'
+#: hrms/recruitment/onboarding_step/view_recruitment_analytics/view_recruitment_analytics.json:3
+msgid "Open Recruitment Analytics"
+msgstr "Ouvrir les statistiques de recrutement"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:84
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:74
+msgid "Open Request Exists"
+msgstr "Une demande est déjà ouverte"
+
+#. Label of an action in the Onboarding Step 'Review the salary register'
+#: hrms/payroll/onboarding_step/view_salary_register/view_salary_register.json:3
+msgid "Open Salary Register"
+msgstr "Ouvrir le registre des salaires"
+
+#. Label of an action in the Onboarding Step 'Track attendance and shifts'
+#: hrms/hr_setup/onboarding_step/complete_shift_and_attendance_onboarding/complete_shift_and_attendance_onboarding.json:3
+msgid "Open Shift & Attendance"
+msgstr "Ouvrir quarts et présences"
+
+#. Label of an action in the Onboarding Step 'Deduct the right tax'
+#: hrms/hr_setup/onboarding_step/complete_tax_and_benefits_onboarding/complete_tax_and_benefits_onboarding.json:3
+msgid "Open Tax & Benefits"
+msgstr "Ouvrir impôts et avantages"
+
+#. Label of an action in the Onboarding Step 'Welcome and see off employees'
+#: hrms/hr_setup/onboarding_step/complete_tenure_onboarding/complete_tenure_onboarding.json:3
+msgid "Open Tenure"
+msgstr "Ouvrir l'ancienneté"
+
+#. Label of an action in the Onboarding Step 'Pay the employee back'
+#: hrms/expenses/onboarding_step/pay_expense_claim/pay_expense_claim.json:3
+msgid "Open Unpaid Claims"
+msgstr "Ouvrir les notes de frais non remboursées"
+
+#. Label of an action in the Onboarding Step 'See what is still owed'
+#: hrms/expenses/onboarding_step/view_unpaid_expense_claim/view_unpaid_expense_claim.json:3
+msgid "Open Unpaid Expense Claim"
+msgstr "Ouvrir la note de frais non remboursée"
+
+#. Description of the Onboarding Step 'Track hiring against your plan'
+#. Description of a report in the Onboarding Step 'Track hiring against your
+#. plan'
+#: hrms/recruitment/onboarding_step/view_recruitment_analytics/view_recruitment_analytics.json:5
+#: hrms/recruitment/onboarding_step/view_recruitment_analytics/view_recruitment_analytics.json:17
+msgid "Openings, applicants and offers for each designation in a staffing plan."
+msgstr "Postes ouverts, candidats et offres pour chaque désignation d'un plan de dotation."
+
+#: islands/src/organizational_chart/organizational_chart.vue:56
+msgid "Org chart"
+msgstr "Organigramme"
+
+#: islands/src/organizational_chart/components/ChartCanvas.vue:288
+msgid "Org chart. Drag to move, plus and minus to zoom, 0 to fit."
+msgstr "Organigramme. Glissez pour déplacer, plus et moins pour zoomer, 0 pour ajuster."
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:368
+msgid "Pass every activity of this onboarding once to reorder them"
+msgstr "Parcourez chaque activité de cette intégration une fois pour les réordonner"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/create_additional_salary/create_additional_salary.json:19
+msgid "Pay a one-off amount"
+msgstr "Verser un montant ponctuel"
+
+#. Title of an Onboarding Step
+#: hrms/expenses/onboarding_step/pay_expense_claim/pay_expense_claim.json:20
+msgid "Pay the employee back"
+msgstr "Rembourser l'employé"
+
+#. Label of the pay_via_payment_entry (Check) field in DocType 'Leave
+#. Encashment'
+#: hrms/hr/doctype/leave_encashment/leave_encashment.json:200
+msgid "Pay via Payment Entry"
+msgstr "Payer par écriture de paiement"
+
+#: hrms/payroll/doctype/payroll_correction/payroll_correction.py:183
+msgid "payment days"
+msgstr "jours payés"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:328
+msgid "PDF or image. A document you upload for them counts as on file at once."
+msgstr "PDF ou image. Un document que vous téléversez pour lui est aussitôt considéré comme au dossier."
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:329
+msgid "PDF or image. HR checks each upload before it counts as on file."
+msgstr "PDF ou image. Les RH vérifient chaque envoi avant qu'il soit considéré comme au dossier."
+
+#: hrms/public/js/erpnext/employee_overview.js:555
+msgid "Pending Items"
+msgstr "Éléments en attente"
+
+#. Label of the per_cycle (Currency) field in DocType 'Job Offer Component'
+#: hrms/hr/doctype/job_offer_component/job_offer_component.json:28
+msgid "Per Cycle"
+msgstr "Par cycle"
+
+#: hrms/public/js/setup_wizard.js:107
+msgid "Performance Management"
+msgstr "Gestion de la performance"
+
+#: islands/src/employee_profile/employee_profile.vue:170
+#: islands/src/employee_profile/employee_profile.vue:296
+msgid "Permanent address"
+msgstr "Adresse de domicile"
+
+#: islands/src/employee_profile/employee_profile.vue:624
+msgid "Personal details"
+msgstr "Données personnelles"
+
+#: islands/src/employee_profile/employee_profile.vue:167
+#: islands/src/employee_profile/employee_profile.vue:284
+msgid "Personal email"
+msgstr "E-mail personnel"
+
+#. Description of the Onboarding Step 'Pay the employee back'
+#: hrms/expenses/onboarding_step/pay_expense_claim/pay_expense_claim.json:5
+msgid "Pick an approved claim from the list this opens and use Create > Payment on it. The payment is then linked to the claim and marks it paid. See [Expense Claim](https://docs.frappe.io/hr/expense-claim#payment-for-expense-claim)."
+msgstr "Choisissez une note de frais validée dans la liste qui s'ouvre et utilisez Créer > Paiement. Le paiement est alors lié à la note de frais et la marque comme payée. Voir [Note de frais](https://docs.frappe.io/hr/expense-claim#payment-for-expense-claim)."
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:561
+msgid "Pick an enabled print format for Employee Onboarding to send as the NDA"
+msgstr "Choisissez un format d'impression activé pour l'intégration employé, à envoyer comme accord de confidentialité (NDA)"
+
+#. Description of the 'Appointment Letter Template' (Link) field in DocType
+#. 'Appointment Letter'
+#: hrms/hr/doctype/appointment_letter/appointment_letter.json:145
+msgid "Picking a template replaces the letter body with the template's text."
+msgstr "Choisir un modèle remplace le corps de la lettre par le texte du modèle."
+
+#. Title of an Onboarding Step
+#: hrms/tenure/onboarding_step/create_training_program/create_training_program.json:19
+msgid "Plan a training program"
+msgstr "Planifier un programme de formation"
+
+#. Title of an Onboarding Step
+#: hrms/expenses/onboarding_step/create_travel_request/create_travel_request.json:19
+msgid "Plan a work trip"
+msgstr "Planifier un déplacement professionnel"
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.js:108
+#, python-brace-format
+msgid "Please find attached your letter of appointment with {0}, which sets out the terms and conditions of your employment."
+msgstr "Veuillez trouver ci-joint votre lettre de nomination chez {0}, qui précise les conditions de votre emploi."
+
+#: hrms/hr/doctype/job_offer/job_offer.js:191
+msgid "Please review the letter and confirm your acceptance at the earliest."
+msgstr "Veuillez relire la lettre et confirmer votre acceptation dans les meilleurs délais."
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:323
+msgid "Please review the letter, sign the acceptance section and return a copy to us."
+msgstr "Veuillez relire la lettre, signer la partie acceptation et nous en retourner un exemplaire."
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:94
 #, python-brace-format
 msgid "Please select {0}."
 msgstr "Veuillez sélectionner {0}."
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:83
+#: hrms/overrides/employee_payment_entry.py:110
+#, python-brace-format
+msgid "Please set a Default Bank/Cash Account in the Company {0}"
+msgstr "Veuillez définir un compte bancaire/de caisse par défaut dans la société {0}"
+
+#: hrms/overrides/employee_payment_entry.py:102
+#, python-brace-format
+msgid "Please set a {0} on this document, or a Default Bank/Cash Account in the Company {1}"
+msgstr "Veuillez définir un {0} sur ce document, ou un compte bancaire/de caisse par défaut dans la société {1}"
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:775
+#, python-brace-format
+msgid "Please set expense and liability accounts in Salary Component {0}"
+msgstr "Veuillez définir les comptes de charge et de passif dans la composante salariale {0}"
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.js:110
+msgid "Please sign and return a copy of the letter as a token of your acceptance."
+msgstr "Veuillez signer et nous retourner un exemplaire de la lettre pour marquer votre acceptation."
+
+#. Label of the prevent_duplicate_applicant (Check) field in DocType 'Job
+#. Opening'
+#: hrms/hr/doctype/job_opening/job_opening.json:268
+msgid "Prevent Duplicate Applications"
+msgstr "Empêcher les candidatures en double"
+
+#. Label of the printing_tab (Tab Break) field in DocType 'Appointment Letter'
+#. Label of the printing_tab (Tab Break) field in DocType 'Job Offer'
+#: hrms/hr/doctype/appointment_letter/appointment_letter.json:154
+#: hrms/hr/doctype/job_offer/job_offer.json:421
+msgid "Print & Email"
+msgstr "Impression et e-mail"
+
+#. Label of the probation_period_days (Int) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:357
+msgid "Probation Period (Days)"
+msgstr "Période d'essai (jours)"
+
+#: hrms/setup.py:340
+msgid "Profile Sections"
+msgstr "Sections du profil"
+
+#: islands/src/employee_profile/employee_profile.vue:524
+msgid "Profile sections"
+msgstr "Sections du profil"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:601
+msgid "Profile sections must be a list"
+msgstr "Les sections du profil doivent être une liste"
+
+#. Label of the promotion_letter_tab (Tab Break) field in DocType 'Employee
+#. Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:284
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:170
+msgid "Promotion Letter"
+msgstr "Lettre de promotion"
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:284
+#, python-brace-format
+msgid "Promotion to {0}"
+msgstr "Promotion au poste de {0}"
+
+#: islands/src/employee_profile/components/BankSection.vue:172
+#: islands/src/employee_profile/components/BankSection.vue:200
+msgid "Proof added"
+msgstr "Justificatif ajouté"
+
+#. Description of the Onboarding Step 'Submit proof of exemptions'
+#: hrms/tax_and_benefits/onboarding_step/create_employee_tax_exemption_proof_submission/create_employee_tax_exemption_proof_submission.json:5
+msgid "Proof of what was declared, so the exemption counts in the final tax. See [Employee Tax Exemption Proof Submission](https://docs.frappe.io/hr/employee-tax-exemption-proof-submission)."
+msgstr "Justificatif de ce qui a été déclaré, pour que l'exonération soit prise en compte dans l'impôt final. Voir [Justificatif d'exonération fiscale de l'employé](https://docs.frappe.io/hr/employee-tax-exemption-proof-submission)."
+
+#: islands/src/employee_profile/employee_profile.vue:129
+#: islands/src/employee_profile/employee_profile.vue:542
+msgid "Public profile"
+msgstr "Profil public"
+
+#. Description of the Onboarding Step 'Assign it to an employee'
+#: hrms/payroll/onboarding_step/create_salary_structure_assignment/create_salary_structure_assignment.json:5
+msgid "Puts an employee on a salary structure with their base pay from a date. See [Salary Structure Assignment](https://docs.frappe.io/hr/salary-structure-assignment)."
+msgstr "Affecte un employé à une grille salariale avec son salaire de base à partir d'une date. Voir [Attribution de grille salariale](https://docs.frappe.io/hr/salary-structure-assignment)."
+
+#. Description of the Onboarding Step 'Assign a shift'
+#: hrms/shift_and_attendance/onboarding_step/create_shift_assignment/create_shift_assignment.json:5
+msgid "Puts an employee on a shift from a date. See [Shift Assignment](https://docs.frappe.io/hr/shift-assignment)."
+msgstr "Affecte un employé à un quart à partir d'une date. Voir [Affectation de quart](https://docs.frappe.io/hr/shift-assignment)."
+
+#: islands/src/employee_profile/components/PublicProfile.vue:241
+msgid "Read more"
+msgstr "Lire la suite"
+
+#. Option for the 'Status' (Select) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:129
+msgid "Ready to Send"
+msgstr "Prêt à envoyer"
+
+#. Title of an Onboarding Step
+#: hrms/shift_and_attendance/onboarding_step/create_employee_checkin/create_employee_checkin.json:19
+msgid "Record a check-in"
+msgstr "Enregistrer un pointage"
+
+#: islands/src/employee_profile/components/BankSection.vue:258
+msgid "Reject this change?"
+msgstr "Refuser cette modification ?"
+
+#: islands/src/employee_profile/components/BankSection.vue:223
+#, python-brace-format
+msgid "Rejected by {0}: {1}"
+msgstr "Refusé par {0} : {1}"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:227
+#, python-brace-format
+msgid "Rejected on {0}"
+msgstr "Refusé le {0}"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:55
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:50
+msgid "Rejection Reason Missing"
+msgstr "Motif de refus manquant"
+
+#: islands/src/employee_profile/employee_profile.vue:471
+msgid "Remove cover"
+msgstr "Retirer la couverture"
+
+#: islands/src/employee_profile/components/SectionDialog.vue:129
+msgid "Remove link"
+msgstr "Supprimer le lien"
+
+#: islands/src/employee_profile/components/SectionDialog.vue:155
+msgid "Remove photo"
+msgstr "Supprimer la photo"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:355
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "Supprimer {0} ?"
+
+#: hrms/hr/doctype/job_opening/job_opening.js:21
+msgid "Reopen Job Opening"
+msgstr "Rouvrir l'offre d'emploi"
+
+#: hrms/payroll/doctype/salary_structure/salary_structure.py:102
+msgid "Repeated Salary Component"
+msgstr "Composante salariale répétée"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:85
+msgid "Replace for them"
+msgstr "Remplacer pour lui"
+
+#: islands/src/employee_profile/components/BankSection.vue:89
+#, python-brace-format
+msgid "Replaces {0}"
+msgstr "Remplace {0}"
+
+#: hrms/public/js/utils/employee_quick_entry.js:14
+msgid "Reports to and branch"
+msgstr "Responsable hiérarchique et succursale"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:356
+msgid "Request an asset"
+msgstr "Demander un équipement"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:253
+msgid "Request asset"
+msgstr "Demander un équipement"
+
+#. Title of an Onboarding Step
+#: hrms/shift_and_attendance/onboarding_step/create_attendance_request/create_attendance_request.json:19
+msgid "Request attendance"
+msgstr "Demander une présence"
+
+#: islands/src/employee_profile/components/BankSection.vue:318
+msgid "Request change"
+msgstr "Demander une modification"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:775
+msgid "Request Closed"
+msgstr "Demande clôturée"
+
+#: frontend/src/views/Home.vue:54
+msgid "Request Compensatory Leave"
+msgstr "Demander un congé compensatoire"
+
+#. Label of the is_required (Check) field in DocType 'Employee Document Type'
+#: hrms/hr/doctype/employee_document_type/employee_document_type.json:33
+msgid "Required from Every Employee"
+msgstr "Exigé de chaque employé"
+
+#: hrms/hr/doctype/job_offer/job_offer.js:151
+msgid "Resend Offer Letter"
+msgstr "Renvoyer la lettre d'offre"
+
+#: islands/src/organizational_chart/components/ChartCanvas.vue:339
+msgid "Reset to 100%"
+msgstr "Réinitialiser à 100 %"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:216
+msgid "Return approved"
+msgstr "Retour validé"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:210
+msgid "Return rejected"
+msgstr "Retour refusé"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:221
+msgid "Return requested"
+msgstr "Retour demandé"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:437
+#, python-brace-format
+msgid "Return {0}"
+msgstr "Retourner {0}"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:91
+#, python-brace-format
+msgid "Returns {0}"
+msgstr "Retourne {0}"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:465
+msgid "Review asset request"
+msgstr "Examiner la demande d'équipement"
+
+#. Title of an Onboarding Step
+#. Title of the Module Onboarding 'Performance Onboarding'
+#: hrms/hr_setup/onboarding_step/complete_performance_onboarding/complete_performance_onboarding.json:19
+#: hrms/performance/module_onboarding/performance_onboarding/performance_onboarding.json:50
+msgid "Review performance"
+msgstr "Examiner la performance"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:464
+msgid "Review return request"
+msgstr "Examiner la demande de retour"
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/view_salary_register/view_salary_register.json:22
+msgid "Review the salary register"
+msgstr "Examiner le registre des salaires"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:412
+#, python-brace-format
+msgid "Review {0}"
+msgstr "Examiner {0}"
+
+#. Label of the revised_base (Currency) field in DocType 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:266
+msgid "Revised Base"
+msgstr "Base révisée"
+
+#. Label of the ctc_breakup (Table) field in DocType 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:158
+msgid "Revised CTC Break-up"
+msgstr "Ventilation du CTC révisé"
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:184
+#: hrms/hr/doctype/employee_promotion/employee_promotion.py:63
+#, python-brace-format
+msgid "Revised CTC set to {0}, the closest this salary structure can produce."
+msgstr "CTC révisé fixé à {0}, le montant le plus proche que cette grille salariale permet d'obtenir."
+
+#. Label of the revised_salary_section (Section Break) field in DocType
+#. 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:273
+msgid "Revised Salary"
+msgstr "Salaire révisé"
+
+#. Label of the revised_salary_structure_assignment (HTML) field in DocType
+#. 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:241
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:283
+msgid "Revised Salary Structure Assignment"
+msgstr "Attribution de grille salariale révisée"
+
+#: islands/src/organizational_chart/organizational_chart.vue:63
+msgid "Right to left"
+msgstr "De droite à gauche"
+
+#. Label of the role_and_joining_tab (Tab Break) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:78
+msgid "Role & Joining"
+msgstr "Fonction et entrée"
+
+#. Description of the 'Job Offer' (Link) field in DocType 'Appointment Letter'
+#: hrms/hr/doctype/appointment_letter/appointment_letter.json:46
+msgid "Role, pay, leave, probation and notice print from this offer."
+msgstr "La fonction, le salaire, les congés, la période d'essai et le préavis sont repris de cette offre à l'impression."
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:572
+#, python-brace-format
+msgid "Row #{0}: {1} cannot be required for creating the employee"
+msgstr "Ligne n°{0} : {1} ne peut pas être exigé pour la création de l'employé"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:553
+#, python-brace-format
+msgid "Row #{0}: {1} is already on {2}"
+msgstr "Ligne n°{0} : {1} figure déjà sur {2}"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:579
+#, python-brace-format
+msgid "Row #{0}: {1} needs the employee, so it cannot be required for creating the employee"
+msgstr "Ligne n°{0} : {1} nécessite l'employé, il ne peut donc pas être exigé pour la création de l'employé"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:613
+#, python-brace-format
+msgid "Row {0}: {1}, {2} and {3} are required against advance {4}."
+msgstr "Ligne {0} : {1}, {2} et {3} sont obligatoires pour l'avance {4}."
+
+#. Title of an Onboarding Step
+#: hrms/payroll/onboarding_step/create_payroll_entry/create_payroll_entry.json:19
+msgid "Run payroll"
+msgstr "Lancer la paie"
+
+#. Title of an Onboarding Step
+#. Title of the Module Onboarding 'Payroll Onboarding'
+#: hrms/hr_setup/onboarding_step/complete_payroll_onboarding/complete_payroll_onboarding.json:19
+#: hrms/payroll/module_onboarding/payroll_onboarding/payroll_onboarding.json:46
+msgid "Run your first payroll"
+msgstr "Lancez votre première paie"
+
+#: islands/src/employee_profile/components/BankSection.vue:305
+#: islands/src/employee_profile/employee_profile.vue:142
+msgid "Salary account"
+msgstr "Compte de salaire"
+
+#: hrms/public/js/utils/employee_quick_entry.js:18
+msgid "Salary and bank"
+msgstr "Salaire et banque"
+
+#: islands/src/employee_profile/components/BankSection.vue:251
+#, python-brace-format
+msgid "Salary goes to {0} from the next payroll."
+msgstr "Le salaire sera versé sur {0} dès la prochaine paie."
+
+#: islands/src/employee_profile/components/BankSection.vue:347
+msgid "Salary is paid into this account."
+msgstr "Le salaire est versé sur ce compte."
+
+#: islands/src/employee_profile/components/BankSection.vue:260
+#, python-brace-format
+msgid "Salary keeps going to {0}."
+msgstr "Le salaire continue d'être versé sur {0}."
+
+#: islands/src/employee_profile/components/BankSection.vue:183
+#: islands/src/employee_profile/components/BankSection.vue:215
+msgid "Salary moves to the new account"
+msgstr "Le salaire passe sur le nouveau compte"
+
+#: hrms/public/js/erpnext/employee_overview.js:231
+msgid "Salary slips, attendance, leaves and expense claims for this employee will show up here."
+msgstr "Les fiches de salaire, présences, congés et notes de frais de cet employé apparaîtront ici."
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.py:142
+#: hrms/hr/doctype/employee_promotion/employee_promotion.py:173
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:169
+msgid "Salary Structure Assignment Exists"
+msgstr "Une attribution de grille salariale existe déjà"
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:84
+#, python-brace-format
+msgid "Salary Structure Assignment {0} is a draft. Submit it so payroll uses the revised salary."
+msgstr "L'attribution de grille salariale {0} est un brouillon. Validez-la pour que la paie utilise le salaire révisé."
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.py:170
+#, python-brace-format
+msgid "Salary Structure Assignment {0} is already created for this promotion"
+msgstr "L'attribution de grille salariale {0} existe déjà pour cette promotion"
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.py:137
+#, python-brace-format
+msgid "Salary Structure Assignment {0} starts on {1}, on or after the Promotion Date. Cancel it or change the Promotion Date."
+msgstr "L'attribution de grille salariale {0} commence le {1}, à la date de promotion ou après. Annulez-la ou modifiez la date de promotion."
+
+#: islands/src/employee_profile/components/CardEditor.vue:235
+#: islands/src/employee_profile/employee_profile.vue:174
+msgid "Same as current address"
+msgstr "Identique à l'adresse actuelle"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:195
+msgid "Say what is wrong, so they can fix it"
+msgstr "Dites ce qui ne va pas, pour qu'ils puissent le corriger"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:782
+#, python-brace-format
+msgid "Say why the request is rejected, so {0} knows"
+msgstr "Dites pourquoi la demande est refusée, pour que {0} le sache"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:145
+#: islands/src/employee_profile/components/BankSection.vue:274
+msgid "Say why, so they know what to do next"
+msgstr "Dites pourquoi, pour qu'ils sachent quoi faire ensuite"
+
+#. Title of an Onboarding Step
+#: hrms/tenure/onboarding_step/create_training_event/create_training_event.json:19
+msgid "Schedule a training"
+msgstr "Planifier une formation"
+
+#. Title of an Onboarding Step
+#: hrms/recruitment/onboarding_step/create_interview/create_interview.json:19
+msgid "Schedule an interview"
+msgstr "Planifier un entretien"
+
+#. Label of an action in the Onboarding Step 'Schedule an interview'
+#: hrms/hr/doctype/job_applicant/job_applicant.js:81
+#: hrms/hr/doctype/job_applicant/job_applicant.js:152
+#: hrms/recruitment/onboarding_step/create_interview/create_interview.json:3
+msgid "Schedule Interview"
+msgstr "Planifier l'entretien"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:150
+msgid "Search name, role or office"
+msgstr "Rechercher un nom, une fonction ou un bureau"
+
+#. Label of the section_type (Select) field in DocType 'Employee Profile
+#. Section'
+#: hrms/hr/doctype/employee_profile_section/employee_profile_section.json:20
+msgid "Section Type"
+msgstr "Type de section"
+
+#. Title of an Onboarding Step
+#: hrms/expenses/onboarding_step/view_unpaid_expense_claim/view_unpaid_expense_claim.json:22
+msgid "See what is still owed"
+msgstr "Voir ce qui reste dû"
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:493
+msgid "Select Payment Account"
+msgstr "Sélectionner le compte de paiement"
+
+#. Title of an Onboarding Step
+#: hrms/recruitment/onboarding_step/create_appointment_letter/create_appointment_letter.json:19
+msgid "Send an appointment letter"
+msgstr "Envoyer une lettre de nomination"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:373
+#: islands/src/employee_profile/components/AssetsSection.vue:446
+#: islands/src/employee_profile/components/BankSection.vue:334
+#: islands/src/employee_profile/components/BankSection.vue:355
+#: islands/src/employee_profile/components/BankSection.vue:366
+msgid "Send to HR"
+msgstr "Envoyer aux RH"
+
+#. Title of an Onboarding Step
+#: hrms/performance/onboarding_step/create_goal/create_goal.json:19
+msgid "Set a goal"
+msgstr "Fixer un objectif"
+
+#. Description of the 'Is Summary' (Check) field in DocType 'Job Offer
+#. Component'
+#: hrms/hr/doctype/job_offer_component/job_offer_component.json:50
+msgid "Set by the system on total rows. A row added by hand is a component."
+msgstr "Défini automatiquement sur les lignes de total. Une ligne ajoutée à la main est une composante."
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1062
+#, python-brace-format
+msgid "Set the Payment Account in {0} before making the bank entry"
+msgstr "Définissez le compte de paiement dans {0} avant de créer l'écriture bancaire"
+
+#. Description of the Onboarding Step 'Deduct the right tax'
+#: hrms/hr_setup/onboarding_step/complete_tax_and_benefits_onboarding/complete_tax_and_benefits_onboarding.json:5
+msgid "Set the payroll period and tax slabs, and record what employees declare."
+msgstr "Définissez la période de paie et les barèmes d'impôt, et enregistrez ce que déclarent les employés."
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.py:167
+msgid "Set the Salary Structure and Revised Base first"
+msgstr "Définissez d'abord la grille salariale et la base révisée"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:49
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:44
+msgid "Set the status to Open, or discard the request to cancel it"
+msgstr "Passez le statut à Ouvert, ou supprimez la demande pour l'annuler"
+
+#. Title of an Onboarding Step
+#: hrms/tax_and_benefits/onboarding_step/create_gratuity_rule/create_gratuity_rule.json:19
+msgid "Set up a gratuity rule"
+msgstr "Configurer une règle de gratification"
+
+#. Description of the Onboarding Step 'Review performance'
+#: hrms/hr_setup/onboarding_step/complete_performance_onboarding/complete_performance_onboarding.json:5
+msgid "Set up what employees are measured on and run an appraisal cycle."
+msgstr "Définissez les critères d'évaluation des employés et lancez un cycle d'évaluation."
+
+#. Title of an Onboarding Step
+#: hrms/leaves/onboarding_step/create_holiday_list/create_holiday_list.json:19
+msgid "Set your holidays"
+msgstr "Définissez vos jours fériés"
+
+#. Description of the Onboarding Step 'Manage time off'
+#: hrms/hr_setup/onboarding_step/complete_leaves_onboarding/complete_leaves_onboarding.json:5
+msgid "Set your holidays and leave types, give leave and approve a request."
+msgstr "Définissez vos jours fériés et types de congé, accordez un congé et validez une demande."
+
+#. Title of an Onboarding Step
+#: hrms/tax_and_benefits/onboarding_step/create_payroll_period/create_payroll_period.json:19
+msgid "Set your payroll period"
+msgstr "Définissez votre période de paie"
+
+#. Title of the Module Onboarding 'Expenses Onboarding'
+#. Title of an Onboarding Step
+#: hrms/expenses/module_onboarding/expenses_onboarding/expenses_onboarding.json:42
+#: hrms/hr_setup/onboarding_step/complete_expenses_onboarding/complete_expenses_onboarding.json:19
+msgid "Settle employee expenses"
+msgstr "Régler les notes de frais des employés"
+
+#. Label of a Sidebar Item
+#: hrms/shift_and_attendance/sidebar/shift_&_attendance/shift_&_attendance.json:144
+msgid "Shift Assignments"
+msgstr "Affectations de quart"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:84
 msgid "Shift Not Assigned"
 msgstr "Équipe non affectée"
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:86
+#. Label of a Sidebar Item
+#: hrms/shift_and_attendance/sidebar/shift_&_attendance/shift_&_attendance.json:220
+msgid "Shift Setup"
+msgstr "Configuration des quarts"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:87
 #, python-brace-format
 msgid "Shift {0} is not assigned to Employee {1} for this period."
 msgstr "L'équipe {0} n'est pas affectée à l'employé {1} pour cette période."
+
+#: hrms/payroll/report/salary_register/salary_register.js:95
+msgid "Show Employer Contributions"
+msgstr "Afficher les cotisations employeur"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:200
+msgid "Show mobile"
+msgstr "Afficher le portable"
+
+#. Label of the show_org_chart_to_all_employees (Check) field in DocType 'HR
+#. Settings'
+#: hrms/hr/doctype/hr_settings/hr_settings.json:396
+msgid "Show Organizational Chart to All Employees"
+msgstr "Afficher l'organigramme à tous les employés"
+
+#: islands/src/organizational_chart/components/EmployeePopover.vue:146
+#: islands/src/organizational_chart/components/EmployeePopover.vue:149
+msgid "Show team"
+msgstr "Afficher l'équipe"
+
+#: islands/src/organizational_chart/components/TeamToggle.vue:18
+#, python-brace-format
+msgid "Show the team of {0}"
+msgstr "Afficher l'équipe de {0}"
+
+#. Label of the signature (Attach Image) field in DocType 'Appointment Letter'
+#: hrms/hr/doctype/appointment_letter/appointment_letter.json:187
+msgid "Sign to show on appointment letter"
+msgstr "Signature à afficher sur la lettre de nomination"
+
+#. Label of the signature (Attach Image) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:456
+msgid "Sign to show on offer letter"
+msgstr "Signature à afficher sur l'offre d'emploi"
+
+#. Label of the signature (Attach Image) field in DocType 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:190
+msgid "Sign to show on promotion letter"
+msgstr "Signature à afficher sur la lettre de promotion"
+
+#. Description of the Onboarding Step 'Add an applicant'
+#: hrms/recruitment/onboarding_step/create_job_applicant/create_job_applicant.json:5
+msgid "Someone who applied for a job opening. Applications from the job portal arrive here. See [Job Applicant](https://docs.frappe.io/hr/job-applicant)."
+msgstr "Personne ayant postulé à un poste à pourvoir. Les candidatures déposées sur le portail d'emploi arrivent ici. Voir [Candidat à l'emploi](https://docs.frappe.io/hr/job-applicant)."
+
+#: hrms/public/js/erpnext/employee_overview.js:242
+msgid "Something went wrong while loading this employee's activity."
+msgstr "Une erreur s'est produite lors du chargement de l'activité de cet employé."
+
+#: hrms/hr/doctype/appointment_letter_template/appointment_letter_template.py:37
+msgid "Standard Appointment Letter"
+msgstr "Lettre de nomination standard"
+
+#. Title of an Onboarding Step
+#: hrms/performance/onboarding_step/create_appraisal_cycle/create_appraisal_cycle.json:19
+msgid "Start an appraisal cycle"
+msgstr "Lancer un cycle d'évaluation"
+
+#. Label of an action in the Onboarding Step 'Onboard a new hire'
+#: hrms/tenure/onboarding_step/create_employee_onboarding/create_employee_onboarding.json:3
+msgid "Start Onboarding"
+msgstr "Lancer l'accueil"
+
+#. Label of an action in the Onboarding Step 'Handle an exit'
+#: hrms/tenure/onboarding_step/create_employee_separation/create_employee_separation.json:3
+msgid "Start Separation"
+msgstr "Lancer le départ"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:444
+msgid "Status must be In Progress or Stuck"
+msgstr "Le statut doit être « En cours » ou « Bloqué »"
+
+#. Title of an Onboarding Step
+#: hrms/tax_and_benefits/onboarding_step/create_employee_tax_exemption_proof_submission/create_employee_tax_exemption_proof_submission.json:19
+msgid "Submit proof of exemptions"
+msgstr "Remettre les justificatifs d'exonération"
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.py:165
+msgid "Submit the Employee Promotion before creating a Salary Structure Assignment"
+msgstr "Validez la promotion de l'employé avant de créer une attribution de grille salariale"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:395
+msgid "Submit the onboarding to start its activities"
+msgstr "Validez l'accueil pour lancer ses activités"
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:80
+msgid "Submit this promotion to create its Salary Structure Assignment."
+msgstr "Validez cette promotion pour créer son attribution de grille salariale."
 
 #. Name of a DocType
 #: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:132
 msgid "Swiss Additional Contribution"
 msgstr "Cotisation supplémentaire suisse"
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:130
+#: islands/src/employee_profile/components/AssetsSection.vue:311
+msgid "Take back"
+msgstr "Reprendre"
+
+#: hrms/payroll/utils.py:307
+msgid "Take Home* (Income Tax applicable as per IT Act)"
+msgstr "Salaire net* (impôt sur le revenu applicable selon la loi)"
+
+#: hrms/public/js/erpnext/employee_overview.js:523
+msgid "Taken"
+msgstr "Pris"
+
+#. Label of a Sidebar Item
+#: hrms/tax_and_benefits/sidebar/tax_&_benefits/tax_&_benefits.json:246
+msgid "Tax & Exemption Setup"
+msgstr "Configuration fiscale et exonérations"
+
+#. Label of a number card in the Tax & Benefits Workspace
+#: hrms/tax_and_benefits/workspace/tax_&_benefits/tax_&_benefits.json:36
+msgid "Tax Exemption Proofs (This Year)"
+msgstr "Justificatifs d'exonération fiscale (cette année)"
+
+#. Description of the Onboarding Step 'Check each employee's tax'
+#. Description of a report in the Onboarding Step 'Check each employee's tax'
+#: hrms/tax_and_benefits/onboarding_step/view_income_tax_computation/view_income_tax_computation.json:5
+#: hrms/tax_and_benefits/onboarding_step/view_income_tax_computation/view_income_tax_computation.json:17
+msgid "Taxable income, exemptions and tax for each employee in a payroll period."
+msgstr "Revenu imposable, exonérations et impôt de chaque employé pour une période de paie."
+
+#. Label of the terms_of_appointment_tab (Tab Break) field in DocType
+#. 'Appointment Letter'
+#: hrms/hr/doctype/appointment_letter/appointment_letter.json:113
+msgid "Terms of Appointment"
+msgstr "Conditions d'engagement"
+
+#: hrms/payroll/doctype/additional_salary/additional_salary.py:272
+#, python-brace-format
+msgid "The amount exceeds the available balance for Employee Advance {0}. Available amount for return: {1}."
+msgstr "Le montant dépasse le solde disponible de l'avance employé {0}. Montant encore restituable : {1}."
+
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2756
+#, python-brace-format
+msgid "The Assigned Salary Structure {0} for the employee {1} does not have a Salary Component configured for Salary Slip based on Timesheet."
+msgstr "La grille salariale {0} affectée à l'employé {1} ne comporte pas de composante salariale configurée pour la fiche de salaire basée sur la feuille de temps."
+
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2750
+#, python-brace-format
+msgid "The Assigned Salary Structure {0} for the employee {1} is not configured for Salary Slip based on Timesheet."
+msgstr "La grille salariale {0} affectée à l'employé {1} n'est pas configurée pour la fiche de salaire basée sur la feuille de temps."
+
+#: islands/src/organizational_chart/organizational_chart.vue:299
+msgid "The chart could not be exported. Try again, or with fewer teams open."
+msgstr "L'organigramme n'a pas pu être exporté. Réessayez, ou ouvrez moins d'équipes."
+
+#. Description of the Onboarding Step 'Give an employee leave'
+#: hrms/leaves/onboarding_step/create_leave_allocation/create_leave_allocation.json:5
+msgid "The days an employee can take of a leave type in a period. See [Leave Allocation](https://docs.frappe.io/hr/leave-allocation)."
+msgstr "Le nombre de jours qu'un employé peut prendre d'un type de congé sur une période. Voir [Attribution de congés](https://docs.frappe.io/hr/leave-allocation)."
+
+#. Description of the Onboarding Step 'Build a salary structure'
+#: hrms/payroll/onboarding_step/create_salary_structure/create_salary_structure.json:5
+msgid "The earnings and deductions that make up a salary, and how each is calculated. See [Salary Structure](https://docs.frappe.io/hr/salary-structure)."
+msgstr "Les gains et retenues qui composent un salaire, et leur mode de calcul. Voir [Grille salariale](https://docs.frappe.io/hr/salary-structure)."
+
+#: islands/src/employee_profile/components/BankSection.vue:261
+msgid "The employee can send their bank details again."
+msgstr "L'employé peut à nouveau transmettre ses coordonnées bancaires."
+
+#: islands/src/employee_profile/components/AssetsSection.vue:480
+#: islands/src/employee_profile/components/DocumentsSection.vue:439
+msgid "The employee sees this"
+msgstr "L'employé voit ceci"
+
+#: islands/src/employee_profile/utils.js:19
+msgid "The file could not be uploaded"
+msgstr "Le fichier n'a pas pu être téléversé"
+
+#. Description of the Onboarding Step 'Set your payroll period'
+#: hrms/tax_and_benefits/onboarding_step/create_payroll_period/create_payroll_period.json:5
+msgid "The financial year that tax is calculated over. See [Payroll Period](https://docs.frappe.io/hr/payroll-period)."
+msgstr "L'exercice financier sur lequel l'impôt est calculé. Voir [Période de paie](https://docs.frappe.io/hr/payroll-period)."
+
+#. Description of the Onboarding Step 'Send an appointment letter'
+#: hrms/recruitment/onboarding_step/create_appointment_letter/create_appointment_letter.json:5
+msgid "The formal letter that confirms the role and its terms. See [Appointment Letter](https://docs.frappe.io/hr/appointment-letter)."
+msgstr "La lettre officielle qui confirme le poste et ses conditions. Voir [Lettre de nomination](https://docs.frappe.io/hr/appointment-letter)."
+
+#. Description of the Onboarding Step 'Declare tax exemptions'
+#: hrms/tax_and_benefits/onboarding_step/create_employee_tax_exemption_declaration/create_employee_tax_exemption_declaration.json:5
+msgid "The investments and expenses an employee plans to claim against tax. See [Employee Tax Exemption Declaration](https://docs.frappe.io/hr/employee-tax-exemption-declaration)."
+msgstr "Les investissements et dépenses que l'employé prévoit de déduire de ses impôts. Voir [Déclaration d'exemption fiscale de l'employé](https://docs.frappe.io/hr/employee-tax-exemption-declaration)."
+
+#. Description of the Onboarding Step 'Build an appraisal template'
+#: hrms/performance/onboarding_step/create_appraisal_template/create_appraisal_template.json:5
+msgid "The KRAs and rating criteria for a role, with their weightage. See [Appraisal Template](https://docs.frappe.io/hr/appraisal-template)."
+msgstr "Les objectifs clés et critères d'évaluation d'un poste, avec leur pondération. Voir [Modèle d'évaluation](https://docs.frappe.io/hr/appraisal-template)."
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:404
+msgid "The onboarding is cancelled"
+msgstr "L'accueil est annulé"
+
+#. Description of the Onboarding Step 'Add your employees'
+#: hrms/hr_setup/onboarding_step/create_employee/create_employee.json:5
+msgid "The people you manage, with their joining date, department and reporting manager. See [Employee](https://docs.frappe.io/hr/employee)."
+msgstr "Les personnes que vous dirigez, avec leur date d'entrée, leur service et leur responsable. Voir [Employé](https://docs.frappe.io/hr/employee)."
+
+#: hrms/hr/utils.py:208
+#, python-brace-format
+msgid "The period from {0} to {1} cannot be longer than {2} days."
+msgstr "La période du {0} au {1} ne peut pas dépasser {2} jours."
+
+#. Description of the Onboarding Step 'Start an appraisal cycle'
+#: hrms/performance/onboarding_step/create_appraisal_cycle/create_appraisal_cycle.json:5
+msgid "The review period, and the employees and templates in it. See [Appraisal Cycle](https://docs.frappe.io/hr/appraisal-cycle)."
+msgstr "La période d'évaluation, ainsi que les employés et les modèles qui y figurent. Voir [Cycle d'évaluation](https://docs.frappe.io/hr/appraisal-cycle)."
+
+#. Description of the Onboarding Step 'Write an onboarding checklist'
+#: hrms/tenure/onboarding_step/create_employee_onboarding_template/create_employee_onboarding_template.json:5
+msgid "The tasks to finish when someone joins, reused for every new hire. See [Employee Onboarding](https://docs.frappe.io/hr/employee-onboarding)."
+msgstr "Les tâches à accomplir à l'arrivée d'un employé, réutilisées pour chaque nouvelle embauche. Voir [Accueil de l'employé](https://docs.frappe.io/hr/employee-onboarding)."
+
+#. Description of the Onboarding Step 'Add income tax slabs'
+#: hrms/tax_and_benefits/onboarding_step/create_income_tax_slab/create_income_tax_slab.json:5
+msgid "The tax rate for each range of income. See [Income Tax Slab](https://docs.frappe.io/hr/income-tax-slab)."
+msgstr "Le taux d'imposition pour chaque tranche de revenu. Voir [Barème de l'impôt sur le revenu](https://docs.frappe.io/hr/income-tax-slab)."
+
+#. Description of the Onboarding Step 'Make an offer'
+#: hrms/recruitment/onboarding_step/create_job_offer/create_job_offer.json:5
+msgid "The terms you offer the applicant. Submit it once they accept. See [Job Offer](https://docs.frappe.io/hr/job-offer)."
+msgstr "Les conditions proposées au candidat. Validez-la dès qu'il l'accepte. Voir [Offre d'emploi](https://docs.frappe.io/hr/job-offer)."
+
+#. Description of the Onboarding Step 'Set your holidays'
+#: hrms/leaves/onboarding_step/create_holiday_list/create_holiday_list.json:5
+msgid "The weekly offs and public holidays your employees get. See [Holiday List](https://docs.frappe.io/hr/holiday-list)."
+msgstr "Les jours de repos hebdomadaires et les jours fériés de vos employés. Voir [Liste des jours fériés](https://docs.frappe.io/hr/holiday-list)."
+
+#: islands/src/employee_profile/components/PublicProfile.vue:123
+msgid "Things I wrote"
+msgstr "Ce que j'ai écrit"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.py:93
+msgid "This job opening is not accepting applications"
+msgstr "Ce poste à pourvoir n'accepte plus de candidatures"
+
+#: hrms/hr/doctype/job_offer/job_offer.js:189
+#, python-brace-format
+msgid "This offer is valid until {0}. Please review the letter and confirm your acceptance by then."
+msgstr "Cette offre est valable jusqu'au {0}. Veuillez relire la lettre et confirmer votre acceptation avant cette date."
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:108
+msgid "this onboarding"
+msgstr "cet accueil"
+
+#: islands/src/organizational_chart/organizational_chart.vue:214
+msgid "This person is not in this chart"
+msgstr "Cette personne ne figure pas dans cet organigramme"
+
+#: hrms/overrides/employee_master.py:195
+msgid "Timeline data is only available for Employee"
+msgstr "Les données de la chronologie ne sont disponibles que pour un employé"
+
+#: hrms/hr/page/organizational_chart/organizational_chart.py:150
+msgid "Too Many Employees"
+msgstr "Trop d'employés"
+
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2823
+msgid "Too Many Salary Slips"
+msgstr "Trop de fiches de salaire"
+
+#: hrms/payroll/doctype/salary_withholding/salary_withholding.py:69
+msgid "Too Many Withholding Cycles"
+msgstr "Trop de cycles de retenue"
+
+#: islands/src/organizational_chart/organizational_chart.vue:60
+msgid "Top to bottom"
+msgstr "De haut en bas"
+
+#. Label of the ctc (Currency) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:267 hrms/payroll/utils.py:304
+msgid "Total Cost to Company (CTC)"
+msgstr "Coût total pour l'entreprise (CTC)"
+
+#: hrms/payroll/utils.py:302
+msgid "Total Cost to Company (CTC)* (Includes Statutory Contributions)"
+msgstr "Coût total pour l'entreprise (CTC)* (cotisations légales comprises)"
+
+#: hrms/payroll/report/salary_register/salary_register.py:324
+msgid "Total Employer Contribution"
+msgstr "Total des cotisations employeur"
+
+#. Title of an Onboarding Step
+#. Title of the Module Onboarding 'Shift and Attendance Onboarding'
+#: hrms/hr_setup/onboarding_step/complete_shift_and_attendance_onboarding/complete_shift_and_attendance_onboarding.json:19
+#: hrms/shift_and_attendance/module_onboarding/shift_and_attendance_onboarding/shift_and_attendance_onboarding.json:46
+msgid "Track attendance and shifts"
+msgstr "Suivre les présences et les quarts"
+
+#. Title of an Onboarding Step
+#: hrms/recruitment/onboarding_step/view_recruitment_analytics/view_recruitment_analytics.json:22
+msgid "Track hiring against your plan"
+msgstr "Suivre les embauches par rapport à votre plan"
+
+#. Description of the Onboarding Step 'Welcome and see off employees'
+#: hrms/hr_setup/onboarding_step/complete_tenure_onboarding/complete_tenure_onboarding.json:5
+msgid "Track the joining tasks for a new hire and the exit tasks when someone leaves."
+msgstr "Suivre les tâches d'arrivée d'un nouvel employé et les tâches de départ lorsqu'un employé quitte l'entreprise."
+
+#. Description of the Onboarding Step 'Handle an exit'
+#: hrms/tenure/onboarding_step/create_employee_separation/create_employee_separation.json:5
+msgid "Tracks the exit tasks when an employee leaves. Submit it once they are done. See [Employee Separation](https://docs.frappe.io/hr/employee-separation)."
+msgstr "Suit les tâches de départ lorsqu'un employé quitte l'entreprise. Validez-le une fois terminé. Voir [Départ de l'employé](https://docs.frappe.io/hr/employee-separation)."
+
+#. Description of the Onboarding Step 'Onboard a new hire'
+#: hrms/tenure/onboarding_step/create_employee_onboarding/create_employee_onboarding.json:5
+msgid "Tracks the joining tasks for one new employee. Submit it once they are done. See [Employee Onboarding](https://docs.frappe.io/hr/employee-onboarding)."
+msgstr "Suit les tâches d'arrivée d'un nouvel employé. Validez-le une fois terminé. Voir [Accueil de l'employé](https://docs.frappe.io/hr/employee-onboarding)."
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:312
+#, python-brace-format
+msgid "Unknown activity {0}"
+msgstr "Activité inconnue {0}"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:617
+msgid "Unknown profile section"
+msgstr "Section de profil inconnue"
+
+#: hrms/hr/doctype/attendance/attendance.py:389
+msgid "Unmarked days must be a list of dates."
+msgstr "Les jours non marqués doivent être une liste de dates."
+
+#: hrms/overrides/employee_master.py:130
+#, python-brace-format
+msgid "Updated the status of Job Offer {0} for {1} to {2}"
+msgstr "Le statut de l'offre d'emploi {0} pour {1} a été mis à jour vers {2}"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:85
+msgid "Upload for them"
+msgstr "Téléverser à leur place"
+
+#. Description of the 'Letter Body' (Text Editor) field in DocType 'Appointment
+#. Letter Template'
+#: hrms/hr/doctype/appointment_letter_template/appointment_letter_template.json:24
+msgid "Use placeholders like {{ ctc }} or {{ appointment_date }}."
+msgstr "Utilisez des marqueurs comme {{ ctc }} ou {{ appointment_date }}."
+
+#. Description of the 'Letter Body' (Text Editor) field in DocType 'Appointment
+#. Letter'
+#: hrms/hr/doctype/appointment_letter/appointment_letter.json:201
+msgid "Use placeholders like {{ ctc }} or {{ appointment_date }}. The Print & Email preview shows the real values."
+msgstr "Utilisez des marqueurs comme {{ ctc }} ou {{ appointment_date }}. L'aperçu Impression et e-mail affiche les valeurs réelles."
+
+#: hrms/public/js/utils/index.js:211
+msgid "User denied location prompt. Please allow access to your location in your browser settings and try again."
+msgstr "L'accès à votre position a été refusé. Autorisez l'accès à votre position dans les paramètres de votre navigateur, puis réessayez."
+
+#. Label of the valid_to (Date) field in DocType 'Swiss Additional
+#. Contribution'
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:75
+msgid "Valid Until"
+msgstr "Valable jusqu'au"
+
+#: hrms/hr/doctype/hr_settings/hr_settings.py:29
+#, python-brace-format
+msgid "Value cannot be more than {0} for {1}"
+msgstr "La valeur ne peut pas dépasser {0} pour {1}"
+
+#: hrms/hr/doctype/hr_settings/hr_settings.py:32
+msgid "Value is too large"
+msgstr "La valeur est trop grande"
+
+#. Label of the verified_on (Date) field in DocType 'Employee Document'
+#: hrms/hr/doctype/employee_document/employee_document.json:73
+msgid "Verified On"
+msgstr "Vérifié le"
+
+#: hrms/hr/doctype/employee_advance/employee_advance.js:236
+msgid "View Additional Salary entries"
+msgstr "Voir les écritures d'avance de salaire"
+
+#: hrms/public/js/utils/leave_utils.js:20
+msgid "View Leave Balance"
+msgstr "Voir le solde de congés"
+
+#: hrms/hr/doctype/job_offer/job_offer.js:184
+#, python-brace-format
+msgid "We are delighted to offer you the position of {0} at {1}. Please find attached your offer letter, which sets out the details of your role and compensation."
+msgstr "Nous avons le plaisir de vous proposer le poste de {0} chez {1}. Vous trouverez ci-joint votre lettre d'offre, qui détaille votre fonction et votre rémunération."
+
+#: hrms/hr/doctype/job_offer/job_offer.js:193
+#, python-brace-format
+msgid "We look forward to welcoming you on {0}."
+msgstr "Nous nous réjouissons de vous accueillir le {0}."
+
+#: hrms/hr/doctype/job_offer/job_offer.js:194
+msgid "We look forward to welcoming you to the team."
+msgstr "Nous nous réjouissons de vous accueillir dans l'équipe."
+
+#: hrms/hr/doctype/employee_promotion/employee_promotion.js:324
+msgid "We wish you continued success in your new role."
+msgstr "Nous vous souhaitons beaucoup de succès dans vos nouvelles fonctions."
+
+#. Label of the weeks_count (Int) field in DocType 'Working Time Statement'
+#. Label of the weeks (Long Text) field in DocType 'Working Time Statement'
+#: hrms/hr/doctype/working_time_statement/working_time_statement.json:163
+msgid "Weeks"
+msgstr "Semaines"
+
+#. Title of an Onboarding Step
+#. Title of the Module Onboarding 'Tenure Onboarding'
+#: hrms/hr_setup/onboarding_step/complete_tenure_onboarding/complete_tenure_onboarding.json:19
+#: hrms/tenure/module_onboarding/tenure_onboarding/tenure_onboarding.json:46
+msgid "Welcome and see off employees"
+msgstr "Accueillir et accompagner les employés"
+
+#: hrms/public/js/setup_wizard.js:76
+msgid "What do you use for HR today?"
+msgstr "Quel outil utilisez-vous aujourd'hui pour les RH ?"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:437
+msgid "What is wrong with it?"
+msgstr "Qu'est-ce qui ne va pas ?"
+
+#: islands/src/employee_profile/components/PublicProfile.vue:147
+msgid "What you are working on, reading or learning."
+msgstr "Ce sur quoi vous travaillez, lisez ou apprenez."
+
+#. Description of the 'Verified On' (Date) field in DocType 'Employee Document'
+#: hrms/hr/doctype/employee_document/employee_document.json:70
+msgid "When HR last accepted this document"
+msgstr "Date de la dernière validation de ce document par les RH"
+
+#. Description of the 'Show Organizational Chart to All Employees' (Check)
+#. field in DocType 'HR Settings'
+#: hrms/hr/doctype/hr_settings/hr_settings.json:393
+msgid "When unchecked, only users who can read all employees, such as HR, see the chart"
+msgstr "Si la case est décochée, seuls les utilisateurs qui peuvent voir tous les employés, comme les RH, voient l'organigramme"
+
+#: islands/src/employee_profile/components/PublicProfile.vue:137
+#: islands/src/employee_profile/components/SectionDialog.vue:19
+msgid "Where you worked before, what you care about, life outside work."
+msgstr "Vos expériences précédentes, ce qui vous importe, votre vie hors travail."
+
+#. Description of the Onboarding Step 'Mark attendance'
+#: hrms/shift_and_attendance/onboarding_step/create_attendance/create_attendance.json:5
+msgid "Whether an employee was present, absent or on leave on a day. See [Attendance](https://docs.frappe.io/hr/attendance)."
+msgstr "Indique si un employé était présent, absent ou en congé un jour donné. Voir [Présence](https://docs.frappe.io/hr/attendance)."
+
+#: islands/src/employee_profile/components/AssetsSection.vue:478
+#: islands/src/employee_profile/components/BankSection.vue:453
+msgid "Why is it rejected?"
+msgstr "Pourquoi a-t-il été refusé ?"
+
+#: islands/src/employee_profile/components/AssetsSection.vue:319
+#: islands/src/employee_profile/components/AssetsSection.vue:415
+msgid "Withdraw"
+msgstr "Retirer"
+
+#: hrms/payroll/doctype/payroll_correction/payroll_correction.py:183
+msgid "working days"
+msgstr "jours ouvrés"
+
+#. Title of an Onboarding Step
+#: hrms/tenure/onboarding_step/create_employee_onboarding_template/create_employee_onboarding_template.json:19
+msgid "Write an onboarding checklist"
+msgstr "Rédiger une liste de contrôle d'accueil"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:148
 #, python-brace-format
 msgid "You are not allowed to create or modify an Expense Claim for Employee {0}"
 msgstr "Vous n'êtes pas autorisé à créer ou modifier une note de frais pour l'employé {0}."
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:33
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:368
+msgid "You are not permitted to access the CTC report of another employee."
+msgstr "Vous n'êtes pas autorisé à consulter le rapport CTC d'un autre employé."
+
+#: islands/src/employee_profile/components/BankSection.vue:243
+msgid "You can add your bank details again later."
+msgstr "Vous pourrez ajouter à nouveau vos coordonnées bancaires plus tard."
+
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2822
+msgid "You can email at most 2500 salary slips at a time."
+msgstr "Vous ne pouvez envoyer par e-mail que 2500 fiches de salaire à la fois."
+
+#. Description of the 'Preview' (HTML) field in DocType 'Employee Promotion'
+#: hrms/hr/doctype/employee_promotion/employee_promotion.json:227
+msgid "You can email this letter to the employee once the promotion is submitted."
+msgstr "Vous pouvez envoyer cette lettre par e-mail à l'employé une fois la promotion validée."
+
+#. Description of the 'Preview' (HTML) field in DocType 'Job Offer'
+#: hrms/hr/doctype/job_offer/job_offer.json:465
+msgid "You can email this offer letter to the applicant once the job offer is submitted."
+msgstr "Vous pouvez envoyer cette lettre d'offre par e-mail au candidat une fois l'offre d'emploi validée."
+
+#: hrms/hr/page/employee_profile/employee_profile.py:777
+msgid "You cannot approve or reject your own request"
+msgstr "Vous ne pouvez pas approuver ou refuser votre propre demande"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:526
+msgid "You cannot change this employee's details"
+msgstr "Vous ne pouvez pas modifier les informations de cet employé"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:541
+#: hrms/hr/page/employee_profile/employee_profile.py:550
+#, python-brace-format
+msgid "You cannot change {0} here"
+msgstr "Vous ne pouvez pas modifier {0} ici"
+
+#: hrms/overrides/employee_master.py:58
+#, python-brace-format
+msgid "You cannot change {0} in your own employee record"
+msgstr "Vous ne pouvez pas modifier {0} dans votre propre fiche employé"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:832
+msgid "You cannot verify your own documents"
+msgstr "Vous ne pouvez pas valider vos propres documents"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:171
+msgid "You do not have access to employee profiles"
+msgstr "Vous n'avez pas accès aux fiches employé"
+
+#: hrms/hr/page/organizational_chart/organizational_chart.py:43
+#: hrms/hr/page/organizational_chart/organizational_chart.py:46
+msgid "You do not have access to the Organizational Chart"
+msgstr "Vous n'avez pas accès à l'organigramme"
+
+#: hrms/hr/page/organizational_chart/organizational_chart.py:51
+#, python-brace-format
+msgid "You do not have access to the Organizational Chart of {0}"
+msgstr "Vous n'avez pas accès à l'organigramme de {0}"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:173
+#: islands/src/employee_profile/employee_profile.vue:66
+msgid "You do not have access to this profile"
+msgstr "Vous n'avez pas accès à ce profil"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:95
+#: hrms/hr/page/employee_profile/employee_profile.py:516
+#: hrms/hr/page/employee_profile/employee_profile.py:523
+msgid "You do not have an employee record"
+msgstr "Vous n'avez pas de fiche employé"
+
+#: hrms/hr/doctype/job_applicant/job_applicant.py:107
+msgid "You have already applied for this position."
+msgstr "Vous avez déjà postulé à ce poste."
+
+#: islands/src/employee_profile/components/AssetsSection.vue:362
+msgid "Your HR team has not set up any assets to request yet."
+msgstr "Vos RH n'ont encore configuré aucun bien à demander."
+
+#: islands/src/organizational_chart/organizational_chart.vue:335
+msgid "Your HR team has not shared the Organizational Chart with employees"
+msgstr "Vos RH n'ont pas partagé l'organigramme avec les employés"
+
+#: islands/src/employee_profile/components/BankSection.vue:344
+msgid "Your salary is paid into this account. A change needs HR's approval."
+msgstr "Votre salaire est versé sur ce compte. Une modification nécessite l'approbation des RH."
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:361
+msgid "Your upload is taken back before HR checks it."
+msgstr "Votre envoi est retiré avant que les RH ne le vérifient."
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:149
+#, python-brace-format
+msgid "{0} ({1}) days"
+msgstr "{0} ({1}) jours"
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:156
+#, python-brace-format
+msgid "{0} ({1}) months"
+msgstr "{0} ({1}) mois"
+
+#: hrms/public/js/erpnext/employee_overview.js:8
+#, python-brace-format
+msgid "{0} advances"
+msgstr "{0} avances"
+
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:70
+#, python-brace-format
+msgid "{0} already has an open request {1}"
+msgstr "{0} a déjà une demande ouverte {1}"
+
+#: hrms/public/js/erpnext/employee_overview.js:585
+#, python-brace-format
+msgid "{0} already started"
+msgstr "{0} déjà commencé"
+
+#: hrms/hr/working_time/views.py:78 hrms/hr/working_time/views.py:120
+#: hrms/hr/working_time/views.py:127
+#, python-brace-format
+msgid "{0} an hour"
+msgstr "{0} de l'heure"
+
+#: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:80
+#, python-brace-format
+msgid "{0} asked to change their salary account"
+msgstr "{0} a demandé à changer son compte de salaire"
+
+#: islands/src/employee_profile/employee_profile.vue:144
+#, python-brace-format
+msgid "{0} assigned"
+msgstr "{0} attribué"
+
+#: hrms/payroll/doctype/salary_withholding/salary_withholding.py:66
+#, python-brace-format
+msgid "{0} cannot be more than 366."
+msgstr "{0} ne peut pas dépasser 366."
+
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:98
+#, python-brace-format
+msgid "{0} days of {1}"
+msgstr "{0} jours sur {1}"
+
+#: hrms/public/js/erpnext/employee_overview.js:335
+#, python-brace-format
+msgid "{0} deducted"
+msgstr "{0} déduit"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:53
+#, python-brace-format
+msgid "{0} direct reports"
+msgstr "{0} subordonnés directs"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:65
+#, python-brace-format
+msgid "{0} does not hold asset {1}"
+msgstr "{0} ne détient pas le bien {1}"
+
+#: islands/src/employee_profile/components/DocumentsSection.vue:215
+#: islands/src/employee_profile/employee_profile.vue:143
+#, python-brace-format
+msgid "{0} due"
+msgstr "{0} échu"
+
+#: hrms/hr/page/organizational_chart/organizational_chart.py:148
+#, python-brace-format
+msgid "{0} has more than {1} active employees, too many to open at once. Find a person, or open teams one at a time."
+msgstr "{0} compte plus de {1} employés actifs, trop pour tous les ouvrir à la fois. Recherchez une personne, ou ouvrez les équipes une à une."
+
+#: hrms/hr/page/employee_profile/employee_profile.py:836
+#, python-brace-format
+msgid "{0} has not uploaded {1}"
+msgstr "{0} n'a pas téléversé {1}"
+
+#: islands/src/employee_profile/components/PublicProfile.vue:205
+#, python-brace-format
+msgid "{0} has not written anything here yet."
+msgstr "{0} n'a encore rien écrit ici."
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:326
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:446
+#, python-brace-format
+msgid "{0} is already finished"
+msgstr "{0} est déjà terminé"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:385
+#, python-brace-format
+msgid "{0} is already on the checklist"
+msgstr "{0} figure déjà dans la liste de contrôle"
+
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:412
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:421
+#, python-brace-format
+msgid "{0} is completed by its own record"
+msgstr "{0} est complété par sa propre fiche"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:775
+#, python-brace-format
+msgid "{0} is no longer open"
+msgstr "{0} n'est plus ouvert"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:425
+#, python-brace-format
+msgid "{0} is not a request of {1}"
+msgstr "{0} n'est pas une demande de {1}"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:572
+#: hrms/hr/page/employee_profile/employee_profile.py:574
+#, python-brace-format
+msgid "{0} is not a valid {1}"
+msgstr "{0} n'est pas un(e) {1} valide"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:872
+#, python-brace-format
+msgid "{0} is not on the record"
+msgstr "{0} ne figure pas sur la fiche"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:34
 #, python-brace-format
 msgid "{0} is required for a half day request"
 msgstr "{0} est obligatoire pour une demande de demi-journée."
+
+#: islands/src/employee_profile/components/ProfileCard.vue:34
+#, python-brace-format
+msgid "{0} months at {1}"
+msgstr "{0} mois chez {1}"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:585
+#, python-brace-format
+msgid "{0} must be a whole number"
+msgstr "{0} doit être un nombre entier"
+
+#: hrms/hr/utils.py:846
+#, python-brace-format
+msgid "{0} must be your own Employee record"
+msgstr "{0} doit être votre propre fiche employé"
+
+#: hrms/hr/page/employee_profile/employee_profile.py:582
+#, python-brace-format
+msgid "{0} must have 7 to 15 digits"
+msgstr "{0} doit comporter de 7 à 15 chiffres"
+
+#: hrms/public/js/erpnext/employee_overview.js:358
+#, python-brace-format
+msgid "{0} on leave"
+msgstr "{0} en congé"
+
+#: hrms/public/js/erpnext/employee_overview.js:377
+#: hrms/public/js/erpnext/employee_overview.js:537
+#, python-brace-format
+msgid "{0} pending approval"
+msgstr "{0} en attente d'approbation"
+
+#: hrms/hr/doctype/asset_request/asset_request.py:94
+#, python-brace-format
+msgid "{0} raised an asset request"
+msgstr "{0} a créé une demande de bien"
+
+#: hrms/hr/doctype/employee_checkin/employee_checkin_list.js:234
+#, python-brace-format
+msgid "{0} recorded outside shift hours. It will not be considered for attendance."
+msgstr "{0} enregistré hors des heures de quart. Il ne sera pas pris en compte pour la présence."
+
+#: islands/src/employee_profile/components/BankSection.vue:166
+#, python-brace-format
+msgid "{0} replaces {1}"
+msgstr "{0} remplace {1}"
+
+#: islands/src/organizational_chart/components/EmployeePopover.vue:23
+#, python-brace-format
+msgid "{0} reports"
+msgstr "{0} subordonnés"
+
+#: hrms/public/js/erpnext/employee_overview.js:6
+#, python-brace-format
+msgid "{0} requests"
+msgstr "{0} demandes"
+
+#: hrms/payroll/doctype/salary_structure/salary_structure.py:96
+#, python-brace-format
+msgid "{0} Rows {1}: Salary Component {2} is added more than once. Set a condition on each row, or combine them into one row."
+msgstr "{0} Lignes {1} : la composante salariale {2} est ajoutée plus d'une fois. Définissez une condition sur chaque ligne, ou regroupez-les en une seule."
+
+#: hrms/public/js/erpnext/employee_overview.js:5
+#, python-brace-format
+msgid "{0} salary slips"
+msgstr "{0} fiches de salaire"
+
+#: hrms/hr/doctype/employee_checkin/employee_checkin_list.js:238
+#, python-brace-format
+msgid "{0} successful"
+msgstr "{0} réussi(s)"
+
+#: hrms/public/js/erpnext/employee_overview.js:536
+#, python-brace-format
+msgid "{0} taken"
+msgstr "{0} pris"
+
+#: hrms/public/js/erpnext/employee.js:213
+#, python-brace-format
+msgid "{0} was assigned {1}"
+msgstr "{0} a été attribué(e) {1}"
+
+#: hrms/public/js/erpnext/employee_overview.js:361
+#, python-brace-format
+msgid "{0} worked"
+msgstr "{0} travaillé(s)"
+
+#: hrms/hr/working_time/views.py:55
+#, python-brace-format
+msgid "{0} years"
+msgstr "{0} ans"
+
+#: islands/src/employee_profile/components/ProfileCard.vue:29
+#, python-brace-format
+msgid "{0} years at {1}"
+msgstr "{0} ans chez {1}"
+
+#: islands/src/organizational_chart/components/DirectoryView.vue:129
+#, python-brace-format
+msgid "{0} years today"
+msgstr "{0} ans aujourd'hui"
 
 #: frontend/src/utils/formatters.js:45
 #, python-brace-format
 msgid "{0} yesterday"
 msgstr "{0} hier"
+
+#: hrms/public/js/erpnext/employee_overview.js:621
+#, python-brace-format
+msgid "{0} yet to be paid"
+msgstr "{0} reste à payer"

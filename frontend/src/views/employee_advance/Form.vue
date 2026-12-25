@@ -18,10 +18,12 @@
 <script setup>
 import { IonPage, IonContent } from "@ionic/vue"
 import { createResource } from "frappe-ui"
+//// Neoffice — `computed` added: the currency of an advance, see below.
 import { ref, inject, watch, computed } from "vue"
 
 import FormView from "@/components/FormView.vue"
 import { useCurrencyConversion } from "@/composables/useCurrencyConversion"
+//// Neoffice — added: the currency of an advance, see below.
 import { getCompanyCurrency } from "@/data/currencies"
 
 const employee = inject("$employee")

@@ -342,6 +342,7 @@ def get_leaves(
 	month_start: str, month_end: str, employee_filters: dict[str, str], employees: list[str] | None = None
 ) -> dict[str, list[dict]]:
 	_validate_employee_filters(employee_filters)
+	# //// Neoffice — see the block marker above: empty employee list guard
 	if employees is not None and not employees:
 		return {}
 	LeaveApplication = frappe.qb.DocType("Leave Application")

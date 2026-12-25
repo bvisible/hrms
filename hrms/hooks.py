@@ -312,10 +312,7 @@ doc_events = {
 		"before_insert": "hrms.regional.switzerland.variable_pay.refuse_duplicate_key",
 	},
 	"User": {
-		"validate": [
-			"erpnext.setup.doctype.employee.employee.validate_employee_role",
-			"hrms.overrides.employee_master.update_approver_user_roles",
-		],
+		"validate": "hrms.overrides.employee_master.update_approver_user_roles",
 	},
 	"Company": {
 		"validate": "hrms.overrides.company.validate_default_accounts",
@@ -417,6 +414,7 @@ doc_events = {
 	"Shift Type": {"after_insert": "hrms.telemetry.on_milestone_insert"},
 	"Leave Type": {"after_insert": "hrms.telemetry.on_milestone_insert"},
 	"Salary Structure": {"after_insert": "hrms.telemetry.on_milestone_insert"},
+	# //// Neoffice (16) — upstream's "Job Opening" and "Salary Slip" telemetry keys are merged into ours above (one key per DocType).
 	"Appraisal Cycle": {"after_insert": "hrms.telemetry.on_milestone_insert"},
 	"Employee Onboarding": {"after_insert": "hrms.telemetry.on_milestone_insert"},
 }

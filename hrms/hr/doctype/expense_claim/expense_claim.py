@@ -14,8 +14,7 @@ import erpnext
 from erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger import (
 	validate_docs_for_voucher_types,
 )
-
-# //// Neoffice — get_mode_of_payment_account is imported below the imports, with a fallback for erpnext < 15.126.
+from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_mode_of_payment_account
 from erpnext.accounts.general_ledger import make_gl_entries
 from erpnext.accounts.utils import (
 	create_gain_loss_journal,
@@ -27,17 +26,6 @@ import hrms
 from hrms.hr.utils import set_employee_name, share_doc_with_approver, validate_active_employee
 from hrms.mixins.pwa_notifications import PWANotificationsMixin
 
-try:
-	from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_mode_of_payment_account
-except ImportError:
-	# //// Neoffice — upstream hrms 15.64.10 imports a function that erpnext has only since 15.126 (it renamed the plain
-	# //// bank/cash lookup). On the older erpnext of an instance this import failed, `bench migrate` took the Expense
-	# //// Claim DocType for an orphan and deleted it. The old name does the same plain lookup. Remove once every
-	# //// instance runs erpnext >= 15.126 (the merge of erpnext into this fleet).
-	from erpnext.accounts.doctype.sales_invoice.sales_invoice import (
-		get_bank_cash_account as get_mode_of_payment_account,
-	)
-
 
 class InvalidExpenseApproverError(frappe.ValidationError):
 	pass
@@ -47,13 +35,11 @@ class ExpenseApproverIdentityError(frappe.ValidationError):
 	pass
 
 
+SELF_SERVICE_ROLES = {"Employee", "Employee Self Service"}
+
+
 class MismatchError(frappe.ValidationError):
 	pass
-
-
-# //// Neoffice — roles whose write right on Expense Claim is meant for their own claims only (port of upstream
-# //// develop 46e2ca124, see NEOFFICE_FORK_MARKERS.md).
-SELF_SERVICE_ROLES = {"Employee", "Employee Self Service"}
 
 
 class ExpenseClaim(AccountsController, PWANotificationsMixin):
