@@ -23,11 +23,12 @@ TITLE = "Comptable (H/F) à 80 %"
 def _pdf(javascript: str | None = None) -> bytes:
 	"""A real one-page PDF (pypdf ships with Frappe, so the CI has it too)."""
 	from pypdf import PdfWriter
+	from pypdf.actions import JavaScript
 
 	writer = PdfWriter()
 	writer.add_blank_page(width=200, height=200)
 	if javascript:
-		writer.add_js(javascript)
+		writer.add_open_action(JavaScript(javascript))  # pypdf 7 took add_js away
 	buffer = io.BytesIO()
 	writer.write(buffer)
 	return buffer.getvalue()
