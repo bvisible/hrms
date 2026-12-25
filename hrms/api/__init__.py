@@ -689,11 +689,14 @@ def get_advance_account(company: str) -> str | None:
 # //// Neoffice — added (no upstream equivalent): the currency of an advance the signed-in employee asks for from the phone.
 # //// Upstream's form asks the salary structure alone (get_employee_currency), which throws when there is none: a 417 at each
 # //// opening for an employee paid without a structure (neoffice-maintenance#3360). The company's currency then. No employee
-# //// in the parameters: a person asks for themselves. Remove once upstream falls back on the company by itself.
+# //// in the parameters: a person asks for themselves. Whoever is no employee is refused, a customer of the portal first,
+# //// unless they read the Employee records: they have no advance of their own to ask for, and no currency.
+# //// Remove once upstream falls back on the company by itself.
 @frappe.whitelist()
 def get_advance_currency() -> str | None:
 	employee = get_current_employee_info()
-	if not employee:
+	if not employee:  # //// Neoffice — the door: refused, unless they read the Employee records
+		frappe.has_permission("Employee", "read", throw=True)
 		return None
 	return frappe.db.get_value(
 		"Salary Structure Assignment",

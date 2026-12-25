@@ -133,8 +133,24 @@ class TestThePhoneFormsAskForNoListAnEmployeeMayNotRead(FrappeTestCase):
 		frappe.set_user(PERSON)
 		self.assertEqual(hrms.api.get_advance_currency(), "EUR")
 
-	def test_who_is_no_employee_gets_no_currency(self):
-		frappe.set_user("Guest")
+	def test_only_an_employee_or_who_reads_the_employees_may_ask_for_a_currency(self):
+		for user, user_type, role in (
+			("phone-forms-customer@example.com", "Website User", "Customer"),
+			("phone-forms-hr@example.com", "System User", "HR User"),
+		):
+			if not frappe.db.exists("User", user):
+				person = frappe.get_doc(
+					{"doctype": "User", "email": user, "first_name": user, "user_type": user_type}
+				)
+				person.append("roles", {"role": role})
+				person.flags.no_welcome_mail = True
+				person.insert(ignore_permissions=True)
+		for refused in ("Guest", "phone-forms-customer@example.com"):
+			with self.subTest(user=refused):
+				frappe.set_user(refused)
+				self.assertRaises(frappe.PermissionError, hrms.api.get_advance_currency)
+		# reads the employees and is none of them: nothing to ask for, and nothing to be refused
+		frappe.set_user("phone-forms-hr@example.com")
 		self.assertIsNone(hrms.api.get_advance_currency())
 
 
