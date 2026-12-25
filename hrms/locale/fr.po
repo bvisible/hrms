@@ -26697,3 +26697,50 @@ msgstr "Document {0} avec succès !"
 
 msgid "today"
 msgstr "aujourd'hui"
+
+#: hrms/hr/doctype/employee_advance/employee_advance.py:439
+#, python-brace-format
+msgid "Bank/Cash Account {0} must be a {1} Bank or Cash account of company {2}"
+msgstr "Le compte bancaire ou de caisse {0} doit être un compte {1} de type banque ou caisse de la société {2}"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:160
+msgid "Expense Approver is mandatory"
+msgstr "L'approbateur de dépenses est obligatoire"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:97
+msgid "On submission, attendance will be marked under this shift."
+msgstr "À la validation, la présence sera enregistrée sous cette équipe."
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:93
+#, python-brace-format
+msgid "Please select {0}."
+msgstr "Veuillez sélectionner {0}."
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:83
+msgid "Shift Not Assigned"
+msgstr "Équipe non affectée"
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:86
+#, python-brace-format
+msgid "Shift {0} is not assigned to Employee {1} for this period."
+msgstr "L'équipe {0} n'est pas affectée à l'employé {1} pour cette période."
+
+#. Name of a DocType
+#: hrms/payroll/doctype/swiss_additional_contribution/swiss_additional_contribution.json:132
+msgid "Swiss Additional Contribution"
+msgstr "Cotisation supplémentaire suisse"
+
+#: hrms/hr/doctype/expense_claim/expense_claim.py:130
+#, python-brace-format
+msgid "You are not allowed to create or modify an Expense Claim for Employee {0}"
+msgstr "Vous n'êtes pas autorisé à créer ou modifier une note de frais pour l'employé {0}."
+
+#: hrms/hr/doctype/attendance_request/attendance_request.py:33
+#, python-brace-format
+msgid "{0} is required for a half day request"
+msgstr "{0} est obligatoire pour une demande de demi-journée."
+
+#: frontend/src/utils/formatters.js:45
+#, python-brace-format
+msgid "{0} yesterday"
+msgstr "{0} hier"
