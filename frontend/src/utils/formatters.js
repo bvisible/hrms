@@ -1,6 +1,8 @@
 import { createDocumentResource } from "frappe-ui"
 
 import dayjs from "@/utils/dayjs"
+//// Neoffice — for `formatTimestamp` below (maintenance#3349)
+import { __ } from "@/plugins/translationsPlugin"
 
 const settings = createDocumentResource({
 	doctype: "System Settings",
@@ -32,13 +34,18 @@ export const formatCurrency = (value, currency) => {
 	)
 }
 
+//// Neoffice — upstream writes « 08:15 am yesterday » and « 08:15 am on 1 Dec » in English on every phone. Our `main.js`
+//// gives dayjs the account's language: the time takes that language's own format, and the words are translated
+//// (maintenance#3349). To remove when upstream does so.
 export const formatTimestamp = (timestamp) => {
-	const formattedTime = dayjs(timestamp).format("hh:mm a")
+	const formattedTime = dayjs(timestamp).format("LT")
 
 	if (dayjs(timestamp).isToday()) return formattedTime
-	else if (dayjs(timestamp).isYesterday()) return `${formattedTime} yesterday`
+	//// Neoffice — the words are translated
+	else if (dayjs(timestamp).isYesterday()) return __("{0} yesterday", [formattedTime])
 	else if (dayjs(timestamp).isSame(dayjs(), "year"))
-		return `${formattedTime} on ${dayjs(timestamp).format("D MMM")}`
+		return __("{0} on {1}", [formattedTime, dayjs(timestamp).format("D MMM")])
 
-	return `${formattedTime} on ${dayjs(timestamp).format("D MMM, YYYY")}`
+	//// Neoffice — here too, with the year
+	return __("{0} on {1}", [formattedTime, dayjs(timestamp).format("D MMM, YYYY")])
 }
