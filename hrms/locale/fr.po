@@ -31536,3 +31536,7 @@ msgstr "Prime de fidélité pour"
 #: hrms/payroll/notification/retention_bonus/retention_bonus.json
 msgid "due on"
 msgstr "prévue le"
+
+#: frontend/src/data/leaves.js
+msgid "Rejected & Draft"
+msgstr "Refusé et brouillon"
