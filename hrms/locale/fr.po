@@ -26790,3 +26790,15 @@ msgstr "Prime de fidélité pour"
 #: hrms/payroll/notification/retention_bonus/retention_bonus.json
 msgid "due on"
 msgstr "prévue le"
+
+#: hrms/hr/employee_property_update.js
+msgid "Update Property"
+msgstr "Modifier une propriété d'employé"
+
+#: frontend/src/components/ExpenseClaimItem.vue
+msgid "Approved & Unpaid"
+msgstr "Approuvé et impayé"
+
+#: frontend/src/components/ExpenseClaimItem.vue
+msgid "Approved & Submitted"
+msgstr "Approuvé et validé"

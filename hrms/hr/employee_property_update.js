@@ -102,7 +102,8 @@ frappe.ui.form.on(cur_frm.doctype, {
 
 var show_dialog = function (frm, table, field_labels) {
 	var d = new frappe.ui.Dialog({
-		title: "Update Property",
+		//// Neoffice — upstream leaves this title out of the translations: the window opened in English on a French desk.
+		title: __("Update Property"),
 		fields: [
 			{
 				fieldname: "property",
@@ -125,6 +126,9 @@ var show_dialog = function (frm, table, field_labels) {
 
 	d.fields_dict["property"].df.onchange = () => {
 		let property = d.get_values().property;
+		//// Neoffice — the field says « changed » twice, when a property is picked and again when the cursor leaves it. Upstream
+		//// asks the server each time and draws « New » anew: the click that had just entered it was lost, with what was typed.
+		if (property && property === d.data.fieldname) return;
 		d.data.fieldname = property;
 		if (!property) {
 			return;
