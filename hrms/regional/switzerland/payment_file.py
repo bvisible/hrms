@@ -216,6 +216,37 @@ def get_debtor_details(company, config=None):
 
 
 # //// Neoffice — typed: `company` filters the salaries, and an untyped value sent as JSON could be an operator.
+# //// Neoffice — neoffice-maintenance#4314: the file and the proposal took every submitted slip of the month, the salary
+# //// HR holds back (Salary Withholding, slip « Withheld ») included. One answer for the file, the proposal and the page.
+WITHHELD, PROPOSED, PAID = "withheld", "proposed", "paid"
+
+
+def salaries_not_to_pay(slip_names):
+	"""{slip: why} for the slips no payment may take: withheld, in a live payment proposal, or paid."""
+	slip_names = list(slip_names)
+	if not slip_names:
+		return {}
+	fields = ["name", "status"]
+	if frappe.get_meta("Salary Slip").has_field("ch_payment_entry"):
+		fields.append("ch_payment_entry")
+	reasons = {}
+	for slip in frappe.get_all("Salary Slip", filters={"name": ["in", slip_names]}, fields=fields):
+		if slip.get("ch_payment_entry"):
+			reasons[slip.name] = PAID
+		elif slip.status == "Withheld":
+			reasons[slip.name] = WITHHELD
+	if frappe.db.exists("DocType", "Payment Proposal"):
+		for slip in frappe.db.sql_list(
+			"""SELECT DISTINCT row.salary_slip FROM `tabPayment Proposal Salary Slip` row
+			JOIN `tabPayment Proposal` pp ON pp.name = row.parent
+			WHERE pp.docstatus < 2 AND row.salary_slip IN %s""",
+			(tuple(slip_names),),
+		):
+			if reasons.get(slip) != PAID:
+				reasons[slip] = PROPOSED
+	return reasons
+
+
 @frappe.whitelist()
 def get_salary_payments(company: str, year: int | str, month: int | str):
 	"""Preflight for the salary payment file of one payroll cycle.
@@ -243,7 +274,18 @@ def get_salary_payments(company: str, year: int | str, month: int | str):
 
 	payments = []
 	issues = []
+	left_out = salaries_not_to_pay(s.name for s in slips)
 	for slip in slips:
+		if slip.name in left_out:
+			if left_out[slip.name] == WITHHELD:
+				issues.append(
+					{
+						"employee": slip.employee_name,
+						"level": "warning",
+						"message": _("{0}: salary withheld, not paid").format(slip.employee_name),
+					}
+				)
+			continue
 		emp = (
 			frappe.db.get_value(
 				"Employee",
@@ -316,6 +358,7 @@ def get_salary_payments(company: str, year: int | str, month: int | str):
 
 	return {
 		"payments": payments,
+		"left_out": left_out,
 		"issues": issues,
 		"debtor": debtor,
 		"debtor_error": debtor_error,
@@ -446,6 +489,12 @@ def generate_pain001(company, year, month, execution_date=None):
 			_("Cannot generate the payment file:")
 			+ "<br>"
 			+ "<br>".join(frappe.utils.escape_html(i["message"]) for i in blocking)
+		)
+	if not data["payments"] and data["left_out"]:
+		frappe.throw(
+			_(
+				"No salary of {0}-{1} is left to pay: withheld, in a payment proposal, or already paid."
+			).format(year, f"{month:02d}")
 		)
 	if data["debtor_error"]:
 		frappe.throw(data["debtor_error"])

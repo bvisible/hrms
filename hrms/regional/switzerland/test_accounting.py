@@ -15,6 +15,7 @@ from frappe.utils import flt
 
 from erpnext.accounts.utils import get_fiscal_year
 
+from hrms.regional.switzerland import monthly_cycle, payment_file
 from hrms.regional.switzerland.accounting import (
 	BOOKING_CHARGES,
 	BOOKING_LIABILITY,
@@ -25,6 +26,7 @@ from hrms.regional.switzerland.accounting import (
 	is_third_party_allowance,
 	outside_the_net,
 	pick_account,
+	post_payroll_accrual,
 	provision_lines,
 )
 
@@ -350,15 +352,20 @@ class TestExtraSalaryProvision(unittest.TestCase):
 
 def _hr_manager():
 	"""An account that holds HR Manager and nothing else, the role that runs a payroll entry."""
-	email = "swiss-payroll-hr-manager@yopmail.com"
+	return _account_with("HR Manager")
+
+
+def _account_with(role):
+	"""An account that holds this role and nothing else."""
+	email = f"swiss-payroll-{frappe.scrub(role)}@yopmail.com"
 	if not frappe.db.exists("User", email):
 		frappe.get_doc(
 			{
 				"doctype": "User",
 				"email": email,
-				"first_name": "Swiss payroll HR",
+				"first_name": f"Swiss payroll {role}",
 				"send_welcome_email": 0,
-				"roles": [{"role": "HR Manager"}],
+				"roles": [{"role": role}],
 			}
 		).insert(ignore_permissions=True)
 	return email
@@ -530,12 +537,15 @@ class TestBookingAndPayment(FrappeTestCase):
 		self.start, self.end = date(year, 2, 1), date(year, 2, last)
 		self._open_the_year(year)
 		self.slip = f"_T-Swiss-Booking-{year}-02"
-		frappe.db.delete("Salary Detail", {"parent": self.slip})
-		frappe.db.delete("Salary Slip", {"name": self.slip})
+		self._insert_slip(self.slip, self.employee)
+
+	def _insert_slip(self, name, employee, **values):
+		frappe.db.delete("Salary Detail", {"parent": name})
+		frappe.db.delete("Salary Slip", {"name": name})
 		doc = frappe.get_doc(
 			{
 				"doctype": "Salary Slip",
-				"employee": self.employee,
+				"employee": employee,
 				"company": self.company,
 				"currency": "CHF",
 				"exchange_rate": 1,
@@ -547,9 +557,11 @@ class TestBookingAndPayment(FrappeTestCase):
 				"gross_pay": 6000,
 				"total_deduction": 318,
 				"net_pay": 5682,
+				"status": "Submitted",
+				**values,
 			}
 		)
-		doc.name = self.slip
+		doc.name = name
 		doc.db_insert()
 		for idx, (field, component, amount, dnit) in enumerate(
 			(
@@ -562,7 +574,7 @@ class TestBookingAndPayment(FrappeTestCase):
 			row = frappe.get_doc(
 				{
 					"doctype": "Salary Detail",
-					"parent": self.slip,
+					"parent": name,
 					"parenttype": "Salary Slip",
 					"parentfield": field,
 					"idx": idx,
@@ -572,7 +584,7 @@ class TestBookingAndPayment(FrappeTestCase):
 					"do_not_include_in_total": dnit,
 				}
 			)
-			row.name = f"{self.slip}-{idx}"
+			row.name = f"{name}-{idx}"
 			row.db_insert()
 
 	def _open_the_year(self, year):
@@ -850,6 +862,180 @@ class TestBookingAndPayment(FrappeTestCase):
 		self.assertEqual(booked[self.acc["avs"]], (0.0, 318.0))
 		self.assertEqual(booked[self.acc["payable"]], (0.0, 5682.0))
 		self.assertEqual(paid[self.acc["bank"]], (0.0, 5682.0))
+
+	def _withheld_colleague(self):
+		"""A second employee whose salary of the month HR holds back, and the first one's, paid as usual."""
+		email = "swiss-payroll-withheld@yopmail.com"
+		colleague = frappe.db.get_value("Employee", {"personal_email": email}, "name")
+		if not colleague:
+			doc = frappe.copy_doc(frappe.get_doc("Employee", self.employee))
+			doc.update({"last_name": "Withheld", "personal_email": email})
+			colleague = doc.insert(ignore_permissions=True).name
+		for employee, name, iban in (
+			(self.employee, "Zz Paid", "CH93 0076 2011 6238 5295 7"),
+			(colleague, "Zz Withheld", "CH56 0483 5012 3456 7800 9"),
+		):
+			frappe.db.set_value(
+				"Employee",
+				employee,
+				{
+					"employee_name": name,
+					"bank_ac_no": iban,
+					"permanent_address": "Rue du Test 1\n1000 Lausanne",
+				},
+			)
+		withholding = frappe.get_doc(
+			{
+				"doctype": "Salary Withholding",
+				"employee": colleague,
+				"employee_name": "Zz Withheld",
+				"company": self.company,
+				"posting_date": self.start,
+				"payroll_frequency": "Monthly",
+				"number_of_withholding_cycles": 1,
+				"from_date": self.start,
+				"to_date": self.end,
+				"cycles": [{"from_date": self.start, "to_date": self.end}],
+			}
+		)
+		with as_role(_hr_manager()):
+			withholding.insert()
+			withholding.submit()
+		self.assertEqual(withholding.status, "Withheld")
+		held = f"_T-Swiss-Withheld-{self.year}-02"
+		self.addCleanup(self._forget_the_colleague, held, withholding.name)
+		self._insert_slip(
+			held,
+			colleague,
+			employee_name="Zz Withheld",
+			status="Withheld",
+			salary_withholding=withholding.name,
+			salary_withholding_cycle=withholding.cycles[0].name,
+		)
+		frappe.db.set_value("Salary Slip", self.slip, "employee_name", "Zz Paid")
+		return held, withholding.name
+
+	def _forget_the_colleague(self, held, withholding):
+		"""The tests of the class share their transaction: the next one starts without this salary and its payments."""
+		if frappe.db.exists("DocType", "Payment Proposal"):
+			for proposal in self._proposals_of(self.slip, held):
+				frappe.db.delete("Payment Proposal Salary Slip", {"parent": proposal})
+				frappe.db.delete("Payment Proposal", {"name": proposal})
+		frappe.db.delete("Salary Withholding Cycle", {"parent": withholding})
+		frappe.db.delete("Salary Withholding", {"name": withholding})
+		frappe.db.delete("Salary Detail", {"parent": held})
+		frappe.db.delete("Salary Slip", {"name": held})
+
+	def _proposals_of(self, *slips):
+		return frappe.get_all(
+			"Payment Proposal Salary Slip",
+			filters={"salary_slip": ["in", slips]},
+			pluck="parent",
+			distinct=True,
+			order_by=None,
+		)
+
+	def _as_hr(self, method, *args):
+		with as_role(_hr_manager()):
+			return method(self.company, self.year, self.month, *args)
+
+	def test_the_payment_file_leaves_a_withheld_salary_out_and_says_so(self):
+		"""neoffice-maintenance#4314: the pain.001 transferred the salary HR had held back."""
+		self._withheld_colleague()
+		data = self._as_hr(payment_file.get_salary_payments)
+		self.assertEqual([p["salary_slip"] for p in data["payments"]], [self.slip])
+		self.assertEqual(data["total"], 5682.0)
+		self.assertEqual(
+			[(i["employee"], i["level"]) for i in data["issues"] if "withheld" in i["message"]],
+			[("Zz Withheld", "warning")],
+		)
+
+	def test_a_month_with_nothing_but_withheld_salaries_has_no_payment_file(self):
+		self._withheld_colleague()
+		frappe.db.set_value("Salary Slip", self.slip, "status", "Withheld")
+		with self.assertRaisesRegex(frappe.ValidationError, "withheld"):
+			self._as_hr(payment_file.generate_pain001)
+
+	def test_the_cycle_counts_what_is_left_to_pay_without_the_withheld_salary(self):
+		held, _withholding = self._withheld_colleague()
+		state = self._as_hr(monthly_cycle.summary)
+		self.assertEqual([w["slip"] for w in state["withheld"]], [held])
+		totals = state["totals"]
+		self.assertEqual((totals["submitted"], totals["net"]), (2, 11364.0))
+		self.assertEqual((totals["to_pay"], totals["net_to_pay"]), (1, 5682.0))
+
+	def test_a_released_salary_is_paid_like_any_other(self):
+		held, withholding = self._withheld_colleague()
+		self.assertEqual(self._as_hr(monthly_cycle.release_withheld_salaries, [held]), {"released": [held]})
+		self.assertEqual(frappe.db.get_value("Salary Slip", held, "status"), "Submitted")
+		self.assertEqual(frappe.db.get_value("Salary Withholding", withholding, "status"), "Released")
+		payments = self._as_hr(payment_file.get_salary_payments)["payments"]
+		self.assertEqual({p["salary_slip"] for p in payments}, {self.slip, held})
+		self.assertEqual(self._as_hr(monthly_cycle.summary)["totals"]["to_pay"], 2)
+		with self.assertRaises(frappe.ValidationError):  # once
+			self._as_hr(monthly_cycle.release_withheld_salaries, [held])
+
+	def test_only_who_may_withhold_a_salary_releases_it(self):
+		held, _withholding = self._withheld_colleague()
+		for role in ("HR User", "Accounts Manager"):
+			with as_role(_account_with(role)), self.assertRaises(frappe.PermissionError):
+				monthly_cycle.release_withheld_salaries(self.company, self.year, self.month, [held])
+		self.assertEqual(frappe.db.get_value("Salary Slip", held, "status"), "Withheld")
+
+	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0})
+	def test_a_salary_booked_by_a_payroll_entry_is_released_by_its_bank_entry(self):
+		"""Released here, the bank entry of its Payroll Entry would find nobody to pay any more."""
+		payroll_entry = self._payroll_entry()
+		slip = frappe.get_doc("Salary Slip", self.slip)
+		with as_role(_hr_manager()):
+			payroll_entry.make_accrual_jv_entry([slip])
+		frappe.get_doc(
+			"Journal Entry", frappe.db.get_value("Salary Slip", self.slip, "journal_entry")
+		).db_set("docstatus", 1)
+		frappe.db.set_value("Salary Slip", self.slip, "status", "Withheld")
+		with self.assertRaisesRegex(frappe.ValidationError, payroll_entry.name):
+			self._as_hr(monthly_cycle.release_withheld_salaries, [self.slip])
+		self.assertEqual(
+			[(w["slip"], w["payroll_entry"]) for w in self._as_hr(monthly_cycle.summary)["withheld"]],
+			[(self.slip, payroll_entry.name)],
+		)
+
+	def test_the_proposal_leaves_a_withheld_salary_out_then_pays_it_alone_and_once(self):
+		if not frappe.db.exists("DocType", "Payment Proposal"):
+			self.skipTest("the payment proposals come with ERPNextSwiss")
+		held, _withholding = self._withheld_colleague()
+		self.assertTrue(post_payroll_accrual(self.company, self.year, self.month))
+		first = self._as_hr(monthly_cycle.create_salary_payment_proposal)
+		self.assertEqual((first["count"], first["total"], first["withheld"]), (1, 5682.0, ["Zz Withheld"]))
+		self.assertEqual(self._proposed(first["proposal"]), [self.slip])
+		self.assertEqual(self._as_hr(monthly_cycle.summary)["totals"]["to_pay"], 0)
+		# Asked again while it is still withheld: the same proposal, nothing more.
+		again = self._as_hr(monthly_cycle.create_salary_payment_proposal)
+		self.assertEqual((again["proposal"], again["existing"]), (first["proposal"], True))
+
+		self._as_hr(monthly_cycle.release_withheld_salaries, [held])
+		self.assertEqual(self._as_hr(monthly_cycle.summary)["totals"]["net_to_pay"], 5682.0)
+		self.assertEqual(
+			[p["salary_slip"] for p in self._as_hr(payment_file.get_salary_payments)["payments"]], [held]
+		)
+		second = self._as_hr(monthly_cycle.create_salary_payment_proposal)
+		self.assertNotEqual(second["proposal"], first["proposal"])
+		self.assertEqual(self._proposed(second["proposal"]), [held])
+		self.assertEqual(self._as_hr(monthly_cycle.create_salary_payment_proposal)["existing"], True)
+
+	def test_a_month_of_withheld_salaries_makes_no_proposal(self):
+		if not frappe.db.exists("DocType", "Payment Proposal"):
+			self.skipTest("the payment proposals come with ERPNextSwiss")
+		self._withheld_colleague()
+		post_payroll_accrual(self.company, self.year, self.month)
+		frappe.db.set_value("Salary Slip", self.slip, "status", "Withheld")
+		result = self._as_hr(monthly_cycle.create_salary_payment_proposal)
+		self.assertEqual((result["proposal"], result["withheld"]), (None, ["Zz Paid", "Zz Withheld"]))
+
+	def _proposed(self, proposal):
+		return frappe.get_all(
+			"Payment Proposal Salary Slip", filters={"parent": proposal}, pluck="salary_slip"
+		)
 
 	def test_a_payment_before_the_booking_is_refused(self):
 		from hrms.regional.switzerland.accounting import post_salary_payment

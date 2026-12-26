@@ -22,6 +22,13 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate
 
+from hrms.regional.switzerland.payment_file import (
+	WITHHELD,
+	clean_iban,
+	salaries_not_to_pay,
+	salary_batch_booking,
+	validate_iban,
+)
 from hrms.regional.switzerland.permissions import check_company_access, check_payroll_staff
 from hrms.regional.switzerland.source_tax import (
 	build_tariff_code,
@@ -338,7 +345,7 @@ def generate(company, year, month, employees=None):
 
 
 @frappe.whitelist()
-def summary(company, year, month):
+def summary(company: str, year: int | str, month: int | str):
 	"""Period totals per employee and per component, for the review step."""
 	# //// Neoffice — permission gate, see _check_payroll_read_permission.
 	_check_payroll_read_permission(company)
@@ -378,6 +385,11 @@ def summary(company, year, month):
 	pending = [s for s in slips if s.docstatus == 1 and not s.get("ch_accrual_entry") and s.payroll_entry]
 	hrms_bookings = payroll_entry_bookings(s.payroll_entry for s in pending)
 
+	# //// Neoffice — neoffice-maintenance#4314: what is left to pay, without the salaries HR holds back.
+	submitted = [s for s in slips if s.docstatus == 1]
+	left_out = salaries_not_to_pay(s.name for s in submitted)
+	to_pay = [s for s in submitted if s.name not in left_out and flt(s.net_pay) > 0]
+
 	return {
 		"slips": slips,
 		"components": [
@@ -393,7 +405,20 @@ def summary(company, year, month):
 			"booked_by_payroll_entry": sum(1 for s in pending if s.payroll_entry in hrms_bookings),
 			"proposed": sum(1 for s in slips if s.docstatus == 1 and s.get("is_proposed")),
 			"paid": sum(1 for s in slips if s.docstatus == 1 and s.get("ch_payment_entry")),
+			"to_pay": len(to_pay),
+			"net_to_pay": round(sum(flt(s.net_pay) for s in to_pay), 2),
 		},
+		# Booked by a Payroll Entry, a salary is released by its bank entry, not here: the entry is named.
+		"withheld": [
+			{
+				"slip": s.name,
+				"employee_name": s.employee_name,
+				"net_pay": s.net_pay,
+				"payroll_entry": s.payroll_entry if s.payroll_entry in hrms_bookings else None,
+			}
+			for s in submitted
+			if left_out.get(s.name) == WITHHELD
+		],
 		"accrual_entries": sorted({s.ch_accrual_entry for s in slips if s.get("ch_accrual_entry")}),
 		# //// Neoffice — how the company books its payroll (accounting.booking_method), shown with the state.
 		"booking_method": booking_method(company),
@@ -431,7 +456,7 @@ def book_salaries(company, year, month):
 
 
 @frappe.whitelist()
-def create_salary_payment_proposal(company, year, month, execution_date=None):
+def create_salary_payment_proposal(company: str, year: int | str, month: int | str, execution_date=None):
 	"""A payment proposal holding the period's booked salaries, to pay by file or EBICS."""
 	frappe.only_for(["System Manager", "Accounts Manager", "HR Manager"])
 	# //// Neoffice — and a company the caller may see: the role check alone let a manager restricted
@@ -439,8 +464,6 @@ def create_salary_payment_proposal(company, year, month, execution_date=None):
 	check_company_access(company)
 	if not frappe.db.exists("DocType", "Payment Proposal"):
 		frappe.throw(_("Payment proposals need the ERPNextSwiss app."))
-	from hrms.regional.switzerland.payment_file import salary_batch_booking
-
 	start, end = _period_bounds(year, month)
 	slips = frappe.get_all(
 		"Salary Slip",
@@ -454,24 +477,19 @@ def create_salary_payment_proposal(company, year, month, execution_date=None):
 	if unbooked:
 		frappe.throw(_("Book the salaries of the period first: {0}").format(", ".join(unbooked)))
 
-	in_proposal = set(
-		frappe.db.sql_list(
-			"""SELECT row.salary_slip FROM `tabPayment Proposal Salary Slip` row
-			JOIN `tabPayment Proposal` pp ON pp.name = row.parent
-			WHERE pp.docstatus < 2 AND row.salary_slip IN %s""",
-			(tuple(s.name for s in slips),),
-		)
-	)
-	todo = [s for s in slips if s.name not in in_proposal and not s.ch_payment_entry and flt(s.net_pay) > 0]
+	# //// Neoffice — neoffice-maintenance#4314: a salary HR holds back is left out, and said.
+	left_out = salaries_not_to_pay(s.name for s in slips)
+	withheld = [s.employee_name for s in slips if left_out.get(s.name) == WITHHELD]
+	todo = [s for s in slips if s.name not in left_out and flt(s.net_pay) > 0]
 	if not todo:
 		existing = _proposals_of([s.name for s in slips])
 		if existing:
-			return {"proposal": existing[-1], "existing": True}
+			return {"proposal": existing[-1], "existing": True, "withheld": withheld}
+		if withheld:
+			return {"proposal": None, "existing": False, "withheld": withheld}
 		frappe.throw(_("Every salary of this period is already paid."))
 
 	# The proposal refuses an employee without IBAN or address when it is submitted: say it now.
-	from hrms.regional.switzerland.payment_file import clean_iban, validate_iban
-
 	problems = []
 	for slip in todo:
 		emp = (
@@ -542,7 +560,57 @@ def create_salary_payment_proposal(company, year, month, execution_date=None):
 		"total": total,
 		"settings_changed": settings_changed,
 		"existing": False,
+		"withheld": withheld,
 	}
+
+
+# //// Neoffice — neoffice-maintenance#4314: HRMS releases a withheld salary by the second bank entry of a Payroll Entry
+# //// only. The salaries of this cycle have none: left out of the payments, they could never be paid.
+@frappe.whitelist(methods=["POST"])
+def release_withheld_salaries(company: str, year: int | str, month: int | str, slips: str | list):
+	"""Let these salaries of the period be paid: whoever may withhold a salary may release it."""
+	from hrms.payroll.doctype.salary_withholding.salary_withholding import _update_salary_withholdings
+	from hrms.regional.switzerland.accounting import payroll_entry_bookings
+
+	_check_payroll_read_permission(company)
+	frappe.has_permission("Salary Withholding", "submit", throw=True)
+	start, _end = _period_bounds(year, month)
+	rows = frappe.get_all(
+		"Salary Slip",
+		filters={
+			"name": ("in", frappe.parse_json(slips)),
+			"company": company,
+			"start_date": start,
+			"docstatus": 1,
+			"status": "Withheld",
+		},
+		fields=[
+			"name",
+			"employee",
+			"employee_name",
+			"payroll_entry",
+			"salary_withholding",
+			"salary_withholding_cycle",
+		],
+		order_by="employee_name",
+	)
+	if not rows:
+		frappe.throw(_("No withheld salary to release."))
+	booked = payroll_entry_bookings(row.payroll_entry for row in rows)
+	if booked:
+		frappe.throw(
+			_("These salaries are released from their Payroll Entry, with its bank entry: {0}").format(
+				", ".join(frappe.utils.get_link_to_form("Payroll Entry", entry) for entry in sorted(booked))
+			)
+		)
+	for row in rows:
+		frappe.db.set_value("Salary Slip", row.name, "status", "Submitted")
+		if row.salary_withholding:
+			_update_salary_withholdings([row])
+			frappe.get_doc("Salary Withholding", row.salary_withholding).add_comment(
+				"Info", _("Salary slip {0} released: it can be paid.").format(row.name)
+			)
+	return {"released": [row.name for row in rows]}
 
 
 @frappe.whitelist()

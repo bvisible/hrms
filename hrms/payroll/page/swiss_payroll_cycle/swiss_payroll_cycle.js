@@ -158,9 +158,10 @@ class SwissPayrollCycle {
 			: "";
 		const booked_all =
 			t.submitted > 0 && (t.booked || 0) + (t.booked_by_payroll_entry || 0) >= t.submitted;
-		const proposed =
-			(this.state.summary.proposals || []).length > 0 || (t.paid || 0) >= t.submitted;
-		const paid_done = booked_all && (proposed || !this.state.summary.payment_proposals);
+		//// Neoffice — neoffice-maintenance#4314: done once no salary is left to pay. A first proposal used to close the
+		//// step, and the salary released after it had no button any more.
+		const paid_done = booked_all && (!t.to_pay || !this.state.summary.payment_proposals);
+		const withheld = this.state.summary.withheld || [];
 		// Delivered: e-mailed, or printed from here (by hand, or by post with its stamp).
 		const delivered = rows.filter((r) => r.emailed || r.printed_on).length;
 		return [
@@ -221,8 +222,31 @@ class SwissPayrollCycle {
 											)}">${esc(n)}</a>`,
 									)
 									.join(", ")
+							: "") +
+					  (withheld.length
+							? " · " +
+							  __("Withheld, not paid: {0}", [
+									withheld
+										.map(
+											(w) =>
+												`<a href="/app/salary-slip/${encodeURIComponent(
+													w.slip,
+												)}">${esc(w.employee_name)}</a>`,
+										)
+										.join(", "),
+							  ])
 							: "")
 					: __("After the salary slips."),
+				//// Neoffice — neoffice-maintenance#4314: a salary HR holds back is released here, by whoever may withhold
+				//// one. Booked by a Payroll Entry, it is released there, with its bank entry.
+				extra_action:
+					withheld.some((w) => !w.payroll_entry) &&
+					frappe.model.can_submit("Salary Withholding")
+						? {
+								label: __("Release a withheld salary"),
+								run: () => this.release_withheld_salaries(),
+						  }
+						: null,
 				action:
 					slips_done && !paid_done
 						? { label: __("Pay the salaries"), run: () => this.pay_salaries() }
@@ -448,7 +472,7 @@ class SwissPayrollCycle {
 							: __(
 									"The salaries are booked in the ledger, then the payment file is offered.",
 							  )
-					} ${__("Net to pay: {0}", [format_currency(t.net, "CHF")])}</div>`,
+					} ${__("Net to pay: {0}", [format_currency(t.net_to_pay, "CHF")])}</div>`,
 				},
 				{
 					fieldname: "execution_date",
@@ -476,6 +500,17 @@ class SwissPayrollCycle {
 						indicator: "blue",
 					});
 				}
+				if (!res.proposal) {
+					frappe.msgprint({
+						title: __("Pay the salaries"),
+						indicator: "orange",
+						message: __("Salaries booked. Withheld, not paid: {0}", [
+							res.withheld.map(esc).join(", "),
+						]),
+					});
+					await this.load();
+					return;
+				}
 				frappe.msgprint({
 					title: __("Pay the salaries"),
 					indicator: "green",
@@ -492,6 +527,31 @@ class SwissPayrollCycle {
 			},
 			__("Pay the salaries"),
 			__("Book and pay"),
+		);
+	}
+
+	//// Neoffice — neoffice-maintenance#4314: added, see extra_action of the payment step.
+	release_withheld_salaries() {
+		const withheld = this.state.summary.withheld.filter((w) => !w.payroll_entry);
+		frappe.prompt(
+			withheld.map((w, i) => ({
+				fieldname: `slip_${i}`,
+				fieldtype: "Check",
+				label: `${esc(w.employee_name)} · ${format_currency(w.net_pay, "CHF")}`,
+				default: withheld.length === 1 ? 1 : 0,
+			})),
+			async (values) => {
+				const slips = withheld.filter((w, i) => values[`slip_${i}`]).map((w) => w.slip);
+				if (!slips.length) return;
+				await this.call("release_withheld_salaries", { slips });
+				frappe.show_alert({
+					message: __("Salary released: it can be paid."),
+					indicator: "green",
+				});
+				await this.load();
+			},
+			__("Which salary do you release?"),
+			__("Release the salary"),
 		);
 	}
 
