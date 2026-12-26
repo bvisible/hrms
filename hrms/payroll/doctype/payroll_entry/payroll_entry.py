@@ -31,6 +31,9 @@ from erpnext.accounts.utils import get_fiscal_year
 
 from hrms.payroll.doctype.salary_slip.salary_slip_loan_utils import if_lending_app_installed
 from hrms.payroll.doctype.salary_withholding.salary_withholding import link_bank_entry_in_salary_withholdings
+
+# //// Neoffice — see make_accrual_jv_entry and make_bank_entry.
+from hrms.regional.switzerland.accounting import employer_contribution_entries, outside_the_net
 from hrms.utils.holiday_list import (
 	clip_holiday_list_ranges,
 	get_holiday_list_ranges_for_employees,
@@ -391,6 +394,7 @@ class PayrollEntry(Document):
 					ssd.salary_component,
 					ssd.amount,
 					ssd.parentfield,
+					ssd.do_not_include_in_total,  # //// Neoffice — read by outside_the_net()
 					ssd.additional_salary,
 					ss.salary_structure,
 					ss.employee,
@@ -418,6 +422,12 @@ class PayrollEntry(Document):
 			advance_deductions = self.get_advance_deductions(component_type, salary_components)
 
 			for item in salary_components:
+				# //// Neoffice — upstream counts every row that reaches the accounts in what the employee is owed. The
+				# //// employer contributions of a Swiss slip reach them without being in its net: they are booked apart,
+				# //// see make_accrual_jv_entry.
+				if outside_the_net(item):
+					continue
+
 				employee_cost_centers = self.get_payroll_cost_centers_for_employee(
 					item.employee, item.salary_structure
 				)
@@ -604,6 +614,14 @@ class PayrollEntry(Document):
 			)
 			or {}
 		)
+
+		# //// Neoffice — the employer contributions of a Swiss slip: a charge, against the insurer's account. Upstream
+		# //// credited the insurer alone, so the net payable was short by them and no charge was booked. Goes the day
+		# //// our contributions live in the « employer_contributions » table of Frappe 16's slips.
+		charges, liabilities = employer_contribution_entries(self, self.get_salary_components("deductions"))
+		for side, lines in ((earnings, charges), (deductions, liabilities)):
+			for key, amount in lines.items():
+				side[key] = side.get(key, 0) + amount
 
 		# fetched before the accrual JE gets linked to slips as get_sal_slip_list excludes linked slips
 		employer_contributions = self.get_salary_components("employer_contributions") or []
@@ -1074,6 +1092,11 @@ class PayrollEntry(Document):
 		salary_details = self.get_salary_slip_details(for_withheld_salaries)
 
 		for salary_detail in salary_details:
+			# //// Neoffice — the bank pays the net of the slips: upstream took the employer contributions of a Swiss
+			# //// slip off it too, like deductions of the employee.
+			if outside_the_net(salary_detail):
+				continue
+
 			statistical_component = frappe.db.get_value(
 				"Salary Component", salary_detail.salary_component, "statistical_component", cache=True
 			)
@@ -1124,6 +1147,7 @@ class PayrollEntry(Document):
 				SalaryDetail.salary_component,
 				SalaryDetail.amount,
 				SalaryDetail.parentfield,
+				SalaryDetail.do_not_include_in_total,  # //// Neoffice — read by outside_the_net()
 			)
 			.where(
 				(SalarySlip.docstatus == 1)
