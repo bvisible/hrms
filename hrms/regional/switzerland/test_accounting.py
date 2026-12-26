@@ -435,6 +435,10 @@ class TestEmployerContributionsOfAPayrollEntry(unittest.TestCase):
 		)
 		self.assertEqual(flt(charges[("5700", "A")], 2), 44.45)
 
+	def test_a_contribution_of_zero_leaves_no_line(self):
+		"""A journal entry refuses a line whose debit and credit are both zero, and the whole run with it."""
+		self.assertEqual(self._entries([0.0], {"A": 100}), ({}, {}))
+
 	def test_nothing_is_booked_under_the_social_charges_method(self):
 		self.assertEqual(self._entries([100], {"A": 100}, method=BOOKING_CHARGES), ({}, {}))
 

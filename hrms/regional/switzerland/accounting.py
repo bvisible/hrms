@@ -298,7 +298,9 @@ def employer_contribution_entries(payroll_entry, rows):
 	rows = [
 		row
 		for row in rows or []
-		if outside_the_net(row)
+		# A line of 0.00 would make the whole entry refused.
+		if flt(row["amount"], 2)
+		and outside_the_net(row)
 		and frappe.get_cached_value("Salary Component", row["salary_component"], "is_employer_contribution")
 	]
 	if not rows or booking_method(payroll_entry.company) == BOOKING_CHARGES:
