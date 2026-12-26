@@ -772,6 +772,69 @@ class TestBookingAndPayment(FrappeTestCase):
 		self.assertEqual(paid, {self.acc["payable"]: (5682.0, 0.0), self.acc["bank"]: (0.0, 5682.0)})
 
 	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0})
+	def test_a_run_without_employer_contribution_is_booked_as_upstream_does(self):
+		payroll_entry = self._payroll_entry()
+		frappe.db.delete("Salary Detail", {"parent": self.slip, "do_not_include_in_total": 1})
+		booked, paid = self._booked_and_paid(payroll_entry)
+		self.assertEqual(
+			booked,
+			{
+				self.acc["salaries"]: (6000.0, 0.0),
+				self.acc["avs"]: (0.0, 318.0),
+				self.acc["payable"]: (0.0, 5682.0),
+			},
+		)
+		self.assertEqual(paid, {self.acc["payable"]: (5682.0, 0.0), self.acc["bank"]: (0.0, 5682.0)})
+
+	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0})
+	def test_a_withheld_salary_is_owed_then_paid_apart_and_whole(self):
+		payroll_entry = self._payroll_entry()
+		cycle = frappe.get_doc(
+			{
+				"doctype": "Salary Withholding Cycle",
+				"parent": "_T-Swiss-Withholding",
+				"parenttype": "Salary Withholding",
+				"parentfield": "cycles",
+				"from_date": self.start,
+				"to_date": self.end,
+				"docstatus": 1,
+			}
+		)
+		cycle.name = f"_T-Swiss-Withholding-{self.year}-02"
+		cycle.db_insert()
+		self.addCleanup(frappe.db.delete, "Salary Withholding Cycle", {"name": cycle.name})
+		frappe.db.set_value(
+			"Salary Slip", self.slip, {"status": "Withheld", "salary_withholding_cycle": cycle.name}
+		)
+
+		slip = frappe.get_doc("Salary Slip", self.slip)
+		with as_role(_hr_manager()):
+			payroll_entry.make_accrual_jv_entry([slip])
+			self.assertIsNone(payroll_entry.make_bank_entry())  # the only salary of the run is held back
+			released = payroll_entry.make_bank_entry(for_withheld_salaries=True)
+		booked = self._lines(frappe.db.get_value("Salary Slip", self.slip, "journal_entry"))
+		self.assertEqual(booked[self.acc["payable"]], (0.0, 5682.0))
+		self.assertEqual(
+			self._lines(released.name),
+			{self.acc["payable"]: (5682.0, 0.0), self.acc["bank"]: (0.0, 5682.0)},
+		)
+		self.assertEqual(
+			frappe.db.get_value("Salary Withholding Cycle", cycle.name, "journal_entry"), released.name
+		)
+
+	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0})
+	def test_the_payment_file_transfers_what_the_bank_entry_books(self):
+		"""The pain.001 reads the net pay of the slips; the bank entry adds their rows up: the same amount."""
+		from hrms.regional.switzerland.payment_file import get_salary_payments
+
+		frappe.db.set_value("Employee", self.employee, "bank_ac_no", "CH93 0076 2011 6238 5295 7")
+		_booked, paid = self._booked_and_paid(self._payroll_entry())
+		with as_role(_hr_manager()):
+			payments = get_salary_payments(self.company, self.year, self.month)["payments"]
+		self.assertEqual([(p["salary_slip"], p["amount"]) for p in payments], [(self.slip, 5682.0)])
+		self.assertEqual(paid[self.acc["bank"]], (0.0, 5682.0))
+
+	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0})
 	def test_a_payroll_entry_books_no_employer_charge_under_the_social_charges_method(self):
 		before = frappe.db.get_value("Company", self.company, "ch_payroll_booking_method")
 		self.addCleanup(
