@@ -293,16 +293,22 @@ class SwissPayrollCycle {
 							step.action.label,
 					  )}</button>`
 					: "";
+				//// Neoffice — neoffice-maintenance#4314: the buttons go under the words where there is no room beside them.
+				//// Two of them on a phone lay over the text of the step.
+				const buttons =
+					extra || button
+						? `<div class="spc-buttons" style="display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto;">${extra}${button}</div>`
+						: "";
 				return `
-					<div class="frappe-card spc-step" style="padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; ${
+					<div class="frappe-card spc-step" style="padding: 14px 16px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; ${
 						state === "pending" ? "opacity: 0.7;" : ""
 					}">
 						${badge}
-						<div style="flex: 1; min-width: 0;">
+						<div style="flex: 1 1 220px; min-width: 0;">
 							<div style="font-weight: 600;">${esc(step.title)}</div>
 							<div class="text-muted small">${step.status}</div>
 						</div>
-						${extra}${button}
+						${buttons}
 					</div>`;
 			})
 			.join("");
