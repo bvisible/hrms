@@ -387,6 +387,9 @@ itself has changed, edit the row and say why. Never delete a row to get green.
 | `hrms/hr/doctype/job_applicant/job_applicant.py` | present | `frappe\.has_permission\("Job Applicant", "read", job_applicant, throw=True\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the applicant. |
 | `hrms/hr/doctype/staffing_plan/staffing_plan.py` | present | `frappe\.has_permission\("Staffing Plan", "read", throw=True\)` | 2026-12-25 (#4304), as in upstream's v16 line: rights are checked on the staffing plans. |
 | `hrms/hr/doctype/department_approver/department_approver.py` | present | `frappe\.has_permission\(filters\.get\("doctype"\) or "Employee", "write", throw=True\)` | 2026-12-25 (#4304): rights are checked on the form that asks for its approvers. |
+| `hrms/payroll/doctype/payroll_entry/payroll_entry.py` | present | `if outside_the_net\(item\):` | 2026-12-26 (#4313): the employer contributions of a Swiss slip are not part of what the employee is owed. Upstream credits them like a deduction of the employee: the net payable of the salary entry was short by them. |
+| `hrms/payroll/doctype/payroll_entry/payroll_entry.py` | present | `employer_contribution_entries\(self, self\.get_salary_components\("deductions"\)\)` | 2026-12-26 (#4313): the employer contributions of a Swiss slip are not part of what the employee is owed. Their charge is booked against the insurer's account in the same entry. |
+| `hrms/payroll/doctype/payroll_entry/payroll_entry.py` | present | `if outside_the_net\(salary_detail\):` | 2026-12-26 (#4313): the employer contributions of a Swiss slip are not part of what the employee is owed. The bank entry pays the net of the slips, not the net less the employer's part. |
 
 ## A rotation keeps its weeks when the nightly job writes the next days (2026-11-18)
 

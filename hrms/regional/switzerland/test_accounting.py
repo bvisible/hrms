@@ -6,17 +6,24 @@
 import calendar
 import unittest
 from datetime import date
+from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests.roles import as_role
+from frappe.tests.utils import FrappeTestCase, change_settings
 from frappe.utils import flt
+
+from erpnext.accounts.utils import get_fiscal_year
 
 from hrms.regional.switzerland.accounting import (
 	BOOKING_CHARGES,
+	BOOKING_LIABILITY,
 	accrual_lines,
 	earning_role,
+	employer_contribution_entries,
 	insurance_of,
 	is_third_party_allowance,
+	outside_the_net,
 	pick_account,
 	provision_lines,
 )
@@ -341,6 +348,101 @@ class TestExtraSalaryProvision(unittest.TestCase):
 		self.assertEqual(provision_lines(annual, EXPENSE, PROVISION), ({}, ["14th Month Salary"]))
 
 
+def _hr_manager():
+	"""An account that holds HR Manager and nothing else, the role that runs a payroll entry."""
+	email = "swiss-payroll-hr-manager@yopmail.com"
+	if not frappe.db.exists("User", email):
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": email,
+				"first_name": "Swiss payroll HR",
+				"send_welcome_email": 0,
+				"roles": [{"role": "HR Manager"}],
+			}
+		).insert(ignore_permissions=True)
+	return email
+
+
+SLIP_COMPONENTS = {
+	"AVS Employer": {"is_employer_contribution": 1},
+	"Vacation Pay Credited": {"ch_bases_only": 1},
+	"Company Car": {},
+}
+
+
+class TestEmployerContributionsOfAPayrollEntry(unittest.TestCase):
+	"""Which rows stay out of the net, and how an employer contribution is spread over the cost centers."""
+
+	def setUp(self):
+		cached_doc, cached_value = frappe.get_cached_doc, frappe.get_cached_value
+
+		def doc(doctype, *args, **kwargs):
+			if doctype == "Salary Component":
+				return SLIP_COMPONENTS[args[0]]
+			return cached_doc(doctype, *args, **kwargs)
+
+		def value(doctype, name, field, *args, **kwargs):
+			if doctype == "Salary Component":
+				return SLIP_COMPONENTS[name].get(field)
+			return cached_value(doctype, name, field, *args, **kwargs)
+
+		for target, double in (("get_cached_doc", doc), ("get_cached_value", value)):
+			patcher = patch.object(frappe, target, double)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+
+	def test_which_rows_stay_out_of_the_net(self):
+		row = lambda component, left_out: {"salary_component": component, "do_not_include_in_total": left_out}  # noqa: E731
+		self.assertTrue(outside_the_net(row("AVS Employer", 1)))
+		self.assertTrue(outside_the_net(row("Vacation Pay Credited", 1)))
+		# In the total, the slip took it off the net itself; upstream's own rows keep upstream's booking.
+		self.assertFalse(outside_the_net(row("AVS Employer", 0)))
+		self.assertFalse(outside_the_net(row("Company Car", 1)))
+
+	def _entries(self, amounts, shares, accounts=("5700", "2271"), method=BOOKING_LIABILITY):
+		rows = [
+			{
+				"salary_component": "AVS Employer",
+				"do_not_include_in_total": 1,
+				"amount": amount,
+				"employee": f"E{n}",
+				"salary_structure": "S",
+			}
+			for n, amount in enumerate(amounts)
+		]
+		rows.append({**rows[0], "salary_component": "Vacation Pay Credited"})
+		entry = frappe._dict(
+			company="C", get_payroll_cost_centers_for_employee=lambda employee, structure: shares
+		)
+		module = "hrms.regional.switzerland.accounting"
+		with (
+			patch(f"{module}._employer_contribution_accounts", return_value=accounts),
+			patch(f"{module}.booking_method", return_value=method),
+		):
+			return employer_contribution_entries(entry, rows)
+
+	def test_both_sides_hold_the_same_total_whatever_the_rounding(self):
+		charges, liabilities = self._entries([100.01, 33.35], {"A": 33.33, "B": 33.33, "C": 33.34})
+		self.assertEqual(flt(sum(charges.values()), 2), 133.36)
+		self.assertEqual(
+			{center: flt(amount, 2) for (account, center), amount in charges.items() if account == "5700"},
+			{
+				center: flt(amount, 2)
+				for (account, center), amount in liabilities.items()
+				if account == "2271"
+			},
+		)
+		self.assertEqual(flt(charges[("5700", "A")], 2), 44.45)
+
+	def test_nothing_is_booked_under_the_social_charges_method(self):
+		self.assertEqual(self._entries([100], {"A": 100}, method=BOOKING_CHARGES), ({}, {}))
+
+	def test_a_missing_account_is_said(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "AVS Employer"):
+			self._entries([100], {"A": 100}, accounts=(None, "2271"))
+
+
 class TestBookingAndPayment(FrappeTestCase):
 	"""Book a period, pay it, cancel — through the database, on a company of the site."""
 
@@ -422,6 +524,7 @@ class TestBookingAndPayment(FrappeTestCase):
 		self.year, self.month = year, 2
 		last = calendar.monthrange(year, 2)[1]
 		self.start, self.end = date(year, 2, 1), date(year, 2, last)
+		self._open_the_year(year)
 		self.slip = f"_T-Swiss-Booking-{year}-02"
 		frappe.db.delete("Salary Detail", {"parent": self.slip})
 		frappe.db.delete("Salary Slip", {"name": self.slip})
@@ -467,6 +570,22 @@ class TestBookingAndPayment(FrappeTestCase):
 			)
 			row.name = f"{self.slip}-{idx}"
 			row.db_insert()
+
+	def _open_the_year(self, year):
+		"""A copy of a real site has no fiscal year that far ahead: this company gets one, taken back with the test."""
+		if get_fiscal_year(self.start, company=self.company, boolean=True):
+			return
+		self.addCleanup(frappe.cache().delete_value, "fiscal_years")
+		frappe.get_doc(
+			{
+				"doctype": "Fiscal Year",
+				"year": f"_T-Swiss-{year}",
+				"year_start_date": date(year, 1, 1),
+				"year_end_date": date(year, 12, 31),
+				"companies": [{"company": self.company}],
+			}
+		).insert(ignore_permissions=True)
+		frappe.cache().delete_value("fiscal_years")
 
 	def _lines(self, entry):
 		return {
@@ -560,6 +679,110 @@ class TestBookingAndPayment(FrappeTestCase):
 		finally:
 			frappe.db.delete("Journal Entry Account", {"parent": entry})
 			frappe.db.delete("Journal Entry", {"name": entry})
+
+	def _payroll_entry(self):
+		"""The slip of setUp as a Payroll Entry made it, with the vacation pay a slip carries for its bases only."""
+		from hrms.regional.switzerland.test_payroll_hooks import _ensure_component
+
+		_ensure_component("Vacation Pay Credited", "Earning")
+		frappe.db.set_value(
+			"Salary Component", "Vacation Pay Credited", {"ch_bases_only": 1, "do_not_include_in_total": 1}
+		)
+		self._map("Vacation Pay Credited", self.acc["salaries"])
+		for component in ("AVS/AI/APG Employer", "Vacation Pay Credited"):
+			frappe.clear_document_cache("Salary Component", component)
+		row = frappe.get_doc(
+			{
+				"doctype": "Salary Detail",
+				"parent": self.slip,
+				"parenttype": "Salary Slip",
+				"parentfield": "earnings",
+				"idx": 4,
+				"salary_component": "Vacation Pay Credited",
+				"amount": 480,
+				"default_amount": 480,
+				"do_not_include_in_total": 1,
+			}
+		)
+		row.name = f"{self.slip}-4"
+		row.db_insert()
+
+		doc = frappe.get_doc(
+			{
+				"doctype": "Payroll Entry",
+				"company": self.company,
+				"posting_date": self.end,
+				"currency": "CHF",
+				"exchange_rate": 1,
+				"payroll_frequency": "Monthly",
+				"start_date": self.start,
+				"end_date": self.end,
+				"cost_center": frappe.get_cached_value("Company", self.company, "cost_center"),
+				"payroll_payable_account": self.acc["payable"],
+				"payment_account": self.acc["bank"],
+				"docstatus": 1,
+			}
+		)
+		doc.name = f"_T-Swiss-Payroll-Run-{self.year}-02"
+		doc.db_insert()
+		self.addCleanup(frappe.db.delete, "Payroll Entry", {"name": doc.name})
+		frappe.db.set_value(
+			"Salary Slip",
+			self.slip,
+			{"payroll_entry": doc.name, "status": "Submitted"},
+			update_modified=False,
+		)
+		return frappe.get_doc("Payroll Entry", doc.name)
+
+	def _booked_and_paid(self, payroll_entry):
+		"""What HR does: the slips of the entry are booked, then its bank entry is made."""
+		slip = frappe.get_doc("Salary Slip", self.slip)
+		with as_role(_hr_manager()):
+			payroll_entry.make_accrual_jv_entry([slip])
+			paid = payroll_entry.make_bank_entry()
+		return self._lines(frappe.db.get_value("Salary Slip", self.slip, "journal_entry")), self._lines(
+			paid.name
+		)
+
+	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0})
+	def test_a_payroll_entry_owes_and_pays_the_net_of_its_slips(self):
+		"""neoffice-maintenance#4313: the bank entry of a run was short by the employer contributions, like the net
+		payable before it, and their charge was booked nowhere."""
+		booked, paid = self._booked_and_paid(self._payroll_entry())
+		self.assertEqual(
+			booked,
+			{
+				self.acc["salaries"]: (6000.0, 0.0),  # without the 480 of vacation pay, credited and not paid
+				self.acc["charge"]: (318.0, 0.0),
+				self.acc["avs"]: (0.0, 636.0),  # employee + employer parts owed
+				self.acc["payable"]: (0.0, 5682.0),
+			},
+		)
+		self.assertEqual(paid, {self.acc["payable"]: (5682.0, 0.0), self.acc["bank"]: (0.0, 5682.0)})
+
+	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 1})
+	def test_a_payroll_entry_booked_by_employee_owes_and_pays_the_net_too(self):
+		booked, paid = self._booked_and_paid(self._payroll_entry())
+		self.assertEqual(booked[self.acc["charge"]], (318.0, 0.0))
+		self.assertEqual(booked[self.acc["payable"]], (0.0, 5682.0))
+		self.assertEqual(paid, {self.acc["payable"]: (5682.0, 0.0), self.acc["bank"]: (0.0, 5682.0)})
+
+	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0})
+	def test_a_payroll_entry_books_no_employer_charge_under_the_social_charges_method(self):
+		before = frappe.db.get_value("Company", self.company, "ch_payroll_booking_method")
+		self.addCleanup(
+			frappe.db.set_value,
+			"Company",
+			self.company,
+			"ch_payroll_booking_method",
+			before or BOOKING_LIABILITY,
+		)
+		frappe.db.set_value("Company", self.company, "ch_payroll_booking_method", BOOKING_CHARGES)
+		booked, paid = self._booked_and_paid(self._payroll_entry())
+		self.assertNotIn(self.acc["charge"], booked)
+		self.assertEqual(booked[self.acc["avs"]], (0.0, 318.0))
+		self.assertEqual(booked[self.acc["payable"]], (0.0, 5682.0))
+		self.assertEqual(paid[self.acc["bank"]], (0.0, 5682.0))
 
 	def test_a_payment_before_the_booking_is_refused(self):
 		from hrms.regional.switzerland.accounting import post_salary_payment

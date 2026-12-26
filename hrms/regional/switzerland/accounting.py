@@ -5,10 +5,11 @@
 
 HRMS books payroll through a Payroll Entry. The Swiss cycle creates its slips itself, so
 nothing was ever booked: a test company with 48 submitted slips had not one ledger line.
-The standard accrual could not have done it right anyway. An employer contribution is a
-"deduction" left out of the total, and the Payroll Entry accrual credits it like an
-employee deduction: the liability without the charge, and a net payable short by every
-employer contribution.
+Upstream's Payroll Entry would not have done it right anyway. An employer contribution is a
+"deduction" left out of the total, and it is credited there like an employee deduction: the
+liability without the charge, and a net payable short by every employer contribution. A
+company that runs its payroll through a Payroll Entry gets both right since 2026-12-26, by
+``outside_the_net`` and ``employer_contribution_entries``.
 
 What this books, as the Swiss SME chart of accounts (KMU / PME) lays it out:
 
@@ -271,6 +272,86 @@ def accrual_lines(rows, net_pays, method=BOOKING_LIABILITY, third_party_account=
 			_("The entry would leave {0} payable where the slips pay {1} net.").format(payable, expected)
 		)
 	return {a: flt(v, 2) for a, v in balances.items() if flt(v, 2)}, payable, problems, sorted(set(skipped))
+
+
+# ---------------------------------------------------------------------------------------
+# The salaries a Payroll Entry books and pays
+
+
+def outside_the_net(row):
+	"""Whether this slip row reaches the accounts without being part of the net pay: an employer
+	contribution, or an amount carried for its insurance bases only (vacation pay credited)."""
+	if not row.get("do_not_include_in_total"):
+		return False
+	component = frappe.get_cached_doc("Salary Component", row["salary_component"])
+	return bool(component.get("is_employer_contribution") or component.get("ch_bases_only"))
+
+
+def employer_contribution_entries(payroll_entry, rows):
+	"""(charges, liabilities) of the employer contributions among these slip rows, each
+	{(account, cost center): amount}, as a Payroll Entry adds up its earnings and deductions.
+
+	Booked as accrual_lines() does, and not at all under the "Social Charges" method. Both sides
+	hold the same total: the net payable does not move.
+	"""
+	charges, liabilities = defaultdict(float), defaultdict(float)
+	rows = [
+		row
+		for row in rows or []
+		if outside_the_net(row)
+		and frappe.get_cached_value("Salary Component", row["salary_component"], "is_employer_contribution")
+	]
+	if not rows or booking_method(payroll_entry.company) == BOOKING_CHARGES:
+		return charges, liabilities
+
+	accounts = {
+		component: _employer_contribution_accounts(payroll_entry.company, component)
+		for component in {row["salary_component"] for row in rows}
+	}
+	problems = [
+		_("{0}: the employer charge needs both its charge and its liability account").format(component)
+		for component, pair in sorted(accounts.items())
+		if not all(pair)
+	]
+	if problems:
+		frappe.throw(
+			"<br>".join(frappe.utils.escape_html(p) for p in problems),
+			title=_("The salaries cannot be booked yet"),
+		)
+
+	for row in rows:
+		charge, liability = accounts[row["salary_component"]]
+		left = flt(row["amount"], 2)
+		shares = payroll_entry.get_payroll_cost_centers_for_employee(row["employee"], row["salary_structure"])
+		for position, (cost_center, percentage) in enumerate(shares.items(), 1):
+			# The last cost center takes what the rounding leaves, so that both sides stay equal.
+			share = left if position == len(shares) else flt(flt(row["amount"]) * percentage / 100, 2)
+			left = flt(left - share, 2)
+			charges[(charge, cost_center)] += share
+			liabilities[(liability, cost_center)] += share
+	return charges, liabilities
+
+
+def _employer_contribution_accounts(company, component):
+	"""(charge, liability) of an employer contribution: the component's own accounts for the company,
+	else those configure_payroll_accounts() would write on it from the chart; None for what is missing."""
+	charge, liability = frappe.db.get_value(
+		"Salary Component Account",
+		{"parent": component, "parenttype": "Salary Component", "company": company},
+		["ch_expense_account", "account"],
+	) or (None, None)
+	if charge and liability:
+		return charge, liability
+	insurance = insurance_of(
+		frappe.get_cached_value("Salary Component", component, "ch_wage_type_code"), component
+	)
+	if insurance not in SOCIAL_INSURANCES:
+		return charge, liability
+	chart = _company_accounts(company)
+	return (
+		charge or pick_account(chart, f"charge_{insurance}"),
+		liability or pick_account(chart, f"liability_{insurance}"),
+	)
 
 
 # ---------------------------------------------------------------------------------------
