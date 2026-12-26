@@ -24,6 +24,11 @@ def _make_component(name, abbr, comp_type="Earning", **flags):
 def _make_slip_custom_field(fieldname, fieldtype="Float", default=None):
 	if frappe.db.exists("Custom Field", {"dt": "Salary Slip", "fieldname": fieldname}):
 		return
+	# //// Neoffice — added. Frappe keeps the model of a new document for the length of a request, and a new field does not drop it
+	# //// (`frappe.clear_cache(doctype=...)`). Upstream's Employee empties the whole cache at each save, that model with it; our
+	# //// ERPNext no longer does, so a Salary Slip was evaluated without the field. To remove when Frappe drops the model of a
+	# //// DocType with its cache.
+	frappe.local.new_doc_templates.pop("Salary Slip", None)
 	return frappe.get_doc(
 		doctype="Custom Field",
 		dt="Salary Slip",
