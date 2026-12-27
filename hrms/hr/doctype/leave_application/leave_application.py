@@ -778,7 +778,11 @@ class LeaveApplication(Document, PWANotificationsMixin):
 				# else will be stopped in validation itself
 				self.create_separate_ledger_entries(alloc_on_from_date, alloc_on_to_date, submit, lwp)
 			else:
-				raise_exception = False if frappe.flags.in_patch else True
+				# //// Neoffice — was `False if frappe.flags.in_patch else True`, here and in the two methods below: the ledger only
+				# //// notes which holiday list applied, and upstream refused to approve any leave of a company that has none (a small
+				# //// business with no payroll: a hair salon could not place one absence, 27.12.2026). Where the holidays do change
+				# //// the number of days, get_holidays has already refused the request without a list, and still does.
+				raise_exception = False
 				args = dict(
 					leaves=self.total_leave_days * -1,
 					from_date=self.from_date,
@@ -821,7 +825,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 				)
 			)
 
-		raise_exception = False if frappe.flags.in_patch else True
+		raise_exception = False  # //// Neoffice — see create_leave_ledger_entry
 
 		if alloc_on_from_date:
 			first_alloc_end = alloc_on_from_date.to_date
@@ -879,7 +883,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 
 	def create_ledger_entry_for_intermediate_allocation_expiry(self, expiry_date, submit, lwp):
 		"""Splits leave application into two ledger entries to consider expiry of allocation"""
-		raise_exception = False if frappe.flags.in_patch else True
+		raise_exception = False  # //// Neoffice — see create_leave_ledger_entry
 
 		leaves = get_number_of_leave_days(
 			self.employee, self.leave_type, self.from_date, expiry_date, self.half_day, self.half_day_date
