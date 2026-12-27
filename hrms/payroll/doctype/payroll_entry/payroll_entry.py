@@ -120,7 +120,12 @@ class PayrollEntry(Document):
 		payroll_payable_account_type = frappe.db.get_value(
 			"Account", self.payroll_payable_account, "account_type"
 		)
-		if payroll_payable_account_type != "Payable":
+		# //// Neoffice — an account without a type is accepted, as Frappe 15 does. Upstream asks for « Payable » since
+		# //// frappe/hrms#3570, where Frappe 15 refuses any type, and converts no account on the way up: a Swiss chart
+		# //// books its salaries through 1091, an asset without a type, and the first payroll on Frappe 16 was refused.
+		# //// Such an account asks for no party and has no payment ledger; the entries, the bank entry and their
+		# //// cancellation are those of Frappe 15. Goes the day every payroll account of our sites is « Payable ».
+		if payroll_payable_account_type and payroll_payable_account_type != "Payable":
 			frappe.throw(
 				_(
 					"Account type should be set {0} for payroll payable account {1}, please set and try again"
