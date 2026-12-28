@@ -292,10 +292,7 @@ doc_events = {
 		"before_insert": "hrms.regional.switzerland.variable_pay.refuse_duplicate_key",
 	},
 	"User": {
-		"validate": [
-			"erpnext.setup.doctype.employee.employee.validate_employee_role",
-			"hrms.overrides.employee_master.update_approver_user_roles",
-		],
+		"validate": "hrms.overrides.employee_master.update_approver_user_roles",
 	},
 	"Company": {
 		"validate": "hrms.overrides.company.validate_default_accounts",

@@ -3,9 +3,6 @@
 
 frappe.ui.form.on("Shift Location", {
 	refresh: async (frm) => {
-		//// Neoffice — read through hrms.api.get_hr_settings, which every signed-in user reads (the PWA
-		//// does): HR Settings may be closed to the HR staff (neoffice-maintenance#712), and
-		//// frappe.db.get_single_value then opened « No permission for HR Settings » at every refresh.
 		const { allow_geolocation_tracking } = await frappe.xcall("hrms.api.get_hr_settings");
 
 		if (!allow_geolocation_tracking)
