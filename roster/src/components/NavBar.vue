@@ -8,8 +8,10 @@
 			<FeatherIcon name="chevron-right" class="h-4 w-4" />
 			<span class="font-medium">Roster</span>
 		</div>
+		<!-- //// Neoffice — added: the tasks between colleagues, for an account that has them (TasksButton.vue); it takes the place at the right -->
+		<TasksButton class="ml-auto mr-5" />
 		<Dropdown
-			class="ml-auto"
+			:class="{ 'ml-auto': !hasTasks }"
 			:options="[
 				{
 					label: 'My Account',
@@ -38,6 +40,7 @@
 <script setup lang="ts">
 import { FeatherIcon, Dropdown, Avatar, createResource } from "frappe-ui";
 import FrappeHRLogo from "../icons/FrappeHRLogo.vue";
+import TasksButton from "./TasksButton.vue"; //// Neoffice — the tasks between colleagues
 
 import { User } from "../views/Home.vue";
 import { goTo, raiseToast } from "../utils";
@@ -45,6 +48,9 @@ import { goTo, raiseToast } from "../utils";
 const props = defineProps<{
 	user: User;
 }>();
+
+//// Neoffice — the page carries the door of the tasks for an account that has them, and for nobody else
+const hasTasks = Boolean((window as unknown as { neoTasks?: object }).neoTasks);
 
 // RESOURCES
 

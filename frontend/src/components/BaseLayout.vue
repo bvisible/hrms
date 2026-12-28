@@ -11,6 +11,8 @@
 							</h2>
 						</div>
 						<div class="flex flex-row items-center gap-3 ms-auto">
+							<!-- //// Neoffice — added: the tasks between colleagues, for an account that has them (TasksButton.vue) -->
+							<TasksButton class="me-1" />
 							<router-link
 								:to="{ name: 'Notifications' }"
 								v-slot="{ navigate }"
@@ -54,6 +56,7 @@ import { IonHeader, IonContent, IonPage } from "@ionic/vue"
 import { FeatherIcon, Avatar } from "frappe-ui"
 
 import { unreadNotificationsCount } from "@/data/notifications"
+import TasksButton from "@/components/TasksButton.vue" //// Neoffice — the tasks between colleagues
 
 import { inject } from "vue"
 
