@@ -488,8 +488,9 @@ now asks for; retirement age as a number up to 100; monthly earned leave credite
 decimals; approved and rejected drafts listed in the team requests of the phone app; a shift checked before its neighbour is
 extended in the roster; HTML-only replies cleaned in the daily work summary.
 
-**Conflicts (2), both settled with upstream's code**: `hr/doctype/shift_location/shift_location.js` and
-`public/js/erpnext/employee.js`.
+**Conflicts (3), all settled with upstream's code**: `hr/doctype/shift_location/shift_location.js`,
+`public/js/erpnext/employee.js`, and `hr/page/team_updates/team_updates.py`, whose own right check replaces ours of the same day
+(this line no longer has that page).
 
 **Deviations retired**: our two workarounds of « No permission for HR Settings » on the Employee and Shift Location forms
 (neoffice-maintenance#712). Upstream now reads the settings through `hrms.api.get_hr_settings`.

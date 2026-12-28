@@ -31584,3 +31584,15 @@ msgstr "Quel salaire libérez-vous ?"
 #: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js
 msgid "Release the salary"
 msgstr "Libérer le salaire"
+
+#: hrms/hr/employee_property_update.js
+msgid "Update Property"
+msgstr "Modifier une propriété d'employé"
+
+#: frontend/src/components/ExpenseClaimItem.vue
+msgid "Approved & Unpaid"
+msgstr "Approuvé et impayé"
+
+#: frontend/src/components/ExpenseClaimItem.vue
+msgid "Approved & Submitted"
+msgstr "Approuvé et validé"
