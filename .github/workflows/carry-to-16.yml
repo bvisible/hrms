@@ -1,0 +1,23 @@
+# //// Neoffice — added file (no upstream equivalent): development goes on on version-15 until the fleet runs Frappe 16, and
+# //// what is pushed here is merged into version-16, so that no fix is lost on the day of the move. What it settles by rule,
+# //// and what it leaves to a person: bvisible/neoffice-ci scripts/carry_to_16.py. To remove once version-15 is closed.
+name: Carry to version-16
+on:
+  push:
+    branches: [version-15]
+  # a commit that a robot pushed starts no workflow: the night carries it
+  schedule:
+    - cron: "40 1 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: carry-to-16
+  cancel-in-progress: true
+jobs:
+  carry:
+    uses: bvisible/neoffice-ci/.github/workflows/carry-to-16.yml@main
+    with:
+      app: hrms
+    secrets: inherit

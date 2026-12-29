@@ -1,11 +1,11 @@
 name: Fork markers
-# Every push to version-15 is checked for `//// Neoffice` markers: a hunk that changes
+# Every push to version-16 is checked for `//// Neoffice` markers: a hunk that changes
 # code we did not write without saying why gets its marker written by Sonnet from the
 # commit message (comment-only, verified, pushed back by neoffice-fork-bot), and what
 # stays unmarked turns the run red. Mechanics: bvisible/neoffice-ci fork-markers.yml.
 on:
   push:
-    branches: [version-15]
+    branches: [version-16]
   workflow_dispatch:
     inputs:
       base:

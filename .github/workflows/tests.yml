@@ -1,3 +1,6 @@
+# //// Neoffice — on version-16 this file only lets a person, or the night, start the suite of version-15 (Frappe 15, `--ref version-15`):
+# GitHub starts by hand only what stands on the default branch. The suite of this branch is tests-16.yml. It goes when
+# version-15 takes no more pushes.
 name: Tests
 # Fleet CI for this product fork (wave 2). Mechanics live in bvisible/neoffice-ci
 # (frappe-app-ci.yml): bench init on OUR frappe fork, deps, run-tests,
@@ -7,9 +10,6 @@ name: Tests
 on:
   # nightly back on 2026-09-04: #203 closed on a green run of version-15 (932 tests,
   # 0 failures, 0 errors) — it had been paused on 2026-09-03 while the suite was red.
-  schedule:
-    - cron: "59 4 * * *"
-  pull_request:
   workflow_dispatch:
     inputs:
       test_args:
