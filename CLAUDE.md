@@ -9,8 +9,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 Frappe HR (HRMS) — open-source HR & Payroll application built on top of Frappe Framework and ERPNext.
-- **Version**: 15.x (branch `version-15`)
-- **Dependencies**: Frappe >= 15.0.0, ERPNext >= 15.0.0, Python >= 3.10
+- **Version**: 16.x (branch `version-16`, the only line we work on since 2026-12-29)
+- **Dependencies**: Frappe >= 16.60, ERPNext >= 16.50, Python >= 3.10
 
 ## Common Commands
 
@@ -145,7 +145,7 @@ Listed in `hrms/patches.txt` with `[pre_model_sync]` and `[post_model_sync]` sec
 
 ### Comment ça marche
 
-1. Modif d'un fichier source (`frontend + roster/...`) en local → `git commit` → `git push origin version-15`. **Ne pas builder localement.**
+1. Modif d'un fichier source (`frontend + roster/...`) en local → `git commit` → `git push origin version-16`. **Ne pas builder localement.**
 2. Le workflow `.github/workflows/build-frontend.yml` détecte le push, lance `yarn build` sur ubuntu-latest (~1-2 min) et commit les artefacts back avec un commit `[skip-build] frontend artifacts for <SHA>` (par `github-actions[bot]`).
 3. Sur les instances clients, le pipeline d'update fait `git pull` (ramène ton commit + le commit du bot). Quand `bench build --app hrms` tourne, il appelle `yarn build` à la racine — **le `package.json` voit les artefacts déjà présents et skip vite** (gate). Plus d'OOM-kill.
 
