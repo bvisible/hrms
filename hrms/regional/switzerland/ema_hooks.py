@@ -142,9 +142,8 @@ def _create_ema_notification(doc, event_type, change_details, event_date=None):
 		else:
 			event_date = today()
 
-	# One draft per employee/type/day: the deterministic autoname collides
-	# on a second same-day event. Append to the existing draft instead of
-	# failing the insert with a DuplicateEntryError.
+	# One draft per employee/type/day: a second same-day event is appended to
+	# the draft that waits instead of making another one.
 	existing = frappe.db.exists(
 		"Swissdec EMA Notification",
 		{
