@@ -24619,3 +24619,39 @@ msgstr ""
 #: hrms/regional/switzerland/public_holidays.py
 msgid "Tick « Do not add the next year by itself » to stop this."
 msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "The salary cannot be negative."
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "Does {0} work in Neoffice?"
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "If not, you are done: the record is enough."
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "If so, choose what {0} can do. The invitation then leaves by e-mail, and the account takes a place in the subscription."
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "Yes, create the account"
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "No, the record is enough"
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "The company, the start date, the job title and the activity rate."
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "To reach them, and to invite them if they work in Neoffice."
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "Choose the salary structure: the salary is recorded with it."
+msgstr ""

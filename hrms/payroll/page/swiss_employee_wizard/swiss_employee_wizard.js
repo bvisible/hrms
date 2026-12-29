@@ -26,6 +26,7 @@ frappe.pages["swiss-employee-wizard"].on_page_hide = function (wrapper) {
 frappe.pages["swiss-employee-wizard"].on_page_show = function (wrapper) {
 	//// Neoffice — the route can name a record to finish (swiss-employee-wizard/<employee>, or /next): a new route is a new run.
 	wrapper.wizard && wrapper.wizard.route_changed();
+	wrapper.wizard && wrapper.wizard.after_a_hire();
 	wrapper.wizard && wrapper.wizard.resume_badge_watch();
 };
 
@@ -64,6 +65,7 @@ const SEW_CSS = `
 .sew .frappe-control .control-label{font-size:14.5px;color:var(--text-muted);font-weight:400;margin-bottom:7px}
 .sew .frappe-control .form-control{background:var(--subtle-fg,var(--control-bg));border:1px solid transparent;border-radius:9px;min-height:44px;font-size:15.5px;box-shadow:none}
 .sew .frappe-control .form-control:focus{background:var(--card-bg);border-color:#F55D1A;box-shadow:none}
+.sew .frappe-control.has-error .form-control{border-color:var(--error-border)}
 .sew .frappe-control .help-box,.sew .frappe-control .control-value+.help-box{font-size:13px;color:var(--text-muted)}
 .sew .form-section{border:0;padding:0}
 .layout-main-section .sew .form-section .section-head:not(.collapsed-section),.sew .form-section .section-head{font-family:Forum,Georgia,serif;font-size:24px !important;font-weight:400 !important;padding:6px 0 10px;margin:0;text-transform:none !important;letter-spacing:normal !important;color:var(--text-color) !important;border-bottom:0;cursor:default}
@@ -101,6 +103,7 @@ const SEW_CSS = `
 .sew-ok{background:#2F6E4E;color:#fff}
 .sew-warn-dot{background:#FDF3DC;color:#A16207;font-weight:700;font-size:14px}
 .sew-actions{display:flex;gap:12px;flex-wrap:wrap}
+@media (max-width:767px){.sew .form-column,.sew .form-column:first-child,.sew .form-column:last-child{padding:0}}
 @media (max-width:720px){.sew-two,.sew-sum{grid-template-columns:1fr}.sew-step-label{font-size:11.5px}.sew-title{font-size:26px}}
 `;
 const SEW_CHECK =
@@ -135,12 +138,13 @@ class SwissEmployeeWizard {
 			frappe.boot.neoffice_bornes === undefined
 				? !!(frappe.boot.versions && frappe.boot.versions.neoffice_theme)
 				: !!frappe.boot.neoffice_bornes;
-		//// Neoffice — the access step: where the theme brings the choice of how a person uses Neoffice (an account for the
-		//// employee, made with the record). Absent without the theme: the wizard then creates the record alone.
+		//// Neoffice — the account is asked last, once the record is made (29.12.2026: « on remplit tout, puis après on crée
+		//// l'utilisateur »): the done page asks whether the person works in Neoffice, and opens the same window as the record
+		//// does (neoffice_theme employee_access.js). It used to be a step in the middle. Absent without the theme.
 		this.with_access = !!(
 			window.neoffice_theme &&
 			neoffice_theme.employee_access &&
-			neoffice_theme.employee_access.mount
+			neoffice_theme.employee_access.open_window
 		);
 		this.reset();
 		this.start();
@@ -154,9 +158,8 @@ class SwissEmployeeWizard {
 			marital_status: "Single",
 		};
 		this.step = 0;
+		this.hired = false;
 		this.badge = null;
-		this.access = null;
-		this.access_state = null;
 		this.tax = null;
 		//// Neoffice — back to the hire (the finish mode sets these).
 		this.mode = null;
@@ -173,6 +176,18 @@ class SwissEmployeeWizard {
 		if (this.current_target) return this.start_finish(this.current_target);
 		await this.load_defaults();
 		this.render_step();
+	}
+
+	//// Neoffice — the assistant opens on every site (29.12.2026), the payroll running or not: what only the payroll reads is
+	//// said and asked where it runs. A server that does not say it yet keeps the questions.
+	pays_here() {
+		return (this.defaults || {}).payroll !== false;
+	}
+
+	//// Neoffice — a salary is recorded with a salary structure, and nowhere without one: it was asked, shown in the summary,
+	//// then lost without a word. It is asked where it is kept.
+	keeps_a_salary() {
+		return ((this.defaults || {}).structures || []).length > 0;
 	}
 
 	async load_defaults() {
@@ -194,9 +209,6 @@ class SwissEmployeeWizard {
 			{ key: "person", label: __("The person") },
 			{ key: "job", label: __("The job") },
 			{ key: "tax", label: __("Permit and tax") },
-			...(this.with_access && this.mode !== "finish"
-				? [{ key: "access", label: __("Access") }]
-				: []),
 			...(this.with_badges ? [{ key: "badge", label: __("Badge") }] : []),
 			{
 				key: "review",
@@ -236,9 +248,11 @@ class SwissEmployeeWizard {
 					label: __("E-mail"),
 					fieldtype: "Data",
 					options: "Email",
-					description: __(
-						"Their payslips are sent to this address; without one, they are printed.",
-					),
+					description: this.pays_here()
+						? __(
+								"Their payslips are sent to this address; without one, they are printed.",
+						  )
+						: __("To reach them, and to invite them if they work in Neoffice."),
 				},
 				{ fieldname: "col2", fieldtype: "Column Break" },
 				{
@@ -308,9 +322,8 @@ class SwissEmployeeWizard {
 					fieldname: "base",
 					label: __("Gross monthly salary"),
 					fieldtype: "Currency",
-					description: structures.length
-						? __("The salary actually paid each month, at this activity rate.")
-						: __("No salary structure yet: the salary is recorded once one exists."),
+					description: __("The salary actually paid each month, at this activity rate."),
+					hidden: this.keeps_a_salary() ? 0 : 1,
 				},
 				{
 					fieldname: "salary_structure",
@@ -611,7 +624,7 @@ class SwissEmployeeWizard {
 		const model =
 			tax.model === "annual" ? __("annual model") : tax.model ? __("monthly model") : "";
 		const warn =
-			tax.tariff_available === false
+			tax.tariff_available === false && this.pays_here()
 				? `<div class="text-warning small" style="margin-top: 4px;">${__(
 						"The ESTV tariffs of this canton are not imported yet: import them before the first payroll.",
 				  )}</div>`
@@ -623,34 +636,6 @@ class SwissEmployeeWizard {
 				.map(esc)
 				.join("<br>")}</div>${warn}
 		</div>`;
-	}
-
-	// ---------------------------------------------------------------- access
-	//// Neoffice — how the person uses Neoffice: the theme's choice (kind, application, tools, rights), mounted here. The
-	//// account is made after the record, by the same server function every door uses (neoffice_theme.employee_account).
-
-	async render_access() {
-		const holder = $('<div class="sew-access"></div>').appendTo(this.body);
-		const first_name = this.data.first_name || "";
-		this.access = await neoffice_theme.employee_access.mount(holder, {
-			first_name: first_name,
-			get_email: () => this.data.email || "",
-			//// Neoffice — the job title of the second step: Nora's suggestion reads it (« Cheffe de chantier » → in the field).
-			job: this.data.designation || "",
-			//// Neoffice — the company of the record: the till the person takes payments at is asked among its own
-			//// (neoffice_theme employee_access.js, neoffice-maintenance#3282).
-			company: this.data.company || "",
-			initial: this.access_state,
-			on_change: (controller) => {
-				this.access = controller;
-				this.access_state = controller.raw();
-			},
-		});
-		this.render_nav();
-	}
-
-	access_kind() {
-		return this.access && this.access_state ? this.access_state.kind : "none";
 	}
 
 	// ---------------------------------------------------------------- badge
@@ -779,7 +764,7 @@ class SwissEmployeeWizard {
 			.join("")}</div>`;
 	}
 
-	//// Neoffice — each step says what it asks, in a Forum title and one line (the access step brings its own).
+	//// Neoffice — each step says what it asks, in a Forum title and one line.
 	step_head(key) {
 		const name = this.data.first_name || __("the employee");
 		const heads = {
@@ -789,7 +774,9 @@ class SwissEmployeeWizard {
 			],
 			job: [
 				__("The job of {0}", [name]),
-				__("The company, the start date, the activity rate and the salary."),
+				this.keeps_a_salary()
+					? __("The company, the start date, the activity rate and the salary.")
+					: __("The company, the start date, the job title and the activity rate."),
 			],
 			tax: [
 				__("Permit and tax of {0}", [name]),
@@ -813,11 +800,20 @@ class SwissEmployeeWizard {
 		)}</h2><div class="sew-lead">${esc(head[1])}</div></div>`;
 	}
 
+	//// Neoffice — a page of the assistant opens at its top: on a phone the next one opened where « Continue » had been
+	//// pressed, at its last field (29.12.2026).
+	open_at_the_top() {
+		for (let box = this.body[0]; box; box = box.parentElement) {
+			if (box.scrollTop) box.scrollTop = 0;
+		}
+	}
+
 	render_step() {
 		this.stop_badge_watch();
 		const steps = this.steps();
 		const step = steps[this.step];
 		this.body.empty();
+		this.open_at_the_top();
 		this.form = null;
 		if (this.mode === "finish") {
 			//// Neoffice — which record is being finished, and how many wait. Built first (see render_review).
@@ -832,7 +828,6 @@ class SwissEmployeeWizard {
 
 		if (step.key === "review") return this.render_review();
 		if (step.key === "badge") return this.render_badge();
-		if (step.key === "access") return this.render_access();
 
 		const holder = $("<div></div>").appendTo(this.body);
 		this.form = new frappe.ui.FieldGroup({
@@ -851,7 +846,12 @@ class SwissEmployeeWizard {
 		if (step.key === "job" && !this.data.vacation_days) {
 			this.data.vacation_days = this.law_vacation_days();
 		}
-		this.form.set_values(this.data);
+		const form = this.form;
+		Promise.resolve(form.set_values(this.data)).then(() => {
+			form.filled = true;
+			this.unmark_missing();
+		});
+		this.unmark_missing();
 		if (step.key === "job" && this.data.labour_agreement) this.propose_vacation();
 
 		if (this.mode === "finish" && step.key === "person") this.render_known(holder);
@@ -947,20 +947,6 @@ class SwissEmployeeWizard {
 		return __("unknown: extrapolated to 100 %");
 	}
 
-	access_summary() {
-		const kind = this.access_kind();
-		if (kind === "office") {
-			//// Neoffice — what the person does in the trades, as the access step's controller says it (neoffice_theme
-			//// employee_access.js, neoffice-maintenance#3282): the recap said nothing of the answers given there.
-			//// The words of the access step's cards: what the person uses, not where they work (29.12.2026).
-			const base = __("A tailored access to Neoffice, with an invitation");
-			const said = this.access && this.access.trades_said ? this.access.trades_said() : "";
-			return said ? `${base} · ${said}` : base;
-		}
-		if (kind === "field") return __("An account on the Construction module, with an invitation");
-		return "";
-	}
-
 	render_review() {
 		const d = this.data;
 		const line = (label, value) =>
@@ -969,7 +955,8 @@ class SwissEmployeeWizard {
 			d.salary_structure ||
 			((this.defaults.structures || []).length === 1 && this.defaults.structures[0]);
 		const missing = [];
-		if (!d.base) missing.push(__("no salary: no payslip until one is recorded"));
+		if (!d.base && this.pays_here())
+			missing.push(__("no salary: no payslip until one is recorded"));
 		if (!d.iban) missing.push(__("no IBAN: the salary cannot be paid by transfer"));
 		if (!d.avs_number) missing.push(__("no AVS number: needed for the declarations"));
 		if (!d.address_street) missing.push(__("no address: needed for the salary certificate"));
@@ -1018,9 +1005,12 @@ class SwissEmployeeWizard {
 							? this.other_employers_label()
 							: "",
 					)}
-					${line(__("Access"), this.access_summary())}
 					${line(__("Badge"), this.badge ? __("Badge …{0}", [this.badge.uid_tail]) : "")}
-					${line(__("Payslips"), d.email ? __("by e-mail") : __("printed, handed out"))}
+					${line(
+						__("Payslips"),
+						this.pays_here() &&
+							(d.email ? __("by e-mail") : __("printed, handed out")),
+					)}
 				</div>
 				${later}
 			</div>`);
@@ -1053,33 +1043,7 @@ class SwissEmployeeWizard {
 		if (!is_review) {
 			$(`<button type="button" class="sew-btn primary">${__("Continue")}</button>`)
 				.appendTo(nav)
-				.on("click", async () => {
-					if (!this.collect(true)) return;
-					//// Neoffice — the access step stops on what the account would be refused for at the end (10.11: no
-					//// e-mail, « an account, with an invitation » in the summary, then the account refused
-					//// once the record was made). The theme's chooser says why; « No account » always goes on.
-					if (
-						this.steps()[this.step].key === "access" &&
-						this.access &&
-						this.access_kind() !== "none"
-					) {
-						const problem = this.access.problem();
-						if (problem) {
-							frappe.msgprint(problem);
-							return;
-						}
-					}
-					if (this.steps()[this.step].key === "tax" && !this.tax)
-						await this.refresh_tax();
-					if (this.steps()[this.step].key === "tax" && !this.municipality_ok()) {
-						frappe.msgprint(
-							__("The BFS number of a municipality has one to four digits."),
-						);
-						return;
-					}
-					this.step += 1;
-					this.render_step();
-				});
+				.on("click", () => this.next());
 		} else if (this.mode === "finish") {
 			$(`<button type="button" class="sew-btn primary">${__("Finish the record")}</button>`)
 				.appendTo(nav)
@@ -1095,18 +1059,100 @@ class SwissEmployeeWizard {
 		}
 	}
 
+	salary_said() {
+		return format_currency(this.data.base, "CHF");
+	}
+
+	//// Neoffice — a wrong answer is said on the page where it was typed. A date of birth to come, a wrong IBAN or AVS number,
+	//// a negative salary went through every page and were refused at the last button (29.12.2026). The rules are the server's.
+	async wrong_here() {
+		if (!this.form) return false;
+		const wrong = await frappe.xcall(`${WIZARD}.wrong_answers`, {
+			data: JSON.stringify(this.data),
+		});
+		const here = (wrong || []).filter((one) => this.form.get_field(one.field));
+		if (!here.length) return false;
+		this.mark_missing(here.map((one) => one.field));
+		frappe.msgprint(here.map((one) => esc(one.message)).join("<br>"));
+		return true;
+	}
+
+	async next() {
+		// One page at a time: the answers are read by the server, and a second click must not skip a page.
+		if (this.moving) return;
+		this.moving = true;
+		try {
+			await this.leave_the_page();
+		} finally {
+			this.moving = false;
+		}
+	}
+
+	async leave_the_page() {
+		const key = this.steps()[this.step].key;
+		this.unmark_missing();
+		if (!this.collect(true)) return;
+		//// Neoffice — with several salary structures the salary needs one: left empty, it was lost.
+		if (key === "job" && this.salary_without_structure()) {
+			this.mark_missing(["salary_structure"]);
+			frappe.msgprint(__("Choose the salary structure: the salary is recorded with it."));
+			return;
+		}
+		if (await this.wrong_here()) return;
+		if (key === "tax" && !this.tax) await this.refresh_tax();
+		if (key === "tax" && !this.municipality_ok()) {
+			frappe.msgprint(__("The BFS number of a municipality has one to four digits."));
+			return;
+		}
+		this.step += 1;
+		this.render_step();
+	}
+
+	salary_without_structure() {
+		const structures = (this.defaults || {}).structures || [];
+		return !!flt(this.data.base) && structures.length > 1 && !this.data.salary_structure;
+	}
+
+	//// Neoffice — a step opened with its required fields already red, before anything was typed: they turn red once
+	//// Continue has found them empty.
+	unmark_missing() {
+		this.form &&
+			this.form.wrapper &&
+			$(this.form.wrapper).find(".has-error").removeClass("has-error");
+	}
+
+	mark_missing(names) {
+		names.forEach((name) => {
+			const field = this.form.get_field(name);
+			field && field.$wrapper.addClass("has-error");
+		});
+		const first = this.form.get_field(names[0]);
+		first && first.set_focus && first.set_focus();
+	}
+
 	collect(validate = false) {
 		if (!this.form) return true;
 		if (validate) {
-			const missing = this.form.fields
-				.filter((f) => f.reqd && !this.form.get_value(f.fieldname))
-				.map((f) => f.label);
+			const missing = this.form.fields.filter(
+				(f) => f.reqd && !this.form.get_value(f.fieldname),
+			);
 			if (missing.length) {
-				frappe.msgprint(__("Missing required fields: {0}", [missing.join(", ")]));
+				this.mark_missing(missing.map((f) => f.fieldname));
+				frappe.msgprint(
+					__("Missing required fields: {0}", [missing.map((f) => f.label).join(", ")]),
+				);
 				return false;
 			}
 		}
-		Object.assign(this.data, this.form.get_values(true));
+		//// Neoffice — the form gives no key for an empty field: a value taken away on the way back stayed in the answers, and
+		//// the e-mail or the AVS number erased went to the record (29.12.2026).
+		const values = this.form.get_values(true) || {};
+		// A form still receiving its answers has empty fields that nobody erased.
+		const erased = (f) => f.fieldname in this.data && !(f.fieldname in values);
+		if (this.form.filled) {
+			this.form.fields.filter(erased).forEach((f) => (this.data[f.fieldname] = null));
+		}
+		Object.assign(this.data, values);
 		return true;
 	}
 
@@ -1118,6 +1164,14 @@ class SwissEmployeeWizard {
 	route_target() {
 		const route = frappe.get_route();
 		return route[0] === "swiss-employee-wizard" && route[1] ? route[1] : null;
+	}
+
+	//// Neoffice — « Create » after somebody was hired opened the page of that person, hired already (29.12.2026): once left,
+	//// a finished hire is over, and the page starts with the next person. A hire left half way is still there.
+	after_a_hire() {
+		if (!this.hired) return;
+		this.reset();
+		this.start();
 	}
 
 	route_changed() {
@@ -1221,7 +1275,7 @@ class SwissEmployeeWizard {
 
 	render_finished(res, badge_note) {
 		const done = [
-			res.structure_assignment && __("Salary recorded ({0})", [res.structure_assignment]),
+			res.structure_assignment && __("Salary recorded ({0})", [this.salary_said()]),
 			res.leave_allocation && __("Vacation of the year allocated"),
 			badge_note,
 		].filter(Boolean);
@@ -1294,61 +1348,49 @@ class SwissEmployeeWizard {
 				badge_note = __("The badge could not be given: give it from their record.");
 			}
 		}
-		//// Neoffice — the account, once the record exists: the record is never lost to a refusal of the access.
-		res.access_lines = [];
-		res.access_problem = "";
-		if (this.access && this.access_kind() !== "none") {
-			try {
-				const answer = await neoffice_theme.employee_access.give(
-					res.employee,
-					this.access,
-				);
-				if (answer.ok) res.access_lines = neoffice_theme.employee_access.summary(answer);
-				else res.access_problem = neoffice_theme.employee_access.refusal(answer);
-			} catch (e) {
-				res.access_problem = __("The access could not be given.");
-			}
-		}
-		this.render_done(res, badge_note);
+		//// Neoffice — known before the page is drawn: whoever gives no access is not asked, they are told who does.
+		const access = this.with_access && neoffice_theme.employee_access;
+		const may_give =
+			!access || !access.may_give || (await access.may_give().catch(() => true));
+		this.render_done(res, badge_note, may_give);
+	}
+
+	say_who_gives() {
+		this.body
+			.find(".sew-account")
+			.html(
+				`<div class="sew-card-title">${esc(__("Their access"))}</div><div>${esc(
+					neoffice_theme.employee_access.not_theirs(),
+				)}</div>`,
+			);
 	}
 
 	//// Neoffice — the done page of the boards (WizardDone): the person hired in a Forum title on the warm card, then two cards,
-	//// the record and their access, each fact with its green check; what went wrong with the access with its amber mark.
-	render_done(res, badge_note) {
-		const ok = (text) =>
-			`<div class="sew-line"><div class="sew-ok">${SEW_CHECK}</div><span>${esc(
-				text,
-			)}</span></div>`;
-		const warn = (text) =>
-			`<div class="sew-line"><div class="sew-warn-dot">!</div><span>${esc(
-				text,
-			)}</span></div>`;
+	//// the record, each fact with its green check, and their access: does this person work in Neoffice? (29.12.2026)
+	render_done(res, badge_note, may_give = true) {
+		this.hired = true;
 		const record = [
 			__("Employee record created"),
-			res.structure_assignment && __("Salary recorded ({0})", [res.structure_assignment]),
+			res.structure_assignment && __("Salary recorded ({0})", [this.salary_said()]),
 			res.leave_allocation && __("Vacation of the year allocated"),
 			badge_note,
-			this.data.email ? __("Payslips by e-mail") : __("Payslips printed, handed out"),
+			this.pays_here() &&
+				(this.data.email ? __("Payslips by e-mail") : __("Payslips printed, handed out")),
 		]
 			.filter(Boolean)
-			.map(ok)
+			.map((text) => this.done_line(text))
 			.join("");
-		let access;
-		if (res.access_problem) {
-			access =
-				warn(res.access_problem) +
-				warn(__("The record is created: give the access from their record."));
-		} else if ((res.access_lines || []).length) {
-			access = res.access_lines.map(ok).join("");
-		} else {
-			access = warn(__("No account: an access can be given later from their record."));
-		}
 		const start = this.data.date_of_joining
 			? frappe.datetime.str_to_user(this.data.date_of_joining)
 			: "";
 		const sub = start
 			? __("Employee record {0} · starts on {1}", [res.employee, start])
 			: __("Employee record {0}", [res.employee]);
+		// Built first: see render_badge.
+		const payroll_label = esc(__("Monthly Payroll"));
+		const to_payroll = this.pays_here()
+			? `<button type="button" class="sew-btn sew-payroll">${payroll_label}</button>`
+			: "";
 		this.body.empty().append(`
 			<div class="sew-hero">
 				<span class="sew-pill success">${esc(__("Hired"))}</span>
@@ -1357,19 +1399,88 @@ class SwissEmployeeWizard {
 			</div>
 			<div class="sew-two">
 				<div class="sew-card"><div class="sew-card-title">${esc(__("The record"))}</div>${record}</div>
-				<div class="sew-card"><div class="sew-card-title">${esc(__("Their access"))}</div>${access}</div>
+				<div class="sew-card sew-account"></div>
 			</div>
 			<div class="sew-actions">
-				<a class="sew-btn primary" href="/app/employee/${encodeURIComponent(res.employee)}">${__(
-					"Open their record",
-				)}</a>
-				<button type="button" class="sew-btn sew-again">${__("Hire someone else")}</button>
-				<a class="sew-btn" href="/app/swiss-payroll-cycle">${__("Monthly Payroll")}</a>
+				<button type="button" class="sew-btn sew-open">${esc(__("Open their record"))}</button>
+				<button type="button" class="sew-btn sew-again">${esc(__("Hire someone else"))}</button>
+				${to_payroll}
 			</div>`);
+		this.body
+			.find(".sew-open")
+			.on("click", () => frappe.set_route("Form", "Employee", res.employee));
+		this.body.find(".sew-payroll").on("click", () => frappe.set_route("swiss-payroll-cycle"));
 		this.body.find(".sew-again").on("click", async () => {
 			this.reset();
 			await this.load_defaults();
 			this.render_step();
 		});
+		if (this.with_access && !may_give) this.say_who_gives();
+		else if (this.with_access) this.ask_account(res);
+		else this.say_account([__("No account: an access can be given later from their record.")]);
+		this.open_at_the_top();
+	}
+
+	done_line(text) {
+		return `<div class="sew-line"><div class="sew-ok">${SEW_CHECK}</div><span>${esc(
+			text,
+		)}</span></div>`;
+	}
+
+	//// Neoffice — somebody who does not work in Neoffice is finished here; for the others the window that gives the access
+	//// opens, the one of the record. Closed without an account, the question is still there.
+	ask_account(res) {
+		const name = this.data.first_name || res.employee_name;
+		// Built first: see render_badge.
+		const question = esc(__("Does {0} work in Neoffice?", [name]));
+		const no = esc(__("If not, you are done: the record is enough."));
+		const yes = esc(
+			__(
+				"If so, choose what {0} can do. The invitation then leaves by e-mail, and the account takes a place in the subscription.",
+				[name],
+			),
+		);
+		const card = this.body.find(".sew-account").empty();
+		card.append(`
+			<div class="sew-card-title">${question}</div>
+			<div>${no}</div>
+			<div>${yes}</div>
+			<div class="sew-actions">
+				<button type="button" class="sew-btn primary sew-account-yes">${esc(
+					__("Yes, create the account"),
+				)}</button>
+				<button type="button" class="sew-btn sew-account-no">${esc(
+					__("No, the record is enough"),
+				)}</button>
+			</div>`);
+		card.find(".sew-account-yes").on("click", () =>
+			neoffice_theme.employee_access.open_window(
+				{
+					name: res.employee,
+					first_name: this.data.first_name,
+					designation: this.data.designation,
+					company: this.data.company,
+					personal_email: this.data.email,
+				},
+				{
+					after_give: (answer) =>
+						this.say_account(neoffice_theme.employee_access.summary(answer)),
+				},
+			),
+		);
+		card.find(".sew-account-no").on("click", () =>
+			this.say_account([__("No account: an access can be given later from their record.")]),
+		);
+	}
+
+	say_account(lines) {
+		this.body
+			.find(".sew-account")
+			.html(
+				`<div class="sew-card-title">${esc(__("Their access"))}</div>${lines
+					.map((text) => this.done_line(text))
+					.join("")}`,
+			);
+		this.body.find(".sew-open").addClass("primary");
 	}
 }

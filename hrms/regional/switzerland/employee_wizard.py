@@ -122,10 +122,19 @@ def _check_hiring_staff():
 		frappe.throw(_("Only HR staff can hire an employee."), frappe.PermissionError)
 
 
+def _payroll_runs(company):
+	"""Whether the Swiss payroll is set up for ``company``: it has a Swiss Social Insurance Config."""
+	return bool(
+		frappe.db.table_exists("Swiss Social Insurance Config")
+		and frappe.db.exists("Swiss Social Insurance Config", {"company": company})
+	)
+
+
 def extend_bootinfo(bootinfo):
-	"""Tell the desk whether the Swiss payroll runs on this site: only then does the Employee list's
-	"Add" open this wizard (public/js/erpnext/employee_list.js). The whole fleet is Swiss, so a Swiss
-	company is not enough — a company with a Swiss Social Insurance Config is."""
+	"""Tell the desk whether the Swiss payroll runs on this site. The whole fleet is Swiss, so a Swiss
+	company is not enough — a company with a Swiss Social Insurance Config is. The Employee list's "Add"
+	opens this wizard either way (public/js/erpnext/employee_list.js); the wizard asks and says what
+	only the payroll reads where it runs (``wizard_defaults``: ``payroll``)."""
 	bootinfo.swiss_payroll = bool(
 		frappe.db.table_exists("Swiss Social Insurance Config")
 		and frappe.db.count("Swiss Social Insurance Config")
@@ -141,6 +150,7 @@ def wizard_defaults(company: str):
 	from hrms.regional.switzerland.setup import vacation_leave_type
 
 	return {
+		"payroll": _payroll_runs(company),
 		"canton": frappe.db.get_value(
 			"Swiss Social Insurance Config", {"company": company, "is_default": 1}, "canton"
 		),
@@ -278,7 +288,8 @@ def suggest_source_tax(data):
 			)
 			code = effective
 		tariff_available = bool(tariff_code_exists(canton, code, reference))
-		if not tariff_available:
+		# Without the payroll here, nobody imports the tariffs: the letter of the situation is all there is to say.
+		if not tariff_available and (not data.get("company") or _payroll_runs(data["company"])):
 			notes.append(
 				_("No QST tariff data for {0} {1} — import the year's ESTV files before payroll.").format(
 					canton, code
@@ -293,6 +304,44 @@ def suggest_source_tax(data):
 		"tariff_available": tariff_available,
 		"notes": notes,
 	}
+
+
+@frappe.whitelist()
+def wrong_answers(data: str | dict) -> list[dict]:
+	"""//// Neoffice — what is wrong in the answers given so far, [{field, message}]: the wizard asks it as each page is left,
+	so that a mistake is said where it was typed, not at the last button (29.12.2026). Writes nothing."""
+	_check_hiring_staff()
+	return _wrong_answers(json.loads(data) if isinstance(data, str) else data)
+
+
+def _wrong_answers(data) -> list[dict]:
+	from hrms.regional.switzerland.payment_file import clean_iban, validate_iban
+
+	wrong = []
+	born, joins = data.get("date_of_birth"), data.get("date_of_joining")
+	# The rules and the words of ERPNext's Employee, which refuses the same dates at the insert (validate_date).
+	if born and getdate(born) > getdate():
+		wrong.append({"field": "date_of_birth", "message": _("Date of Birth cannot be greater than today.")})
+	elif born and joins and getdate(joins) < getdate(born):
+		wrong.append(
+			{
+				"field": "date_of_joining",
+				"message": _("{0} must be after {1}").format(_("Date of Joining"), _("Date of Birth")),
+			}
+		)
+	if data.get("avs_number") and not is_valid_avs_number(data.get("avs_number")):
+		wrong.append(
+			{
+				"field": "avs_number",
+				"message": _("Invalid AVS number: the EAN-13 check digit does not match."),
+			}
+		)
+	iban = clean_iban(data.get("iban"))
+	if iban and not validate_iban(iban):
+		wrong.append({"field": "iban", "message": _("Invalid IBAN: the check digits do not match.")})
+	if flt(data.get("base")) < 0:
+		wrong.append({"field": "base", "message": _("The salary cannot be negative.")})
+	return wrong
 
 
 @frappe.whitelist()
@@ -332,16 +381,15 @@ def create_employee(data: str | dict):
 	elif cint(data.get("qst_subject")) and not data.get("tariff_letter") and data.get("marital_status"):
 		data["tariff_letter"] = tariff_letter(data)
 
+	# //// Neoffice — the rules the page asks when each step is left (wrong_answers), before anything is created.
+	for wrong in _wrong_answers(data):
+		frappe.throw(wrong["message"])
 	avs = data.get("avs_number")
-	if avs and not is_valid_avs_number(avs):
-		frappe.throw(_("Invalid AVS number: the EAN-13 check digit does not match."))
 	# The salary account and the address: without them the payment proposal refuses the employee,
 	# and the salary certificate prints no address.
-	from hrms.regional.switzerland.payment_file import clean_iban, validate_iban
+	from hrms.regional.switzerland.payment_file import clean_iban
 
 	iban = clean_iban(data.get("iban"))
-	if iban and not validate_iban(iban):
-		frappe.throw(_("Invalid IBAN: the check digits do not match."))
 	address = "\n".join(
 		line.strip()
 		for line in (data.get("address_street"), data.get("address_town"))
@@ -691,14 +739,12 @@ def complete_employee(employee: str, data: str | dict):
 	elif cint(data.get("qst_subject")) and not data.get("tariff_letter") and data.get("marital_status"):
 		data["tariff_letter"] = tariff_letter(data)
 
+	for wrong in _wrong_answers(data):
+		frappe.throw(wrong["message"])
 	avs = data.get("avs_number")
-	if avs and not is_valid_avs_number(avs):
-		frappe.throw(_("Invalid AVS number: the EAN-13 check digit does not match."))
-	from hrms.regional.switzerland.payment_file import clean_iban, validate_iban
+	from hrms.regional.switzerland.payment_file import clean_iban
 
 	iban = clean_iban(data.get("iban"))
-	if iban and not validate_iban(iban):
-		frappe.throw(_("Invalid IBAN: the check digits do not match."))
 	address = "\n".join(
 		line.strip()
 		for line in (data.get("address_street"), data.get("address_town"))
