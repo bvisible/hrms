@@ -5,8 +5,9 @@
 
 """Tests for Swissdec ELM 5.0 XML generation, validation, and data aggregation.
 
-All tests use pure functions with mock data — no Frappe DB dependency — except TestExportAttachedOnce,
-which exports a declaration on the site and rolls it back (SiteSafeTestCase).
+All tests use pure functions with mock data — no Frappe DB dependency — except TestEmaAutoname, which reads
+whether a name is taken, and TestExportAttachedOnce, which exports a declaration on the site and rolls it back
+(SiteSafeTestCase).
 """
 
 import os
@@ -1539,6 +1540,7 @@ class TestEmaAutoname(unittest.TestCase):
 		)
 
 		doc = SimpleNamespace(
+			doctype="Swissdec EMA Notification",  # autoname asks the site whether the name is taken
 			company_abbr="AIS",
 			employee="Hans Mueller",
 			event_type="Eintritt",
