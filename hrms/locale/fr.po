@@ -31596,3 +31596,47 @@ msgstr "Approuvé et impayé"
 #: frontend/src/components/ExpenseClaimItem.vue
 msgid "Approved & Submitted"
 msgstr "Approuvé et validé"
+
+#: hrms/regional/switzerland/payment_file.py
+msgid "{0}: salary withheld, not paid"
+msgstr "{0} : salaire retenu, non payé"
+
+#: hrms/regional/switzerland/payment_file.py
+msgid "No salary of {0}-{1} is left to pay: withheld, in a payment proposal, or already paid."
+msgstr "Aucun salaire de {0}-{1} ne reste à payer : il est retenu, dans une préparation de paiements ou déjà payé."
+
+#: hrms/regional/switzerland/monthly_cycle.py
+msgid "No withheld salary to release."
+msgstr "Aucun salaire retenu à libérer."
+
+#: hrms/regional/switzerland/monthly_cycle.py
+msgid "These salaries are released from their Payroll Entry, with its bank entry: {0}"
+msgstr "Ces salaires sont libérés depuis leur cycle de paie, avec son écriture bancaire : {0}"
+
+#: hrms/regional/switzerland/monthly_cycle.py
+msgid "Salary slip {0} released: it can be paid."
+msgstr "Fiche de salaire {0} libérée : elle peut être payée."
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js
+msgid "Withheld, not paid: {0}"
+msgstr "Salaire retenu, non payé : {0}"
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js
+msgid "Release a withheld salary"
+msgstr "Libérer un salaire retenu"
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js
+msgid "Salaries booked. Withheld, not paid: {0}"
+msgstr "Salaires comptabilisés. Retenus, non payés : {0}"
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js
+msgid "Salary released: it can be paid."
+msgstr "Salaire libéré : il peut être payé."
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js
+msgid "Which salary do you release?"
+msgstr "Quel salaire libérez-vous ?"
+
+#: hrms/payroll/page/swiss_payroll_cycle/swiss_payroll_cycle.js
+msgid "Release the salary"
+msgstr "Libérer le salaire"
