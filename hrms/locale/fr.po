@@ -24816,8 +24816,8 @@ msgid "{0} records to complete"
 msgstr "{0} fiches à compléter"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:718
-msgid "An account on the complete Neoffice, with an invitation"
-msgstr "Un compte sur Neoffice complet, avec invitation"
+msgid "A tailored access to Neoffice, with an invitation"
+msgstr "Un accès à Neoffice sur mesure, avec invitation"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:719
 msgid "An account on the Construction module, with an invitation"

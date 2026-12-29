@@ -953,7 +953,7 @@ class SwissEmployeeWizard {
 			//// Neoffice — what the person does in the trades, as the access step's controller says it (neoffice_theme
 			//// employee_access.js, neoffice-maintenance#3282): the recap said nothing of the answers given there.
 			//// The words of the access step's cards: what the person uses, not where they work (29.12.2026).
-			const base = __("An account on the complete Neoffice, with an invitation");
+			const base = __("A tailored access to Neoffice, with an invitation");
 			const said = this.access && this.access.trades_said ? this.access.trades_said() : "";
 			return said ? `${base} · ${said}` : base;
 		}
