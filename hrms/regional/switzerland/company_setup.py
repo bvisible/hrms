@@ -17,7 +17,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint, cstr, flt
 
 from hrms.regional.switzerland import accounting
 
@@ -206,12 +206,14 @@ def get_company_setup(company):
 
 
 @frappe.whitelist(methods=["POST"])
-def apply_company_setup(data):
+# //// Neoffice — the answers are a text or a dictionary, and the company and the canton they name are plain words: they go into filters.
+def apply_company_setup(data: str | dict):
 	"""Write the answers: the Company's payroll fields, then its default social insurance
 	configuration (created for the canton when missing), then — if asked — the payroll accounts
 	from the chart (accounting.configure_payroll_accounts, which never overwrites)."""
 	data = frappe._dict(json.loads(data) if isinstance(data, str) else data)
-	company = data.get("company")
+	company = data.company = cstr(data.get("company"))
+	data.canton = cstr(data.get("canton"))
 	if not company or not data.get("canton"):
 		frappe.throw(_("Company and canton are required."))
 	_check_permissions(company, write=True)
@@ -282,12 +284,28 @@ def apply_company_setup(data):
 			data.holiday_choices,
 			assign=cint(data.get("holiday_assign", 1)),
 		)
+	# //// Neoffice — the Swiss wage types and salary components come with Frappe's own setup wizard, which a site made from
+	# //// a copy never plays: the structure below was then submitted without a single deduction, nothing was said, and the
+	# //// first salary slip was refused (« Salary Component … not found »). What is missing is created here (29.12.2026).
+	from hrms.regional.switzerland.setup import (
+		create_swiss_salary_components,
+		create_swiss_wage_types,
+		ensure_company_salary_structure,
+	)
+
+	# //// Neoffice — each of them says « Accounts not set » as it is made: forty warnings, untrue as soon as the accounts are
+	# //// assigned below. What the chart really lacks is told by `accounts`.
+	muted, frappe.flags.mute_messages = frappe.flags.mute_messages, True
+	try:
+		create_swiss_wage_types()
+		create_swiss_salary_components()
+		# Each company its own Swiss salary structure, submitted: the employee wizard assigns it.
+		result["salary_structure"] = ensure_company_salary_structure(company)
+	finally:
+		frappe.flags.mute_messages = muted
+	# //// Neoffice — after the structure: it creates the monthly salary's component, which got no account before.
 	if cint(data.get("configure_accounts")):
 		result["accounts"] = accounting.configure_payroll_accounts(company)
-	# Each company its own Swiss salary structure, submitted: the employee wizard assigns it.
-	from hrms.regional.switzerland.setup import ensure_company_salary_structure
-
-	result["salary_structure"] = ensure_company_salary_structure(company)
 	# //// Neoffice — and the Swiss absences an application must never be refused for (setup.py).
 	from hrms.regional.switzerland.setup import ensure_swiss_leave_types
 

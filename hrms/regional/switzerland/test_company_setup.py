@@ -14,6 +14,7 @@ from hrms.regional.switzerland.company_setup import (
 	get_company_setup,
 )
 from hrms.regional.switzerland.employee_wizard import create_employee
+from hrms.regional.switzerland.setup import get_swiss_salary_component_definitions
 
 # CI's test company. Anywhere else the tests run on the site's own Swiss company: since 2026-09-26
 # they run on a clone of a real site, where a company created empty would prove nothing (#826).
@@ -178,6 +179,11 @@ class TestCompanyPayrollSetup(SiteSafeTestCase):
 				{"company": self.company, "canton": "VD", "default_payroll_payable_account": other}
 			)
 
+	# //// Neoffice — added (29.12.2026): a list in the place of the company was read as a condition of the query.
+	def test_a_condition_in_the_place_of_the_company_is_no_company(self):
+		with self.assertRaises((frappe.ValidationError, frappe.PermissionError, frappe.DoesNotExistError)):
+			apply_company_setup({"company": ["like", "%"], "canton": "VD", "configure_accounts": 0})
+
 	# //// Neoffice — added (2026-09-24): each company gets its own Swiss structure, submitted.
 	def test_the_wizard_gives_the_company_its_own_salary_structure(self):
 		for name, abbr in (("AVS/AI/APG Employee", "AVS_EE"), ("AC/ALV Employee", "AC_EE")):
@@ -205,6 +211,40 @@ class TestCompanyPayrollSetup(SiteSafeTestCase):
 		# Run again: the same structure, not a second one.
 		again = apply_company_setup({"company": self.company, "canton": "VD", "configure_accounts": 0})
 		self.assertEqual(again["salary_structure"], name)
+
+	# //// Neoffice — added (29.12.2026): a site made from a copy never played Frappe's setup wizard, which creates the Swiss
+	# //// components: its structure had no deduction, its first salary slip was refused, and the monthly salary had no account.
+	def test_a_site_without_the_swiss_components_gets_a_structure_with_its_deductions_and_accounts(self):
+		from hrms.regional.switzerland.accounting import _company_accounts, pick_account
+
+		structures = frappe.get_all("Salary Structure", {"company": self.company}, pluck="name")
+		components = {row["name"] for row in get_swiss_salary_component_definitions()}
+		components |= set(frappe.get_all("Salary Component", {"ch_wage_type": ("is", "set")}, pluck="name"))
+		# Rolled back with the test.
+		for doctype, names in (("Salary Structure", structures), ("Salary Component", list(components))):
+			if names:
+				frappe.db.delete(doctype, {"name": ("in", names)})
+		for child, names in (("Salary Detail", structures), ("Salary Component Account", list(components))):
+			if names:
+				frappe.db.delete(child, {"parent": ("in", names)})
+
+		frappe.clear_messages()
+		result = apply_company_setup({"company": self.company, "canton": "VD", "configure_accounts": 1})
+		# no warning about an account that the set-up assigns a moment later
+		self.assertNotIn("AVS/AI/APG Employee", str(frappe.local.message_log))
+		self.assertFalse(frappe.flags.mute_messages)
+		structure = frappe.get_doc("Salary Structure", result["salary_structure"])
+		deductions = [row.salary_component for row in structure.deductions]
+		for name in ("AVS/AI/APG Employee", "AC/ALV Employee", "LAA Non-Professional Employee"):
+			self.assertIn(name, deductions)
+		if pick_account(_company_accounts(self.company), "salaries"):
+			self.assertTrue(
+				frappe.db.get_value(
+					"Salary Component Account",
+					{"parent": structure.earnings[0].salary_component, "company": self.company},
+					"account",
+				)
+			)
 
 
 class TestEmployeeWizardPaymentDetails(SiteSafeTestCase):
