@@ -952,11 +952,12 @@ class SwissEmployeeWizard {
 		if (kind === "office") {
 			//// Neoffice — what the person does in the trades, as the access step's controller says it (neoffice_theme
 			//// employee_access.js, neoffice-maintenance#3282): the recap said nothing of the answers given there.
-			const base = __("An account at the office, with an invitation");
+			//// The words of the access step's cards: what the person uses, not where they work (29.12.2026).
+			const base = __("An account on the complete Neoffice, with an invitation");
 			const said = this.access && this.access.trades_said ? this.access.trades_said() : "";
 			return said ? `${base} · ${said}` : base;
 		}
-		if (kind === "field") return __("An account in the field, with an invitation");
+		if (kind === "field") return __("An account on the Construction module, with an invitation");
 		return "";
 	}
 
@@ -1055,7 +1056,7 @@ class SwissEmployeeWizard {
 				.on("click", async () => {
 					if (!this.collect(true)) return;
 					//// Neoffice — the access step stops on what the account would be refused for at the end (10.11: no
-					//// e-mail, « an account at the office, with an invitation » in the summary, then the account refused
+					//// e-mail, « an account, with an invitation » in the summary, then the account refused
 					//// once the record was made). The theme's chooser says why; « No account » always goes on.
 					if (
 						this.steps()[this.step].key === "access" &&
