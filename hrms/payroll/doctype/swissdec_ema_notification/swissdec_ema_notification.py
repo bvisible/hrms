@@ -6,18 +6,22 @@
 
 import frappe
 from frappe import _
+from frappe.model.naming import append_number_if_name_exists
 from frappe.utils import cint, now_datetime
 
 
 class SwissdecEMANotification(frappe.model.document.Document):
 	def autoname(self):
-		"""Generate name: EMA-{abbr}-{employee}-{E|M|A}-{YYMMDD}."""
+		"""Generate name: EMA-{abbr}-{employee}-{E|M|A}-{YYMMDD}, then -1, -2… when it is taken."""
 		abbr = self.company_abbr or frappe.db.get_value("Company", self.company, "abbr")
 		emp_id = (self.employee or "").replace(" ", "-")[:20]
 		event_code = (self.event_type or "M")[0]  # E, M, or A
 		# event_date may be a datetime.date (hook path) or a str (API path)
 		date_str = str(self.event_date or "").replace("-", "")[2:]  # YYMMDD
-		self.name = f"EMA-{abbr}-{emp_id}-{event_code}-{date_str}"
+		# Only 20 letters of the employee are kept: two people hired the same day whose names start alike, or a second
+		# change of one person on the same day, asked for the same name. The second notice was then refused and lost
+		# (ema_hooks only logs it), so a hire could go without being announced.
+		self.name = append_number_if_name_exists(self.doctype, f"EMA-{abbr}-{emp_id}-{event_code}-{date_str}")
 
 	def onload(self):
 		# //// Neoffice — the form offers transmission only where the gateway is switched on, as the
