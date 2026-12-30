@@ -1169,8 +1169,10 @@ class SwissEmployeeWizard {
 			frappe.msgprint(__("The BFS number of a municipality has one to four digits."));
 			return;
 		}
-		// No seat left, no right ticked: said here, not once the last button is pressed.
-		if (key === "access" && neoffice_theme.employee_access.stops(this.access)) return;
+		// No seat left, no right ticked: said here, not once the last button is pressed. With no seat left when the page was
+		// drawn, the theme counts them again and goes on by itself when one was freed since (30.12.2026).
+		const again = () => this.steps()[this.step].key === "access" && this.next();
+		if (key === "access" && neoffice_theme.employee_access.stops(this.access, again)) return;
 		this.step += 1;
 		this.render_step();
 	}

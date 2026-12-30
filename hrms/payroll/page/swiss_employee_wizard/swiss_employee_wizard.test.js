@@ -56,7 +56,7 @@ function wizard({
 				summary: (given) => [`Account created: ${given.user}`],
 				refusal: (refusal) => `Refused: ${refusal.error}`,
 				say_refusal: (refusal) => refused.push(refusal.error),
-				stops: (controller) => controller.stopped,
+				stops: (controller, again) => ((controller.again = again), controller.stopped),
 				open_window: (doc, hooks) => opened.push({ doc, hooks }),
 				not_theirs: () => "An administrator gives it",
 			},
@@ -262,6 +262,19 @@ test("the access step is not left while something stops the choice", async () =>
 	one.access = { stopped: false };
 	await one.next();
 	assert.strictEqual(one.step, 5);
+});
+
+test("a seat freed since the access step was drawn: the hire goes on, and only from that step", async () => {
+	const { one } = wizard({ defaults: NO_PAYROLL, data: { first_name: "Marc" } });
+	Object.assign(one, { render_step: () => {}, unmark_missing: () => {}, step: 4 });
+	one.access = { stopped: true };
+	await one.next();
+	one.access.stopped = false;
+	await one.access.again();
+	assert.strictEqual(one.step, 5);
+	one.step = 3;
+	await one.access.again();
+	assert.strictEqual(one.step, 3);
 });
 
 // A page of the wizard with its fields, and what « Continue » does on it.
