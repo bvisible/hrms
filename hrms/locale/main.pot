@@ -24815,3 +24815,12 @@ msgstr ""
 #, python-brace-format
 msgid "A closing day is a day of {0}."
 msgstr ""
+
+msgid "Public holidays — {0}"
+msgstr ""
+
+msgid "You may not change the public holidays of this employee."
+msgstr ""
+
+msgid "Add this canton to the company first, on the page of the public holidays."
+msgstr ""

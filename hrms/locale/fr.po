@@ -31749,3 +31749,12 @@ msgstr "Jours fériés choisis"
 #: hrms/regional/switzerland/setup.py
 msgid "Also a public holiday"
 msgstr "Aussi jour férié"
+
+msgid "Public holidays — {0}"
+msgstr "Jours fériés — {0}"
+
+msgid "You may not change the public holidays of this employee."
+msgstr "Vous ne pouvez pas modifier les jours fériés de cet employé."
+
+msgid "Add this canton to the company first, on the page of the public holidays."
+msgstr "Ajoutez d'abord ce canton à l'entreprise, sur la page des jours fériés."
