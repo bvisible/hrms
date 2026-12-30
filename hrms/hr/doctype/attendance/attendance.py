@@ -306,6 +306,9 @@ def add_holidays(events, start, end, employee=None):
 				"title": _("Holiday") + ": " + cstr(holiday.description),
 				"name": holiday.name,
 				"allDay": 1,
+				# //// Neoffice — the weekly day of rest is told from a public holiday: read as a list, the calendar leaves it out
+				# //// (neoffice_theme, calendar_list.js). Upstream sends both alike, « Holiday: Saturday » on every week-end.
+				"weekly_off": holiday.weekly_off,
 			}
 		)
 
