@@ -307,11 +307,21 @@ def suggest_source_tax(data):
 
 
 @frappe.whitelist()
-def wrong_answers(data: str | dict) -> list[dict]:
+def wrong_answers(data: str | dict, with_account: int | str = 0) -> list[dict]:
 	"""//// Neoffice — what is wrong in the answers given so far, [{field, message}]: the wizard asks it as each page is left,
-	so that a mistake is said where it was typed, not at the last button (29.12.2026). Writes nothing."""
+	so that a mistake is said where it was typed, not at the last button (29.12.2026). ``with_account``: the e-mail is to be
+	the login of the account made with the record; what refuses it is the theme's, and comes as ``refusal`` for the theme to
+	put into words. Writes nothing."""
 	_check_hiring_staff()
-	return _wrong_answers(json.loads(data) if isinstance(data, str) else data)
+	data = json.loads(data) if isinstance(data, str) else data
+	wrong = _wrong_answers(data)
+	if cint(with_account) and data.get("email"):
+		from neoffice_theme.employee_account import address_refused
+
+		refusal = address_refused(data.get("email"))
+		if refusal:
+			wrong.append({"field": "email", "refusal": refusal})
+	return wrong
 
 
 def _wrong_answers(data) -> list[dict]:
@@ -345,7 +355,7 @@ def _wrong_answers(data) -> list[dict]:
 
 
 @frappe.whitelist()
-def create_employee(data: str | dict):
+def create_employee(data: str | dict, access: str | dict | None = None):
 	"""Create the Employee (and optional structure assignment) from wizard data.
 
 	Args:
@@ -357,9 +367,12 @@ def create_employee(data: str | dict):
 			qst_municipality: the BFS number of the municipality of residence),
 			cross-border (is_cross_border, residence_country, de_gre1,
 			fr_2041as, it_new_frontalier, cross_border_start_date).
+		access: //// Neoffice — the account to make with the record, as the theme's choice says it (what
+			neoffice_theme.employee_account.give_account takes). Both are kept, or neither (30.12.2026).
 
 	Returns:
-		dict with employee, employee_name, structure_assignment.
+		dict with employee, employee_name, structure_assignment, and with ``access`` what was given;
+		``{"refused": answer}`` when the account is refused: nothing is kept then.
 	"""
 	# Before anything is created: the job title is inserted with ignore_permissions.
 	_check_hiring_staff()
@@ -398,6 +411,7 @@ def create_employee(data: str | dict):
 
 	email = (data.get("email") or "").strip()
 	designation = (data.get("designation") or "").strip()
+	frappe.db.savepoint(HIRE)
 	if designation and not frappe.db.exists("Designation", designation):
 		frappe.get_doc({"doctype": "Designation", "designation_name": designation}).insert(
 			ignore_permissions=True
@@ -487,13 +501,47 @@ def create_employee(data: str | dict):
 
 	allocation = _allocate_vacation(employee, _vacation_days_a_year(data))
 
+	given = _give_the_access(employee, access)
+	if given and not given.get("ok"):
+		frappe.db.rollback(save_point=HIRE)
+		return {"refused": given}
 	frappe.db.commit()
 	return {
 		"employee": employee.name,
 		"employee_name": employee.employee_name,
 		"structure_assignment": assignment,
 		"leave_allocation": allocation,
+		"access": given,
 	}
+
+
+# //// Neoffice — every employee has an account (asked on 30.12.2026): the wizard makes the record and the account in one
+# //// operation, last, so that neither a refusal nor a page closed too early leaves an employee without one. The account is
+# //// the Neoffice theme's, by the one door it has (rights of the caller, seats, address, roles, invitation). Remove with it.
+HIRE = "swiss_employee_wizard_hire"
+ACCESS_ANSWERS = (
+	"kind",
+	"view",
+	"template",
+	"tools",
+	"email",
+	"sees_every_company",
+	"invite",
+	"trades",
+	"spaces",
+	"till",
+)
+
+
+def _give_the_access(employee, access):
+	"""The answer of the theme's ``give_account`` for a record just made, or None when no account was asked for."""
+	if isinstance(access, str):
+		access = json.loads(access) if access.strip() else None
+	if not access:
+		return None
+	from neoffice_theme.employee_account import give_account
+
+	return give_account(employee.name, **{key: access[key] for key in ACCESS_ANSWERS if key in access})
 
 
 def _municipality_of(data):

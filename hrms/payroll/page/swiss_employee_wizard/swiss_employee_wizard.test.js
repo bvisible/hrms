@@ -1,5 +1,5 @@
 //// Neoffice — added file (no upstream equivalent): what the hiring wizard asks, on a site with the Swiss payroll and
-//// without it, and the question of the account on its last page (29.12.2026).
+//// without it, and the account every hire ends with (30.12.2026).
 // Run: node --test hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.test.js
 
 const test = require("node:test");
@@ -12,8 +12,18 @@ const SOURCE = fs.readFileSync(path.join(__dirname, "swiss_employee_wizard.js"),
 
 // The page's script in a desk made of stubs; the class is read from the script's own scope. `drawn` keeps what goes on
 // the page, `clicks` what a button does.
-function wizard({ defaults = {}, data = {}, access = true, mode = null, wrong = [] } = {}) {
+function wizard({
+	defaults = {},
+	data = {},
+	access = true,
+	giver = { every: true },
+	mode = null,
+	wrong = [],
+	answer = {},
+} = {}) {
 	const said = [];
+	const asked = [];
+	const refused = [];
 	const opened = [];
 	const went = [];
 	const drawn = [];
@@ -37,13 +47,17 @@ function wizard({ defaults = {}, data = {}, access = true, mode = null, wrong = 
 			defaults: { get_user_default: () => "House" },
 			msgprint: (text) => said.push(text),
 			set_route: (...route) => went.push(route),
-			xcall: async () => wrong,
+			xcall: async (method, args) => (asked.push({ method, args }), wrong),
+			call: async (request) => (asked.push(request), { message: answer }),
 			boot: {},
 		},
 		neoffice_theme: {
 			employee_access: {
+				summary: (given) => [`Account created: ${given.user}`],
+				refusal: (refusal) => `Refused: ${refusal.error}`,
+				say_refusal: (refusal) => refused.push(refusal.error),
+				stops: (controller) => controller.stopped,
 				open_window: (doc, hooks) => opened.push({ doc, hooks }),
-				summary: (answer) => [`Account created: ${answer.user}`],
 				not_theirs: () => "An administrator gives it",
 			},
 		},
@@ -57,20 +71,41 @@ function wizard({ defaults = {}, data = {}, access = true, mode = null, wrong = 
 		mode,
 		genders: [],
 		with_access: access,
+		giver,
 		with_badges: true,
 		body: node("body"),
 		page: { set_title: () => {} },
 	});
-	return { one, said, opened, went, drawn, clicks };
+	return { one, said, asked, refused, opened, went, drawn, clicks };
 }
 const PAYROLL = { payroll: true, structures: ["Monthly"] };
 const NO_PAYROLL = { payroll: false, structures: [] };
 const field = (one, step, name) => one.fields_for(step).find((f) => f.fieldname === name);
 const RES = { employee: "HR-EMP-9", employee_name: "Marc Paysage" };
 
-test("the person is filled in first: the account is no step in the middle", () => {
-	const keys = Array.from(wizard({ defaults: PAYROLL }).one.steps(), (s) => s.key);
-	assert.deepStrictEqual(keys, ["person", "job", "tax", "badge", "review"]);
+const steps = (options) =>
+	Array.from(wizard({ defaults: PAYROLL, ...options }).one.steps(), (s) => s.key);
+
+test("everything about the person first, then the access, last before the check", () => {
+	assert.deepStrictEqual(steps(), ["person", "job", "tax", "badge", "access", "review"]);
+});
+
+test("no access step where none is given: whoever may not, no theme, a record to finish", () => {
+	const without = ["person", "job", "tax", "badge", "review"];
+	assert.deepStrictEqual(steps({ giver: { every: false } }), without);
+	// The Construction module alone: a bookkeeper would get it too.
+	assert.deepStrictEqual(steps({ giver: { every: false, field: true } }), without);
+	assert.deepStrictEqual(steps({ access: false }), without);
+	assert.deepStrictEqual(steps({ mode: "finish" }), without);
+});
+
+test("the e-mail is the login: asked wherever the account is made with the record", () => {
+	const email = (options) =>
+		field(wizard({ defaults: PAYROLL, ...options }).one, "person", "email");
+	assert.strictEqual(email().reqd, 1);
+	assert.match(email().description, /login to Neoffice/);
+	assert.strictEqual(email({ giver: { every: false } }).reqd, 0);
+	assert.strictEqual(email({ mode: "finish" }).reqd, 0);
 });
 
 test("the salary is asked where a salary structure keeps it, and nowhere else", () => {
@@ -99,33 +134,58 @@ test("with several salary structures, a salary without one is not let through", 
 	);
 });
 
-test("the last page asks whether the person works in Neoffice, and opens the window of the access", () => {
-	const data = {
-		first_name: "Marc",
-		designation: "Gardener",
-		company: "House",
-		email: "essais+marc@neoemail.ch",
+const CHOICE = {
+	value: () => ({ kind: "office", template: "Reception" }),
+	raw: () => ({ kind: "office" }),
+};
+
+test("the check says whether the invitation leaves at once", () => {
+	const said = (raw) => {
+		const { one } = wizard({ defaults: NO_PAYROLL });
+		one.keep_access({ ...CHOICE, raw: () => raw, trades_said: () => "Role: Reception" });
+		return one.access_said();
 	};
-	const { one, drawn, clicks, opened } = wizard({ defaults: NO_PAYROLL, data });
-	one.render_done(RES, "");
-	assert.match(drawn.join(""), /Does Marc work in Neoffice\?/);
-	clicks[".sew-account-yes"]();
-	assert.strictEqual(opened[0].doc.name, "HR-EMP-9");
-	assert.strictEqual(opened[0].doc.personal_email, "essais+marc@neoemail.ch");
-	assert.doesNotMatch(drawn.join(""), /Account created/);
-	opened[0].hooks.after_give({ user: "essais+marc@neoemail.ch" });
-	assert.match(drawn.at(-1), /Account created: essais\+marc@neoemail\.ch/);
+	assert.strictEqual(
+		said({ kind: "office", invite: 1 }),
+		"Tailored access to Neoffice · Role: Reception · the invitation leaves at once",
+	);
+	assert.match(
+		said({ kind: "field", invite: 0 }),
+		/^Construction module .*the invitation is sent later$/,
+	);
 });
 
-test("somebody who does not work in Neoffice is finished with one click", () => {
-	const { one, drawn, clicks, opened } = wizard({
+test("the last button makes the record and the account in one request, and the last page asks nothing", async () => {
+	const answer = { ...RES, access: { ok: true, user: "essais+marc@neoemail.ch" } };
+	const { one, asked, drawn } = wizard({
 		defaults: NO_PAYROLL,
 		data: { first_name: "Marc" },
+		answer,
 	});
-	one.render_done(RES, "");
-	clicks[".sew-account-no"]();
-	assert.match(drawn.at(-1), /No account: an access can be given later/);
-	assert.strictEqual(opened.length, 0);
+	one.keep_access(CHOICE);
+	await one.create();
+	assert.strictEqual(asked.length, 1, "one request: nobody is left between the two");
+	assert.match(asked[0].method, /create_employee$/);
+	assert.deepStrictEqual(JSON.parse(asked[0].args.access), {
+		kind: "office",
+		template: "Reception",
+	});
+	assert.match(drawn.at(-1), /Account created: essais\+marc@neoemail\.ch/);
+	assert.doesNotMatch(drawn.join(""), /work in Neoffice\?|the record is enough/);
+});
+
+test("an account refused makes nothing: the page stays, with the answers", async () => {
+	const data = { first_name: "Marc" };
+	const { one, refused, drawn } = wizard({
+		data,
+		answer: { refused: { ok: false, error: "licence_full" } },
+	});
+	one.keep_access(CHOICE);
+	await one.create();
+	assert.deepStrictEqual(refused, ["licence_full"]);
+	assert.deepStrictEqual(drawn, []);
+	assert.ok(!one.hired);
+	assert.strictEqual(one.data.first_name, "Marc");
 });
 
 test("without the theme's window the page says it and asks nothing", () => {
@@ -135,7 +195,6 @@ test("without the theme's window the page says it and asks nothing", () => {
 		access: false,
 	});
 	one.render_done(RES, "");
-	assert.doesNotMatch(drawn.join(""), /work in Neoffice\?/);
 	assert.match(drawn.at(-1), /No account/);
 });
 
@@ -165,11 +224,44 @@ test("the salary recorded is said by its amount, not by the number of its docume
 	assert.doesNotMatch(drawn.join(""), /HR-SSA/);
 });
 
-test("whoever gives no access is not asked the question: they are told who gives it", () => {
-	const { one, drawn } = wizard({ defaults: NO_PAYROLL, data: { first_name: "Marc" } });
-	one.render_done(RES, "", false);
-	assert.doesNotMatch(drawn.join(""), /work in Neoffice\?/);
+test("whoever gives no access makes the record, and is told who gives it", async () => {
+	const { one, asked, drawn } = wizard({
+		defaults: NO_PAYROLL,
+		data: { first_name: "Marc" },
+		giver: { every: false },
+		answer: RES,
+	});
+	await one.create();
+	assert.strictEqual(asked[0].args.access, null);
 	assert.match(drawn.at(-1), /An administrator gives it/);
+	assert.doesNotMatch(drawn.at(-1), /Construction module/);
+});
+
+test("whoever gives the Construction module alone may give it, and is not made to", async () => {
+	const { one, drawn, clicks, opened } = wizard({
+		defaults: NO_PAYROLL,
+		data: { first_name: "Marc", email: "essais+marc@neoemail.ch" },
+		giver: { every: false, field: true },
+		answer: RES,
+	});
+	await one.create();
+	assert.match(drawn.at(-1), /An administrator gives it[\s\S]*Construction module yourself/);
+	assert.strictEqual(opened.length, 0);
+	clicks[".sew-give"]();
+	assert.strictEqual(opened[0].doc.name, "HR-EMP-9");
+	opened[0].hooks.after_give({ user: "essais+marc@neoemail.ch" });
+	assert.match(drawn.at(-1), /Account created: essais\+marc@neoemail\.ch/);
+});
+
+test("the access step is not left while something stops the choice", async () => {
+	const { one } = wizard({ defaults: NO_PAYROLL, data: { first_name: "Marc" } });
+	Object.assign(one, { render_step: () => {}, unmark_missing: () => {}, step: 4 });
+	one.access = { stopped: true };
+	await one.next();
+	assert.strictEqual(one.step, 4);
+	one.access = { stopped: false };
+	await one.next();
+	assert.strictEqual(one.step, 5);
 });
 
 // A page of the wizard with its fields, and what « Continue » does on it.
@@ -194,6 +286,16 @@ test("a wrong answer is said on the page where it was typed, and the next page d
 	assert.strictEqual(one.step, 0);
 	assert.deepStrictEqual(marked, ["date_of_birth"]);
 	assert.match(said[0], /Born tomorrow/);
+});
+
+test("an address that cannot be the login is said on the page where it was typed", async () => {
+	const wrong = [{ field: "email", refusal: { error: "email_taken" } }];
+	const { one, said, marked, asked } = on_a_page(["first_name", "email"], wrong);
+	await one.next();
+	assert.strictEqual(asked[0].args.with_account, 1);
+	assert.strictEqual(one.step, 0);
+	assert.deepStrictEqual(marked, ["email"]);
+	assert.match(said[0], /Refused: email_taken/);
 });
 
 test("what is wrong on another page does not hold this one, and two clicks move by one page", async () => {

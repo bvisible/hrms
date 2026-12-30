@@ -14629,6 +14629,30 @@ msgstr ""
 msgid "Create the employee"
 msgstr ""
 
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "the invitation leaves at once"
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "the invitation is sent later"
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "You can give the access to the Construction module yourself, for somebody who works on the sites."
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "Create the employee and the account"
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "It is their login to Neoffice: the invitation and the payslips go there."
+msgstr ""
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "It is their login to Neoffice: the invitation goes there."
+msgstr ""
+
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:179
 msgid "Created if it does not exist yet."
 msgstr ""
@@ -24625,31 +24649,7 @@ msgid "The salary cannot be negative."
 msgstr ""
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "Does {0} work in Neoffice?"
-msgstr ""
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "If not, you are done: the record is enough."
-msgstr ""
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "If so, choose what {0} can do. The invitation then leaves by e-mail, and the account takes a place in the subscription."
-msgstr ""
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "Yes, create the account"
-msgstr ""
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "No, the record is enough"
-msgstr ""
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
 msgid "The company, the start date, the job title and the activity rate."
-msgstr ""
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "To reach them, and to invite them if they work in Neoffice."
 msgstr ""
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js

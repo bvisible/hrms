@@ -14465,6 +14465,30 @@ msgstr "Créer l'extourne"
 msgid "Create the employee"
 msgstr "Créer l'employé"
 
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "the invitation leaves at once"
+msgstr "l'invitation part tout de suite"
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "the invitation is sent later"
+msgstr "l'invitation est envoyée plus tard"
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "You can give the access to the Construction module yourself, for somebody who works on the sites."
+msgstr "Vous pouvez donner vous-même l'accès au module Chantier à une personne qui travaille sur les chantiers."
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "Create the employee and the account"
+msgstr "Créer l'employé et son compte"
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "It is their login to Neoffice: the invitation and the payslips go there."
+msgstr "C'est son identifiant de connexion à Neoffice : l'invitation et les fiches de salaire y seront envoyées."
+
+#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
+msgid "It is their login to Neoffice: the invitation goes there."
+msgstr "C'est son identifiant de connexion à Neoffice : l'invitation y sera envoyée."
+
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:179
 msgid "Created if it does not exist yet."
 msgstr "Créée si elle n'existe pas encore."
@@ -17174,32 +17198,8 @@ msgid "The salary cannot be negative."
 msgstr "Le salaire ne peut pas être négatif."
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "Does {0} work in Neoffice?"
-msgstr "{0} travaille avec Neoffice ?"
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "If not, you are done: the record is enough."
-msgstr "Sinon, c'est terminé : la fiche suffit."
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "If so, choose what {0} can do. The invitation then leaves by e-mail, and the account takes a place in the subscription."
-msgstr "Si oui, choisissez ce que {0} peut faire. L'invitation part ensuite par e-mail, et le compte prend une place dans l'abonnement."
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "Yes, create the account"
-msgstr "Oui, créer le compte"
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "No, the record is enough"
-msgstr "Non, la fiche suffit"
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
 msgid "The company, the start date, the job title and the activity rate."
 msgstr "La société, la date d'entrée, la fonction et le taux d'activité."
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
-msgid "To reach them, and to invite them if they work in Neoffice."
-msgstr "Pour joindre cette personne, et l'inviter si le travail se fait dans Neoffice."
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
 msgid "Choose the salary structure: the salary is recorded with it."
@@ -24850,14 +24850,6 @@ msgstr "{0} : fiche complète"
 #, python-brace-format
 msgid "{0} records to complete"
 msgstr "{0} fiches à compléter"
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:718
-msgid "A tailored access to Neoffice, with an invitation"
-msgstr "Un accès à Neoffice sur mesure, avec invitation"
-
-#: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:719
-msgid "An account on the Construction module, with an invitation"
-msgstr "Un compte sur le module Chantier, avec invitation"
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:1030
 msgid "The access could not be given."

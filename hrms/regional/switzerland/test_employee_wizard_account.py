@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent): the hiring wizard on a site without the Swiss payroll, and the
-# //// question of the account on its last page (29.12.2026).
+# //// account every hire ends with: the record and the account are made together, or neither (30.12.2026).
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # License: GNU General Public License v3. See license.txt
 
@@ -83,10 +83,85 @@ class TestWhatIsWrongIsSaidAtOnce(SiteSafeTestCase):
 		self.assertEqual(frappe.db.count("Employee"), before)
 
 
+class TestTheAccountIsMadeWithTheRecord(SiteSafeTestCase):
+	"""Every employee has an account (asked on 30.12.2026). The account is the Neoffice theme's: nothing to prove without it."""
+
+	def setUp(self):
+		super().setUp()
+		if "neoffice_theme" not in frappe.get_installed_apps():
+			self.skipTest("the account is given by neoffice_theme")
+		from neoffice_theme import employee_account
+		from neoffice_theme.tests.account_fixtures import the_access_templates_are_offered
+
+		the_access_templates_are_offered()
+		# The places of the subscription are the site's own: this is about the two being made together.
+		seats = patch.object(employee_account, "seat_state", lambda: None)
+		seats.start()
+		self.addCleanup(seats.stop)
+		invitation = patch("frappe.core.doctype.user.user.User.send_welcome_mail_to_user")
+		self.invited = invitation.start()
+		self.addCleanup(invitation.stop)
+		self.address = f"essais+hire-{frappe.generate_hash(length=8)}@neoemail.ch"
+
+	def _hire(self, access, **data):
+		return employee_wizard.create_employee(
+			frappe.as_json(
+				{
+					"first_name": "Marc",
+					"last_name": "Gremaud",
+					"gender": frappe.get_all("Gender", pluck="name", limit=1)[0],
+					"date_of_birth": "1990-05-04",
+					"date_of_joining": "2027-01-01",
+					"company": self.company,
+					"email": self.address,
+					"qst_subject": 0,
+					**data,
+				}
+			),
+			access and frappe.as_json(access),
+		)
+
+	def test_the_record_and_the_account_are_made_in_one_go(self):
+		made = self._hire({"kind": "office", "email": self.address})
+		self.assertTrue(made["access"]["ok"], made)
+		self.assertEqual(frappe.db.get_value("Employee", made["employee"], "user_id"), self.address)
+		self.assertTrue(frappe.db.exists("User", self.address))
+		self.invited.assert_called_once()
+
+	def test_the_invitation_waits_when_hr_only_prepares_the_account(self):
+		made = self._hire({"kind": "office", "email": self.address, "invite": 0})
+		self.assertTrue(made["access"]["ok"], made)
+		self.assertFalse(made["access"]["invited"])
+		self.invited.assert_not_called()
+
+	def test_an_account_refused_leaves_no_record(self):
+		self.assertTrue(self._hire({"kind": "office", "email": self.address})["access"]["ok"])
+		before = frappe.db.count("Employee")
+		answer = self._hire({"kind": "office", "email": self.address}, first_name="Luc")
+		self.assertEqual(answer["refused"]["error"], "email_taken")
+		self.assertNotIn("employee", answer)
+		self.assertEqual(frappe.db.count("Employee"), before)
+
+	def test_the_address_is_refused_as_the_first_page_is_left(self):
+		self._hire({"kind": "office", "email": self.address})
+		data = frappe.as_json({"first_name": "Luc", "email": self.address})
+		wrong = employee_wizard.wrong_answers(data, with_account=1)
+		self.assertEqual([one["field"] for one in wrong], ["email"])
+		self.assertEqual(wrong[0]["refusal"]["error"], "email_taken")
+		# Where no account is made with the record, the address is only an address.
+		self.assertEqual(employee_wizard.wrong_answers(data), [])
+
+	def test_a_caller_that_asks_for_no_account_still_makes_the_record(self):
+		"""Nora hires with this function and gives the account by the theme's own door, once told what to give."""
+		made = self._hire(None)
+		self.assertIsNone(made["access"])
+		self.assertFalse(frappe.db.get_value("Employee", made["employee"], "user_id"))
+
+
 class TestTheWizardsPage(SiteSafeTestCase):
 	needs_company = False
 
-	def test_what_the_page_asks_and_its_last_question(self):
+	def test_what_the_page_asks_and_what_its_last_button_makes(self):
 		node = shutil.which("node")
 		if not node:
 			self.skipTest("node is not installed")
