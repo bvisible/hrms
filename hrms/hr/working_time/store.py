@@ -16,7 +16,15 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, get_last_day, getdate, now_datetime, nowdate
 
-from hrms.hr.working_time.agreement import CONFIRMED, EMPLOYEE_FIELD, EXTENSION_FIELD, ROW, rules_for
+from hrms.hr.working_time.agreement import (
+	CONFIRMED,
+	EMPLOYEE_FIELD,
+	EXTENSION_FIELD,
+	ROW,
+	last_agreement_counted,
+	rules_for,
+	rules_of,
+)
 from hrms.hr.working_time.balance import WeekLine, compute_balance, overtime_supplement
 from hrms.hr.working_time.rest import rest_account, rest_of_week
 from hrms.hr.working_time.week import week_of
@@ -30,20 +38,41 @@ def _monday(day):
 	return add_days(day, -day.weekday())
 
 
-def record_week(employee: str, day) -> str | None:
-	"""Write (or rewrite) the week of `day` for an employee; None when the confirmed rules settle no week."""
-	week = week_of(employee, day)
+def record_week(employee: str, day, replan_from=None) -> str | None:
+	"""Write (or rewrite) the week of `day` for an employee; None when the confirmed rules settle no week.
+
+	The days that are over keep the hours they were planned with, except from `replan_from` on (schedule.fill)."""
+	week = week_of(employee, day, replan_from=replan_from)
 	monday = _monday(day)
 	name = frappe.db.get_value(WEEK_DOCTYPE, {"employee": employee, "monday": monday})
 	if week is None:
 		return None
-	doc = frappe.get_doc(WEEK_DOCTYPE, name) if name else frappe.new_doc(WEEK_DOCTYPE)
-	changed = any(abs(flt(doc.get(field)) - flt(getattr(week, field))) > 0.004 for field in FIGURES)
+	if not name and week.days and all(one.get("out") for one in week.days):
+		return None  # the company did not count these days: there is nothing to keep
+	if name:
+		return _written(frappe.get_doc(WEEK_DOCTYPE, name), week, employee, monday).save().name
+	doc = _written(frappe.new_doc(WEEK_DOCTYPE), week, employee, monday)
+	try:
+		return doc.insert().name
+	except frappe.DuplicateEntryError:
+		# somebody counted this week at the same moment (the job of the whole company, another page): theirs is there, and
+		# the reading above could not see it; it takes these figures
+		frappe.clear_last_message()
+		held = frappe.get_doc(WEEK_DOCTYPE, doc.name, for_update=True)
+		return _written(held, week, employee, monday).save().name
+
+
+def _written(doc, week, employee: str, monday):
+	"""The document of a week with the figures just computed."""
+	# with a work schedule the week grows day by day: only other hours over withdraw an approval
+	watched = FIGURES if week.flex is None else ("over",)
+	changed = any(abs(flt(doc.get(field)) - flt(getattr(week, field))) > 0.004 for field in watched)
 	doc.employee = employee
 	doc.monday = monday
 	doc.agreement = frappe.db.get_value("Employee", employee, EMPLOYEE_FIELD)
 	for field in FIGURES:
 		doc.set(field, flt(getattr(week, field), 4))
+	doc.flex = flt(week.flex, 4)
 	doc.needs_approval = 1 if week.needs_approval else 0
 	if changed and doc.approved_by:
 		doc.approved_by, doc.approved_on, doc.approved_hours = None, None, 0
@@ -56,8 +85,15 @@ def record_week(employee: str, day) -> str | None:
 	doc.compensatory_days = rest.compensatory
 	doc.computed_on = now_datetime()
 	doc.flags.ignore_permissions = True
-	doc.save() if name else doc.insert()
-	return doc.name
+	return doc
+
+
+@frappe.whitelist(methods=["POST"])
+def count_anew(employee: str, day: str) -> str | None:
+	"""Count a week again with the hours and the activity rate the person has today: they were entered late, or wrong."""
+	frappe.has_permission(WEEK_DOCTYPE, "write", throw=True)
+	frappe.get_doc("Employee", employee).check_permission("read")
+	return record_week(employee, day, replan_from=_monday(day))
 
 
 @frappe.whitelist()
@@ -84,16 +120,39 @@ def counted_over(row) -> float:
 	return flt(row.get("over"))
 
 
+def over_lines(row) -> list:
+	"""The hours over a week brings, by the supplement left to pay (schedule.py); [] for a week counted another way."""
+	from hrms.hr.working_time.schedule import accepted
+
+	by_rate = {}
+	for day in json.loads(row.get("days") or "[]"):
+		for line in day.get("over_lines") or []:
+			by_rate[line["percent"]] = by_rate.get(line["percent"], 0) + flt(line["hours"])
+	lines = [{"hours": flt(hours, 4), "percent": percent} for percent, hours in by_rate.items()]
+	return accepted(lines, counted_over(row))
+
+
 def balance_of(employee: str, on_date=None):
-	"""The balance of an employee on a day, from the weeks kept; None without an agreement or a way of keeping it."""
-	rules = rules_for(employee)
+	"""The balance of an employee on a day, from the weeks kept; None without an agreement or a way of keeping it. Somebody who is not
+	counted any more keeps the one they had."""
+	rules = rules_for(employee) or _rules_they_had(employee)
 	if rules is None:
 		return None
 	on_date = getdate(on_date or nowdate())
 	rows = frappe.get_all(
 		WEEK_DOCTYPE,
 		filters={"employee": employee, "monday": ["<=", on_date]},
-		fields=["monday", "over", "short", "legal_excess", "needs_approval", "approved_hours", "approved_by"],
+		fields=[
+			"monday",
+			"over",
+			"short",
+			"legal_excess",
+			"needs_approval",
+			"approved_hours",
+			"approved_by",
+			"flex",
+			"days",
+		],
 		order_by="monday asc",
 	)
 	weeks = [
@@ -102,6 +161,8 @@ def balance_of(employee: str, on_date=None):
 			over=counted_over(row),
 			short=abs(flt(row.short)),
 			legal_excess=flt(row.legal_excess),
+			flex=flt(row.flex),
+			over_lines=over_lines(row),
 		)
 		for row in rows
 	]
@@ -120,7 +181,13 @@ def balance_of(employee: str, on_date=None):
 		extended_in_writing=extended,
 		supplement=supplement,
 		decisions=decisions_of(employee),
+		running=on_date == getdate(nowdate()),
 	)
+
+
+def _rules_they_had(employee: str):
+	agreement = last_agreement_counted(employee)
+	return rules_of(agreement) if agreement else None
 
 
 def _recorded(mondays, on_date) -> bool:

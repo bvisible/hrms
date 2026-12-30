@@ -400,7 +400,9 @@ def _put_own_days(doc, year, cantons, own_days, before=()):
 	doc.set("holidays", kept)
 	for day, label in own_days.items():
 		if day not in taken:
-			doc.append("holidays", {"holiday_date": day, "description": label, "weekly_off": 0})
+			doc.append(
+				"holidays", {"holiday_date": day, "description": label, "weekly_off": 0, "ch_company_day": 1}
+			)
 	doc.flags.ignore_permissions = True
 	doc.save()
 

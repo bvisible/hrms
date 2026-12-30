@@ -64,6 +64,7 @@ class WorkingTimeScreen {
 		this.tab = route[2] || this.tab || "week";
 		if (frappe.route_options && frappe.route_options.day) this.day = frappe.route_options.day;
 		frappe.route_options = null;
+		this.page.clear_menu();
 		if (this.employee) return this.show_person();
 		return this.team_tab === "statements" ? this.show_statements() : this.show_team();
 	}
@@ -124,7 +125,8 @@ class WorkingTimeScreen {
 					fieldname: "intervals",
 					fieldtype: "Small Text",
 					label: __("The day's intervals"),
-					default: clock.replace(/ – /g, "-"),
+					// « 08:05 – ? » is an arrival whose departure nobody clocked: the hour it ends is left to write
+					default: clock.replace(/ – /g, "-").replace(/\?/g, ""),
 					description: __(
 						"One interval a line, as 08:30-12:15. Leave it empty for a day not worked. The clock itself stays as it was: the correction is kept beside it.",
 					),
@@ -142,7 +144,7 @@ class WorkingTimeScreen {
 					.split(/\n+/)
 					.map((line) => line.trim())
 					.filter(Boolean)
-					.map((line) => line.split(/\s*[-–]\s*/));
+					.map((line) => line.split(/\s*[-–—]\s*/));
 				await frappe.xcall(`${LTW}.correction.correct_day`, {
 					employee: this.employee,
 					day,
@@ -166,6 +168,13 @@ class WorkingTimeScreen {
 		this.page.set_title(__("Weeks and Balances"));
 		this.page.clear_primary_action();
 		const view = await frappe.xcall(`${LTW}.views.team_view`, { day: this.day });
+		// the leeway of the work schedules has its column as soon as somebody has some
+		const flex = view.employees.some((person) => person.week && person.week.flex);
+		const grid = `ltw-row ltw-team${flex ? " has-flex" : ""}`;
+		const cell = (label, text, tone) =>
+			`<span class="${tone || ""}${text ? "" : " ltw-none"}" data-l="${ltw_esc(label)}">${
+				text || "—"
+			}</span>`;
 		const rows = view.employees
 			.map((person) => {
 				const week = person.week;
@@ -177,14 +186,26 @@ class WorkingTimeScreen {
 				} else if (week) {
 					state = ltw_pill(__("Kept", null, "working time"), "green");
 				}
-				return `<a class="ltw-row ltw-team" href="/app/working-time/${encodeURIComponent(
+				return `<a class="${grid}" href="/app/working-time/${encodeURIComponent(
 					person.employee,
 				)}">
 					<span class="ltw-strong">${ltw_esc(person.employee_name || person.employee)}</span>
-					<span>${week ? ltw_hm(week.due) : "—"}</span>
-					<span>${week ? ltw_hm(week.done + week.credited) : "—"}</span>
-					<span class="${week && week.over ? "ltw-accent" : ""}">${week ? ltw_hm(week.over) : "—"}</span>
-					<span>${state}</span>
+					${cell(__("Due", null, "working time"), week && ltw_hm(week.due))}
+					${cell(__("Done", null, "working time"), week && ltw_hm(week.done + week.credited))}
+					${
+						flex
+							? cell(
+									__("Leeway", null, "working time"),
+									week && week.flex && ltw_hm(week.flex, true),
+							  )
+							: ""
+					}
+					${cell(
+						__("Over", null, "working time"),
+						week && ltw_hm(week.over),
+						week && week.over ? "ltw-accent" : "",
+					)}
+					<span class="ltw-wide">${state}</span>
 				</a>`;
 			})
 			.join("");
@@ -193,17 +214,16 @@ class WorkingTimeScreen {
 		)}</div>`;
 		this.$body.html(`
 			${this.team_tabs()}
+			${this.waiting_html(view.waiting || [])}
 			<div class="ltw-top">${this.week_nav(view.monday)}</div>
 			<div class="ltw-table">
-				<div class="ltw-row ltw-team ltw-th"><span>${__(
-					"Employee",
+				<div class="${grid} ltw-th"><span>${__("Employee", null, "working time")}</span><span>${__(
+					"Due",
 					null,
 					"working time",
-				)}</span><span>${__("Due", null, "working time")}</span><span>${__(
-					"Done",
-					null,
-					"working time",
-				)}</span><span>${__("Over", null, "working time")}</span><span>${__(
+				)}</span><span>${__("Done", null, "working time")}</span>${
+					flex ? `<span>${__("Leeway", null, "working time")}</span>` : ""
+				}<span>${__("Over", null, "working time")}</span><span>${__(
 					"State",
 					null,
 					"working time",
@@ -212,6 +232,45 @@ class WorkingTimeScreen {
 			</div>`);
 		this.bind_nav();
 		this.bind_team_tabs();
+		this.$body.find("[data-ltw-day]").on("click", (event) => {
+			this.day = $(event.currentTarget).attr("data-ltw-day");
+		});
+		this.$body.find("[data-ltw-accept]").on("click", (event) => {
+			const button = event.currentTarget;
+			button.disabled = true;
+			frappe
+				.xcall(`${LTW}.store.approve_week`, { week: button.dataset.ltwAccept })
+				.then(() => {
+					frappe.show_alert({ message: __("Overtime accepted"), indicator: "green" });
+					this.show_team();
+				})
+				.catch(() => (button.disabled = false));
+		});
+	}
+
+	// the hours over nobody accepted yet, whatever the week shown: each one is accepted here, or opened first
+	waiting_html(waiting) {
+		if (!waiting.length) return "";
+		const rows = waiting
+			.map(
+				(week) => `<div class="ltw-wait">
+				<a href="/app/working-time/${encodeURIComponent(week.employee)}/week" data-ltw-day="${ltw_esc(
+					week.monday,
+				)}"><b>${ltw_esc(week.employee_name || week.employee)}</b></a>
+				<span class="ltw-muted">${__("Week of {0}", [ltw_date(week.monday)])}</span>
+				<b>${ltw_hm(week.over)}</b>
+				<button class="ltw-btn" data-ltw-accept="${ltw_esc(week.name)}" aria-label="${ltw_esc(
+					__("Accept the {0} of {1}", [
+						ltw_hm(week.over),
+						week.employee_name || week.employee,
+					]),
+				)}">${__("Accept", null, "working time")}</button>
+			</div>`,
+			)
+			.join("");
+		return `<div class="ltw-card"><div class="ltw-title">${__(
+			"Overtime to accept",
+		)}</div>${rows}</div>`;
 	}
 
 	// ---------------------------------------------------------------------------------------- the statements
@@ -346,24 +405,28 @@ class WorkingTimeScreen {
 		return `<div class="ltw-notes ltw-minimum">
 			${
 				under
-					? `<div class="ltw-note is-amber"><b>${__("Under the minimum wage")}</b>${under}</div>`
+					? `<div class="ltw-note is-amber"><b>${__(
+							"Under the minimum wage",
+					  )}</b>${under}</div>`
 					: reached
-						? `<div class="ltw-note"><b>${__("The minimum wage")}</b> : ${__(
+					  ? `<div class="ltw-note"><b>${__("The minimum wage")}</b> : ${__(
 								"reached for every person checked this month ({0}).",
 								[reached],
-							)}</div>`
-						: ""
+					    )}</div>`
+					  : ""
 			}
 			${
 				unchecked
-					? `<div class="ltw-note"><b>${__("Minimum wage not checked")}</b>${unchecked}</div>`
+					? `<div class="ltw-note"><b>${__(
+							"Minimum wage not checked",
+					  )}</b>${unchecked}</div>`
 					: ""
 			}
 			${
 				waiting.length
-					? `<div class="ltw-note"><b>${__("No pay slip yet this month")}</b> : ${waiting.join(
-							", ",
-						)}</div>`
+					? `<div class="ltw-note"><b>${__(
+							"No pay slip yet this month",
+					  )}</b> : ${waiting.join(", ")}</div>`
 					: ""
 			}
 		</div>`;
@@ -377,7 +440,12 @@ class WorkingTimeScreen {
 				<span>${__("Week of {0}", [ltw_date(week.monday)])}</span>
 				<span>${ltw_hm(week.due)}</span>
 				<span>${ltw_hm(Number(week.done || 0) + Number(week.credited || 0))}</span>
-				<span>${ltw_hm(Number(week.counted_over || 0) - Math.abs(Number(week.short || 0)), true)}</span>
+				<span>${ltw_hm(
+					week.net == null
+						? Number(week.counted_over || 0) - Math.abs(Number(week.short || 0))
+						: week.net,
+					true,
+				)}</span>
 			</div>`,
 			)
 			.join("");
@@ -394,19 +462,19 @@ class WorkingTimeScreen {
 		const remark = s.remark
 			? `<div class="ltw-note ${s.status === "Remark" ? "is-amber" : ""}"><b>${__(
 					"The employee's remark",
-				)}</b> : ${ltw_esc(s.remark)}${
+			  )}</b> : ${ltw_esc(s.remark)}${
 					s.remark_answer
 						? `<br><b>${__("The answer")}</b> (${ltw_esc(
 								s.answered_by_name,
-							)}) : ${ltw_esc(s.remark_answer)}`
+						  )}) : ${ltw_esc(s.remark_answer)}`
 						: ""
-				}${
+			  }${
 					s.status === "Remark"
 						? `<div class="ltw-actions"><button class="ltw-btn" data-ltw-answer="${ltw_esc(
 								s.name,
-							)}">${__("Answer", null, "working time")}</button></div>`
+						  )}">${__("Answer", null, "working time")}</button></div>`
 						: ""
-				}</div>`
+			  }</div>`
 			: "";
 		return `
 			<div class="ltw-paper-head"><div><span class="ltw-cap">${__("Statement of the hours")}</span>
@@ -519,6 +587,10 @@ class WorkingTimeScreen {
 			)}</p></div>`;
 		}
 		const kept = view.kept;
+		// a week counted from a work schedule: hours done more or less within the leeway, and the hours over
+		const schedule = f.flex != null;
+		const grid = `ltw-row ltw-days${schedule ? " is-schedule" : ""}`;
+		this.may_count_anew(view);
 		if (view.can_approve) {
 			this.page.set_primary_action(__("Approve {0} over", [ltw_hm(kept.over)]), () =>
 				frappe.confirm(
@@ -546,14 +618,19 @@ class WorkingTimeScreen {
 				__("Approved by {0} on {1}", [kept.approved_by, ltw_date(kept.approved_on)]),
 				"green",
 			);
+		else if (view.no_longer_counted) pill = ltw_pill(__("No longer counted"), "grey");
 		const facts = [
 			ltw_esc(view.employee_name),
 			`${Number(view.activity_rate) || 100} %`,
 			ltw_esc(view.agreement),
 			view.indicative
 				? __("indicative: {0} to confirm", [ltw_esc((view.unconfirmed || []).join(", "))])
-				: __("every line used is confirmed"),
-		].join(" · ");
+				: schedule
+				  ? ""
+				  : __("every line used is confirmed"),
+		]
+			.filter(Boolean)
+			.join(" · ");
 		const kpi = (value, label, accent) =>
 			`<div class="ltw-kpi"><span class="ltw-big ${
 				accent ? "ltw-accent" : ""
@@ -566,30 +643,34 @@ class WorkingTimeScreen {
 					"DD-MM",
 				)}`;
 				const off = day.kind === "weekly_off" && !day.done;
-				const holiday = day.kind === "holiday" && !day.done;
+				const holiday = ["holiday", "closed"].includes(day.kind) && !day.done;
+				const free =
+					day.kind === "closed"
+						? __("Company closed", null, "working time")
+						: __("Public holiday", null, "working time");
 				const credited = day.credited
 					? ltw_pill(
-							[
-								day.leave_type
-									? __(day.leave_type)
-									: __("Public holiday", null, "working time"),
-								ltw_hm(day.credited),
-							]
+							[day.leave_type ? __(day.leave_type) : free, ltw_hm(day.credited)]
 								.filter(Boolean)
 								.join(" · "),
 							"blue",
-						)
+					  )
 					: "—";
 				const difference = day.done + day.credited - day.due;
 				const plain = off
 					? `<span class="ltw-muted">${__("Day of rest", null, "working time")}</span>`
 					: holiday
-						? `<span class="ltw-muted">${__(
-								"Public holiday",
-								null,
-								"working time",
-							)}</span>`
-						: ltw_esc(day.clock) || "—";
+					  ? `<span class="ltw-muted">${free}</span>`
+					  : ltw_esc(day.clock) || "—";
+				// what somebody has to look at: a departure nobody clocked, a day of work without any clock
+				const check = day.to_check
+					? `<div class="ltw-small">${ltw_pill(
+							day.to_check === "unfinished"
+								? __("Departure not clocked: counted as planned")
+								: __("Nothing clocked"),
+							"amber",
+					  )}</div>`
+					: "";
 				const corrected = day.correction
 					? `<div class="ltw-small">${ltw_pill(
 							__("Corrected by {0}: {1}", [
@@ -597,32 +678,46 @@ class WorkingTimeScreen {
 								day.correction.reason,
 							]),
 							"blue",
-						)}</div>`
+					  )}</div>`
 					: "";
 				const fix = view.can_correct
 					? ` <button class="ltw-link" data-ltw-correct="${ltw_esc(
 							day.date,
-						)}" data-ltw-clock="${ltw_esc(day.clock)}">${__(
+					  )}" data-ltw-clock="${ltw_esc(day.clock)}">${__(
 							"Correct",
 							null,
 							"working time",
-						)}</button>`
+					  )}</button>`
 					: "";
-				const clock = `${plain}${fix}${corrected}`;
-				return `<div class="ltw-row ltw-days">
+				const clock = `${plain}${fix}${check}${corrected}`;
+				const last = schedule
+					? `<span class="${day.flex ? "" : "ltw-none"}" data-l="${ltw_esc(
+							__("Leeway", null, "working time"),
+					  )}">${day.flex ? ltw_hm(day.flex, true) : "—"}</span>
+					<span class="${day.over ? "ltw-accent ltw-strong" : "ltw-none"}" data-l="${ltw_esc(
+						__("Overtime", null, "working time"),
+					)}">${day.over ? ltw_hm(day.over) : "—"}</span>`
+					: `<span class="${
+							difference > 0.75 ? "ltw-accent ltw-strong" : ""
+					  }" data-l="${ltw_esc(__("Difference", null, "working time"))}">${
+							day.due || day.done ? ltw_hm(difference, true) : "—"
+					  }</span>`;
+				return `<div class="${grid}">
 					<span class="ltw-strong">${name}</span>
-					<span>${day.due ? ltw_hm(day.due) : "—"}</span>
-					<span>${clock}</span>
-					<span>${credited}</span>
-					<span>${day.done ? ltw_hm(day.done) : "—"}</span>
-					<span class="${difference > 0.75 ? "ltw-accent ltw-strong" : ""}">${
-						day.due || day.done ? ltw_hm(difference, true) : "—"
+					<span class="${day.due ? "" : "ltw-none"}" data-l="${ltw_esc(__("Due", null, "working time"))}">${
+						day.due ? ltw_hm(day.due) : "—"
 					}</span>
+					<span class="ltw-wide">${clock}</span>
+					<span class="${day.credited ? "ltw-wide" : "ltw-none"}">${credited}</span>
+					<span class="${day.done ? "" : "ltw-none"}" data-l="${ltw_esc(
+						__("Done", null, "working time"),
+					)}">${day.done ? ltw_hm(day.done) : "—"}</span>
+					${last}
 				</div>`;
 			})
 			.join("");
 		const notes = [];
-		if (f.needs_approval) {
+		if (f.needs_approval && !(kept && kept.approved_by)) {
 			notes.push(
 				`<div class="ltw-note is-amber"><b>${__(
 					"The hours over wait for the employer's approval",
@@ -640,7 +735,7 @@ class WorkingTimeScreen {
 					f.legal_excess
 						? ` <span class="ltw-accent">${__("{0} above it", [
 								ltw_hm(f.legal_excess),
-							])}</span>`
+						  ])}</span>`
 						: ""
 				}</div>`,
 			);
@@ -653,13 +748,29 @@ class WorkingTimeScreen {
 				<div class="ltw-kpis">
 					${kpi(ltw_hm(f.due), __("Due", null, "working time"))}
 					${kpi(ltw_hm(f.done + f.credited), __("Done · clocked and credited"))}
-					${kpi(ltw_hm(f.difference, true), __("Difference", null, "working time"))}
-					${kpi(f.tolerance ? ltw_hm(-f.tolerance, true) : ltw_hm(0), __("Tolerance", null, "working time"))}
-					${kpi(ltw_hm(f.over, true), __("Hours over", null, "working time"), true)}
+					${
+						schedule
+							? kpi(ltw_hm(f.flex, true), __("Leeway", null, "working time"))
+							: kpi(
+									ltw_hm(f.difference, true),
+									__("Difference", null, "working time"),
+							  ) +
+							  kpi(
+									f.tolerance ? ltw_hm(-f.tolerance, true) : ltw_hm(0),
+									__("Tolerance", null, "working time"),
+							  )
+					}
+					${kpi(
+						ltw_hm(f.over, true),
+						schedule
+							? __("Overtime", null, "working time")
+							: __("Hours over", null, "working time"),
+						true,
+					)}
 				</div>
 			</div>
 			<div class="ltw-table">
-				<div class="ltw-row ltw-days ltw-th"><span>${__("Day", null, "working time")}</span><span>${__(
+				<div class="${grid} ltw-th"><span>${__("Day", null, "working time")}</span><span>${__(
 					"Due",
 					null,
 					"working time",
@@ -667,14 +778,43 @@ class WorkingTimeScreen {
 					"Credited",
 					null,
 					"working time",
-				)}</span><span>${__("Done", null, "working time")}</span><span>${__(
-					"Difference",
-					null,
-					"working time",
-				)}</span></div>
+				)}</span><span>${__("Done", null, "working time")}</span>${
+					schedule
+						? `<span>${__("Leeway", null, "working time")}</span><span>${__(
+								"Overtime",
+								null,
+								"working time",
+						  )}</span>`
+						: `<span>${__("Difference", null, "working time")}</span>`
+				}</div>
 				${days}
 			</div>
 			<div class="ltw-notes">${notes.join("")}</div>`;
+	}
+
+	// A schedule or an activity rate entered late, or wrong: a day that is over keeps the ones it had, unless one asks
+	may_count_anew(view) {
+		this.page.clear_menu();
+		if (view.no_longer_counted || view.figures.flex == null || !view.can_correct) return;
+		this.page.add_menu_item(__("Count this week again with today's hours"), () =>
+			frappe.confirm(
+				__(
+					"Count this week again with the schedule and the activity rate this person has today? The clock and the corrections stay.",
+				),
+				async () => {
+					await frappe.xcall(
+						`${LTW}.store.count_anew`,
+						{ employee: this.employee, day: view.monday },
+						"POST",
+					);
+					frappe.show_alert({
+						message: __("Week counted again"),
+						indicator: "green",
+					});
+					this.show_person();
+				},
+			),
+		);
 	}
 
 	async balance_html() {
@@ -700,6 +840,7 @@ class WorkingTimeScreen {
 			.filter(Boolean)
 			.sort()[0];
 		const rule = [
+			view.until ? __("counted until {0}", [ltw_date(view.until)]) : "",
 			ltw_esc(view.kind_label),
 			...view.rule_words.map((item) => `${ltw_esc(item.label)} : ${ltw_esc(item.value)}`),
 			ltw_esc(view.kind_article),
@@ -775,12 +916,17 @@ class WorkingTimeScreen {
 						? `<div class="ltw-hero-pill">${ltw_pill(
 								__("The next lot expires on {0}", [ltw_date(next)]),
 								"amber",
-							)}</div>`
+						  )}</div>`
 						: ""
 				}
 				<div class="ltw-facts">${rule}</div>
 				<div class="ltw-kpis">
-					${kpi(ltw_hm(b.total, true), __("Balance", null, "working time"), true)}
+					${
+						b.flex == null
+							? kpi(ltw_hm(b.total, true), __("Balance", null, "working time"), true)
+							: kpi(ltw_hm(b.flex, true), __("Leeway", null, "working time")) +
+							  kpi(ltw_hm(b.over_left), __("Overtime", null, "working time"), true)
+					}
 					${kpi(ltw_hm(paid), __("Paid this year", null, "working time"))}
 					${
 						b.supplement && b.supplement.percent != null
@@ -795,15 +941,15 @@ class WorkingTimeScreen {
 							"Earned",
 							null,
 							"working time",
-						)}</span><span>${__("Hours", null, "working time")}</span><span>${__(
+					  )}</span><span>${__("Hours", null, "working time")}</span><span>${__(
 							"Compensated",
 							null,
 							"working time",
-						)}</span><span>${__("Left", null, "working time")}</span><span>${__(
+					  )}</span><span>${__("Left", null, "working time")}</span><span>${__(
 							"Expires on",
 							null,
 							"working time",
-						)}</span></div>${lots}</div>`
+					  )}</span></div>${lots}</div>`
 					: ""
 			}
 			${
@@ -812,7 +958,7 @@ class WorkingTimeScreen {
 							"To pay",
 							null,
 							"working time",
-						)}</div><div class="ltw-table">${payable}</div>`
+					  )}</div><div class="ltw-table">${payable}</div>`
 					: ""
 			}
 			<div class="ltw-notes">
@@ -825,7 +971,7 @@ class WorkingTimeScreen {
 								"Rest",
 								null,
 								"working time",
-							)}</b><ul class="ltw-list">${owed}${sundays}</ul></div>`
+						  )}</b><ul class="ltw-list">${owed}${sundays}</ul></div>`
 						: ""
 				}
 			</div>`;
@@ -859,7 +1005,12 @@ function ltw_style() {
 a.ltw-row:hover{background:var(--subtle-fg,var(--control-bg));text-decoration:none}
 .ltw-team{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,.8fr)) minmax(0,1.6fr)}
 .ltw-days{grid-template-columns:minmax(0,.9fr) minmax(0,.7fr) minmax(0,2fr) minmax(0,1.3fr) minmax(0,.7fr) minmax(0,.7fr)}
+.ltw-team.has-flex{grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,.8fr)) minmax(0,1fr) minmax(0,1.7fr)}
+.ltw-days.is-schedule{grid-template-columns:minmax(0,.9fr) minmax(0,.7fr) minmax(0,2fr) minmax(0,1.2fr) repeat(3,minmax(0,.75fr))}
 .ltw-lots{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ltw-wait{align-self:stretch;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 0;border-top:1px solid var(--border-color);font-size:14px}
+.ltw-wait>a{flex:1 1 180px;color:inherit}
+.ltw-title+.ltw-wait{margin-top:8px}
 .ltw-th{border-top:0;background:var(--subtle-fg,var(--control-bg));font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
 .ltw-strong{font-weight:600}
 .ltw-small{margin-top:4px}
@@ -875,7 +1026,7 @@ a.ltw-row:hover{background:var(--subtle-fg,var(--control-bg));text-decoration:no
 .ltw-card{border:1px solid var(--border-color);border-radius:16px;padding:20px 22px;background:var(--card-bg);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .ltw-title{font-family:Forum,Georgia,serif;font-size:28px}
 .ltw-empty{padding:18px 16px;font-size:14px;color:var(--text-muted)}
-.ltw-pill{display:inline-flex;align-items:center;gap:7px;max-width:100%;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.ltw-pill{display:inline-flex;align-items:center;gap:7px;max-width:100%;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:500;line-height:1.35;overflow-wrap:break-word}
 .ltw-dot{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
 .ltw-pill.is-green{background:#E6F4EA;color:#15803D}
 .ltw-pill.is-amber{background:#FDF3DC;color:#A16207}
@@ -900,7 +1051,7 @@ a.ltw-row:hover{background:var(--subtle-fg,var(--control-bg));text-decoration:no
 .ltw-sign{border:1px solid var(--border-color);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
 .ltw-actions{display:flex;justify-content:flex-end;margin-top:8px}
 .ltw-btn{border-radius:10px;padding:8px 16px;font-size:13.5px;font-weight:700;border:0;background:var(--text-color);color:var(--card-bg)}
-@media (max-width:768px){.ltw-split{grid-template-columns:1fr}.ltw-row{grid-template-columns:1fr 1fr}.ltw-th{display:none}.ltw-kpi{padding:6px 14px 6px 0;border-left:0}.ltw-top{justify-content:flex-start}}
+@media (max-width:768px){.ltw-split{grid-template-columns:1fr}.ltw-row{grid-template-columns:1fr 1fr}.ltw-th{display:none}.ltw-kpi{padding:6px 14px 6px 0;border-left:0}.ltw-top{justify-content:flex-start}.ltw-team.has-flex,.ltw-days.is-schedule{grid-template-columns:1fr 1fr}.ltw-team,.ltw-days{gap:4px 12px}.ltw-team>:first-child,.ltw-days>:first-child,.ltw-wide{grid-column:1/-1}.ltw-none{display:none}.ltw-wait{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.ltw-wait>a{grid-column:1/-1}.ltw-row [data-l]::before{content:attr(data-l) " ";color:var(--text-muted);font-weight:400}}
 `;
 	document.head.appendChild(style);
 }

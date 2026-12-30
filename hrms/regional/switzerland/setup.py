@@ -1147,7 +1147,17 @@ def get_custom_fields():
 				"insert_after": "weekly_off",
 				"read_only": 1,
 				"no_copy": 0,
-			}
+			},
+			# //// a day the company closes without the law making it a holiday (a bridge): it is not worked, and earns no
+			# //// supplement of a public holiday (company_holidays.py, hr/working_time/schedule.py).
+			{
+				"fieldname": "ch_company_day",
+				"label": "Day the company closes",
+				"fieldtype": "Check",
+				"insert_after": "ch_public_holiday",
+				"read_only": 1,
+				"no_copy": 0,
+			},
 		],
 	}
 

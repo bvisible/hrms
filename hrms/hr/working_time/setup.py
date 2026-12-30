@@ -12,6 +12,7 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 from hrms.hr.working_time.agreement import CONTRACT_HOURS_FIELD, DOCTYPE, EMPLOYEE_FIELD, EXTENSION_FIELD
+from hrms.hr.working_time.company import NOT_COUNTED
 from hrms.hr.working_time.minimum import (
 	CANTON_FIELD,
 	CATEGORY_FIELD,
@@ -51,10 +52,17 @@ def after_migrate():
 					"description": "Agreed in writing with this person: the agreement's longer time to compensate the hours over applies.",
 				},
 				{
+					"fieldname": NOT_COUNTED,
+					"label": "Hours Not Counted",
+					"fieldtype": "Check",
+					"insert_after": EXTENSION_FIELD,
+					"description": "This person is left out when the company counts the hours of everybody.",
+				},
+				{
 					"fieldname": CONTRACT_HOURS_FIELD,
 					"label": "Hours a Week of the Contract",
 					"fieldtype": "Float",
-					"insert_after": EXTENSION_FIELD,
+					"insert_after": NOT_COUNTED,
 					"non_negative": 1,
 					"depends_on": f"eval:doc.{EMPLOYEE_FIELD}",
 					"description": "The hours due when the agreement draws them from the contract (the law alone, for instance).",

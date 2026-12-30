@@ -21,12 +21,20 @@ from frappe.utils import flt, get_last_day, getdate, now_datetime
 
 from hrms.has_permission_answer import no_objection
 from hrms.hr.working_time.agreement import EMPLOYEE_FIELD, rules_for
+from hrms.hr.working_time.rules import WORK_SCHEDULE
 from hrms.hr.working_time.store import WEEK_DOCTYPE, balance_of, counted_over
 
 STATEMENT_DOCTYPE = "Working Time Statement"
 ESTABLISHED, REMARK, COUNTERSIGNED = "Established", "Remark", "Countersigned"
 STAFF_ROLES = ("HR Manager", "HR User")
 SUMMED = ("due", "done", "credited", "short")
+
+
+def net_of(week, by_schedule: bool) -> float:
+	"""What a week adds to the balance: the hours over that count and, by a work schedule, its leeway, else its hours short."""
+	return flt(
+		counted_over(week) + (flt(week.get("flex")) if by_schedule else -abs(flt(week.get("short")))), 4
+	)
 
 
 def _is_staff(user):
@@ -89,6 +97,7 @@ def establish_statement(employee: str, month) -> str:
 			"credited",
 			"over",
 			"short",
+			"flex",
 			"needs_approval",
 			"approved_hours",
 			"approved_by",
@@ -104,7 +113,11 @@ def establish_statement(employee: str, month) -> str:
 		doc.set(field, flt(sum(abs(flt(week.get(field))) for week in weeks), 4))
 	doc.over = flt(sum(counted_over(week) for week in weeks), 4)
 	doc.weeks_count = len(weeks)
-	doc.weeks = json.dumps([{**week, "counted_over": counted_over(week)} for week in weeks], default=str)
+	by_schedule = bool(rules and rules.get("target") == WORK_SCHEDULE)
+	doc.weeks = json.dumps(
+		[{**week, "counted_over": counted_over(week), "net": net_of(week, by_schedule)} for week in weeks],
+		default=str,
+	)
 	balance = balance_of(employee, last)
 	payable = [item for item in (balance.payable if balance else []) if first <= getdate(item["on"]) <= last]
 	doc.paid_hours = flt(sum(flt(item["hours"]) for item in payable), 4)

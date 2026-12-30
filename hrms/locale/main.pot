@@ -24628,3 +24628,126 @@ msgstr ""
 
 msgid "Add this canton to the company first, on the page of the public holidays."
 msgstr ""
+
+msgid "Hours Counted From"
+msgstr ""
+
+msgid "The hours worked before this day are not counted."
+msgstr ""
+
+msgid "Leeway"
+msgstr ""
+
+msgctxt "working time"
+msgid "Leeway"
+msgstr ""
+
+msgid "Overtime accepted"
+msgstr ""
+
+msgid "Accept the {0} of {1}"
+msgstr ""
+
+msgctxt "working time"
+msgid "Accept"
+msgstr ""
+
+msgid "Overtime to accept"
+msgstr ""
+
+msgctxt "working time"
+msgid "Company closed"
+msgstr ""
+
+msgid "Departure not clocked: counted as planned"
+msgstr ""
+
+msgid "Nothing clocked"
+msgstr ""
+
+msgid "What the hours over become"
+msgstr ""
+
+msgid "Minutes a day from which time counts as over"
+msgstr ""
+
+msgid "Night"
+msgstr ""
+
+msgid "Give each supplement a name."
+msgstr ""
+
+msgid "{0}: give the time it begins and the time it ends."
+msgstr ""
+
+msgid "{0}: choose the days of the week."
+msgstr ""
+
+msgid "{0}: a rate is between 0 and 300 %."
+msgstr ""
+
+msgid "Hours of {0}"
+msgstr ""
+
+msgid "Decision of the company"
+msgstr ""
+
+msgid "Choose what the hours become."
+msgstr ""
+
+msgid "The hours of this person follow {0}."
+msgstr ""
+
+msgctxt "working time"
+msgid "Overtime"
+msgstr ""
+
+msgid "Work schedule"
+msgstr ""
+
+msgid "Hours Not Counted"
+msgstr ""
+
+msgid "This person is left out when the company counts the hours of everybody."
+msgstr ""
+
+msgid "Day the company closes"
+msgstr ""
+
+msgid "« {0} » is not an hour: write it as 08:30."
+msgstr ""
+
+msgid "« {0} »: write the hour it begins and the hour it ends, as 08:00-12:00."
+msgstr ""
+
+msgid "Periods Not Counted"
+msgstr ""
+
+msgid "The days the company stopped counting the hours, written by the page of the working hours."
+msgstr ""
+
+msgctxt "working time"
+msgid "My balance"
+msgstr ""
+
+msgid "Counted until {0}."
+msgstr ""
+
+msgctxt "working time"
+msgid "to accept"
+msgstr ""
+
+msgid "No longer counted"
+msgstr ""
+
+msgid "Count this week again with today's hours"
+msgstr ""
+
+msgid "Count this week again with the schedule and the activity rate this person has today? The clock and the corrections stay."
+msgstr ""
+
+msgid "Week counted again"
+msgstr ""
+
+msgid "counted until {0}"
+msgstr ""
