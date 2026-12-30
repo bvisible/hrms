@@ -2,6 +2,8 @@
 """The leave calendar follows the rights of the person who opens it, with "Show Leaves Of All Department Members In
 Calendar" on as with it off. On, the setting opens the leaves of the reader's own department, and only those."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
@@ -73,6 +75,24 @@ class TestLeaveCalendar(FrappeTestCase):
 			frappe.db.set_single_value("HR Settings", SETTING, setting)
 			with self.subTest(setting=setting), as_role("portal_customer"):
 				self.assertRaises(frappe.PermissionError, get_events, *MONTH)
+
+	def test_the_day_of_rest_is_told_from_a_public_holiday(self):
+		"""Read as a list, the calendar of the leaves and that of the presences leave the week-ends out (neoffice_theme,
+		calendar_list.js): each event says which of the two it is."""
+		from hrms.hr.doctype.attendance import attendance
+
+		days = [
+			frappe._dict(name="rest", holiday_date="2026-04-04", description="Saturday", weekly_off=1),
+			frappe._dict(name="monday", holiday_date="2026-04-06", description="Easter Monday", weekly_off=0),
+		]
+		frappe.set_user(OWNER)
+		with (
+			patch("hrms.hr.utils.get_holidays_for_employee", return_value=days),
+			patch.object(attendance, "get_holidays_for_employee", return_value=days),
+		):
+			for read in (get_events, attendance.get_events):
+				said = {event["name"]: event.get("weekly_off") for event in read(*MONTH)}
+				self.assertEqual((said["rest"], said["monday"]), (1, 0), read.__module__)
 
 	def test_a_person_always_sees_their_own_leaves(self):
 		for setting in (0, 1):

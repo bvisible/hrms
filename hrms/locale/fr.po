@@ -31536,3 +31536,92 @@ msgstr "Prime de fidélité pour"
 #: hrms/payroll/notification/retention_bonus/retention_bonus.json
 msgid "due on"
 msgstr "prévue le"
+
+msgid "A closing day is a day of {0}."
+msgstr "Le jour de fermeture saisi n'est pas dans l'année {0}."
+
+msgctxt "Canton"
+msgid "Aargau"
+msgstr "Argovie"
+
+msgctxt "Canton"
+msgid "Appenzell Ausserrhoden"
+msgstr "Appenzell Rhodes-Extérieures"
+
+msgctxt "Canton"
+msgid "Appenzell Innerrhoden"
+msgstr "Appenzell Rhodes-Intérieures"
+
+msgctxt "Canton"
+msgid "Basel-Landschaft"
+msgstr "Bâle-Campagne"
+
+msgctxt "Canton"
+msgid "Basel-Stadt"
+msgstr "Bâle-Ville"
+
+msgctxt "Canton"
+msgid "Bern"
+msgstr "Berne"
+
+msgid "Choose employees of {0}."
+msgstr "Choisissez des employés de {0}."
+
+msgid "Choose the canton."
+msgstr "Choisissez le canton."
+
+msgid "Choose who follows these public holidays."
+msgstr "Choisissez qui suit ces jours fériés."
+
+msgctxt "Canton"
+msgid "Geneva"
+msgstr "Genève"
+
+msgctxt "Canton"
+msgid "Glarus"
+msgstr "Glaris"
+
+msgctxt "Canton"
+msgid "Nidwalden"
+msgstr "Nidwald"
+
+msgctxt "Canton"
+msgid "Obwalden"
+msgstr "Obwald"
+
+msgctxt "Canton"
+msgid "Schaffhausen"
+msgstr "Schaffhouse"
+
+msgctxt "Canton"
+msgid "Schwyz"
+msgstr "Schwytz"
+
+msgid "Set the public holidays of the company first."
+msgstr "Renseignez d'abord les jours fériés de l'entreprise."
+
+msgctxt "Canton"
+msgid "Solothurn"
+msgstr "Soleure"
+
+msgctxt "Canton"
+msgid "St. Gallen"
+msgstr "Saint-Gall"
+
+msgid "This list is no longer followed: reload the page."
+msgstr "Cette liste n'est plus suivie : rechargez la page."
+
+msgctxt "Canton"
+msgid "Thurgau"
+msgstr "Thurgovie"
+
+msgctxt "Canton"
+msgid "Ticino"
+msgstr "Tessin"
+
+msgid "Unknown day of the week."
+msgstr "Jour de la semaine inconnu."
+
+msgctxt "Canton"
+msgid "Zug"
+msgstr "Zoug"
