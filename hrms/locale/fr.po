@@ -31834,3 +31834,18 @@ msgstr "Heures supplémentaires"
 
 msgid "Work schedule"
 msgstr "Horaire de travail"
+
+#. Label of the ch_company_day (Check) field in DocType 'Holiday'
+#: hrms/regional/switzerland/setup.py
+msgid "Day the company closes"
+msgstr "Jour de fermeture de l'entreprise"
+
+#. Label of the hours_not_counted (Check) field in DocType 'Employee'
+#: hrms/hr/working_time/setup.py
+msgid "Hours Not Counted"
+msgstr "Heures non comptées"
+
+#. Description of the hours_not_counted (Check) field in DocType 'Employee'
+#: hrms/hr/working_time/setup.py
+msgid "This person is left out when the company counts the hours of everybody."
+msgstr "Cette personne est exclue du décompte des heures de l'entreprise."
