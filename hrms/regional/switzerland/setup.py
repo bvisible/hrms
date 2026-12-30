@@ -1125,6 +1125,28 @@ def get_custom_fields():
 				"label": "Do not add the next year by itself",
 				"fieldtype": "Check",
 				"insert_after": "total_holidays",
+			},
+			# //// Neoffice — added (30.12.2026): the public holidays chosen on the page « Working hours and public
+			# //// holidays », by name, for a company without the payroll too (public_holidays.CHOICES).
+			{
+				"fieldname": "ch_holiday_choices",
+				"label": "Chosen public holidays",
+				"fieldtype": "Small Text",
+				"insert_after": "ch_no_next_year",
+				"hidden": 1,
+				"no_copy": 1,
+			},
+		],
+		# //// Neoffice — added (30.12.2026): a public holiday on a weekly day off (the 1st of August on a Saturday), for
+		# //// whoever works that day of the week (public_holidays.PUBLIC_MARK).
+		"Holiday": [
+			{
+				"fieldname": "ch_public_holiday",
+				"label": "Also a public holiday",
+				"fieldtype": "Check",
+				"insert_after": "weekly_off",
+				"read_only": 1,
+				"no_copy": 0,
 			}
 		],
 	}

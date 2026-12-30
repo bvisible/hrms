@@ -125,6 +125,67 @@ class TestTheHolidayList(HolidaysCase):
 		self.assertIn(EASTER_MONDAY, self.rows())
 
 
+class TestTheListSaysHowItWasWritten(HolidaysCase):
+	"""Since 30.12.2026 the list holds its canton and its choice, and says which weekly day off is a public holiday too."""
+
+	LIST = "_Test Payroll Holidays Of A Canton"
+	NATIONAL_DAY = datetime.date(2026, 8, 1)  # a Saturday
+
+	def sync(self, canton, choices=None, year=2027, **values):
+		with provider(PROVIDER_2027 if year == 2027 else []):
+			public_holidays.sync_holiday_list(self.LIST, canton, [year], choices, **values)
+		return frappe.get_doc("Holiday List", self.LIST)
+
+	def rows(self, doc):
+		return {getdate(row.holiday_date): row for row in doc.holidays}
+
+	def test_another_canton_takes_the_days_of_the_former_one_away_and_leaves_the_companys(self):
+		doc = self.sync("VS", {"local_on": ["Lundi de Pâques"]})
+		doc.append("holidays", {"holiday_date": "2027-06-14", "description": "Sortie d'entreprise"})
+		doc.save(ignore_permissions=True)
+		doc = self.sync("GE")
+		rows = self.rows(doc)
+		self.assertEqual((doc.country, doc.subdivision), ("CH", "GE"))
+		self.assertNotIn(SAINT_JOSEPH, rows)
+		self.assertNotIn(CORPUS_CHRISTI, rows)
+		self.assertIn(EASTER_MONDAY, rows)  # legal in Geneva
+		self.assertIn(datetime.date(2027, 6, 14), rows)
+
+	def test_a_public_holiday_on_a_day_of_rest_keeps_its_name_and_is_marked(self):
+		row = self.rows(self.sync("VS", year=2026))[self.NATIONAL_DAY]
+		self.assertEqual((row.weekly_off, row.ch_public_holiday), (1, 1))
+		self.assertNotEqual(row.description, "Samedi")
+		other = self.rows(self.sync("VS", year=2026))[datetime.date(2026, 8, 8)]
+		self.assertEqual((other.weekly_off, other.ch_public_holiday, other.description), (1, 0, "Samedi"))
+
+	def test_a_company_that_works_on_saturday_closes_on_the_public_holiday_only(self):
+		rows = self.rows(self.sync("VS", year=2026, weekly={6}))
+		self.assertEqual(
+			(rows[self.NATIONAL_DAY].weekly_off, rows[self.NATIONAL_DAY].ch_public_holiday), (0, 0)
+		)
+		self.assertNotIn(datetime.date(2026, 8, 8), rows)
+		# written again by the monthly job, which knows nothing of the week: the days of rest stay the list's
+		self.assertNotIn(datetime.date(2026, 8, 8), self.rows(self.sync("VS", year=2026)))
+
+	def test_a_list_without_the_payroll_has_its_next_year_with_its_own_choice(self):
+		self.sync("VS", {"legal_off": ["Saint-Joseph"]})
+		written = public_holidays._lists_with_their_choice()
+		self.assertEqual(written[self.LIST][0], "VS")
+		with (
+			provider([]),
+			patch.object(public_holidays, "nowdate", return_value="2027-12-01"),
+			patch.object(
+				public_holidays, "_lists_with_their_choice", return_value={self.LIST: written[self.LIST]}
+			),
+			patch.object(frappe, "get_all", return_value=[]),
+			patch.object(frappe.db, "commit"),
+		):
+			public_holidays.top_up_holiday_lists()
+		rows = self.rows(frappe.get_doc("Holiday List", self.LIST))
+		self.assertNotIn(datetime.date(2028, 3, 19), rows if datetime.date(2028, 3, 19).weekday() < 5 else {})
+		self.assertIn(datetime.date(2028, 6, 15), rows)  # Corpus Christi, a Thursday
+
+
 class TestTheCompanyList(HolidaysCase):
 	def test_the_company_and_the_employees_following_it_get_the_list(self):
 		from hrms.regional.switzerland.company_setup import _default_config

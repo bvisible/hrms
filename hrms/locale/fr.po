@@ -31624,3 +31624,118 @@ msgstr "Approuvé et impayé"
 #: frontend/src/components/ExpenseClaimItem.vue
 msgid "Approved & Submitted"
 msgstr "Approuvé et validé"
+
+#: hrms/regional/switzerland/company_holidays.py
+#, python-brace-format
+msgid "A closing day is a day of {0}."
+msgstr "Le jour de fermeture saisi n'est pas dans l'année {0}."
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Aargau"
+msgstr "Argovie"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Appenzell Ausserrhoden"
+msgstr "Appenzell Rhodes-Extérieures"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Appenzell Innerrhoden"
+msgstr "Appenzell Rhodes-Intérieures"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Basel-Landschaft"
+msgstr "Bâle-Campagne"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Basel-Stadt"
+msgstr "Bâle-Ville"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Bern"
+msgstr "Berne"
+
+#: hrms/regional/switzerland/company_holidays.py
+#, python-brace-format
+msgid "Choose employees of {0}."
+msgstr "Choisissez des employés de {0}."
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "Choose the canton."
+msgstr "Choisissez le canton."
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "Choose who follows these public holidays."
+msgstr "Choisissez qui suit ces jours fériés."
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Geneva"
+msgstr "Genève"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Glarus"
+msgstr "Glaris"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Nidwalden"
+msgstr "Nidwald"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Obwalden"
+msgstr "Obwald"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Schaffhausen"
+msgstr "Schaffhouse"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Schwyz"
+msgstr "Schwytz"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "Set the public holidays of the company first."
+msgstr "Renseignez d'abord les jours fériés de l'entreprise."
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Solothurn"
+msgstr "Soleure"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "St. Gallen"
+msgstr "Saint-Gall"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "This list is no longer followed: reload the page."
+msgstr "Cette liste n'est plus suivie : rechargez la page."
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Thurgau"
+msgstr "Thurgovie"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Ticino"
+msgstr "Tessin"
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "Unknown day of the week."
+msgstr "Jour de la semaine inconnu."
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Zug"
+msgstr "Zoug"

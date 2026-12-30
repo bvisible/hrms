@@ -24655,3 +24655,163 @@ msgstr ""
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js
 msgid "Choose the salary structure: the salary is recorded with it."
 msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Aargau"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Appenzell Innerrhoden"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Appenzell Ausserrhoden"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Bern"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Basel-Landschaft"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Basel-Stadt"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Fribourg"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Geneva"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Glarus"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Grisons"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Jura"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Lucerne"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Neuchâtel"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Nidwalden"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Obwalden"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "St. Gallen"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Schaffhausen"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Solothurn"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Schwyz"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Thurgau"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Ticino"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Uri"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Vaud"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Valais"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Zug"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgctxt "Canton"
+msgid "Zurich"
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "Unknown day of the week."
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "Set the public holidays of the company first."
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "Choose who follows these public holidays."
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+#, python-brace-format
+msgid "Choose employees of {0}."
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "This list is no longer followed: reload the page."
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+msgid "Choose the canton."
+msgstr ""
+
+#: hrms/regional/switzerland/company_holidays.py
+#, python-brace-format
+msgid "A closing day is a day of {0}."
+msgstr ""

@@ -535,3 +535,16 @@ of Employee Promotion.
 use the translated month as the key of a column: March and May were added together and shown twice, and the total was too high. The
 twelve abbreviations are changed in place (janv., févr., mars, avr., mai, juin, juil., août, sept., oct., nov., déc.). They must
 stay different from one another: check them after each merge of upstream. Can go when upstream says « mars ».
+
+## The public holidays of the company, canton by canton, 2026-12-30
+
+Upstream keeps the public holidays in a Holiday List, one per year, filled by hand or by a library that knows countries. Ours are the
+days observed in each canton (`regional/switzerland/public_holidays.py`), chosen on one page of the theme.
+
+- `hrms/regional/switzerland/company_holidays.py`, `test_company_holidays.py` — added files: what the page « Working hours and public
+  holidays » reads and writes of the holidays (the canton, the weekly rest, the days ticked, the days the company closes, those who
+  follow another canton), as Holiday Lists and Holiday List Assignments, the only documents HRMS 16 reads.
+- `hrms/regional/switzerland/public_holidays.py`, `setup.py` — our own files: the days observed in a part of a canton only, and the
+  hidden field `ch_holiday_choices` of a Holiday List, which keeps what was chosen on the page.
+- `hrms/locale/fr.po`, `hrms/locale/main.pot` — the new strings, added at the end of the files; the names of the cantons carry the
+  context « Canton ».
