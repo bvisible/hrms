@@ -38,12 +38,15 @@ def record_week(employee: str, day) -> str | None:
 	if week is None:
 		return None
 	doc = frappe.get_doc(WEEK_DOCTYPE, name) if name else frappe.new_doc(WEEK_DOCTYPE)
-	changed = any(abs(flt(doc.get(field)) - flt(getattr(week, field))) > 0.004 for field in FIGURES)
+	# with a work schedule the week grows day by day: only other hours over withdraw an approval
+	watched = FIGURES if week.flex is None else ("over",)
+	changed = any(abs(flt(doc.get(field)) - flt(getattr(week, field))) > 0.004 for field in watched)
 	doc.employee = employee
 	doc.monday = monday
 	doc.agreement = frappe.db.get_value("Employee", employee, EMPLOYEE_FIELD)
 	for field in FIGURES:
 		doc.set(field, flt(getattr(week, field), 4))
+	doc.flex = flt(week.flex, 4)
 	doc.needs_approval = 1 if week.needs_approval else 0
 	if changed and doc.approved_by:
 		doc.approved_by, doc.approved_on, doc.approved_hours = None, None, 0
@@ -84,6 +87,18 @@ def counted_over(row) -> float:
 	return flt(row.get("over"))
 
 
+def over_lines(row) -> list:
+	"""The hours over a week brings, by the supplement left to pay (schedule.py); [] for a week counted another way."""
+	from hrms.hr.working_time.schedule import accepted
+
+	by_rate = {}
+	for day in json.loads(row.get("days") or "[]"):
+		for line in day.get("over_lines") or []:
+			by_rate[line["percent"]] = by_rate.get(line["percent"], 0) + flt(line["hours"])
+	lines = [{"hours": flt(hours, 4), "percent": percent} for percent, hours in by_rate.items()]
+	return accepted(lines, counted_over(row))
+
+
 def balance_of(employee: str, on_date=None):
 	"""The balance of an employee on a day, from the weeks kept; None without an agreement or a way of keeping it."""
 	rules = rules_for(employee)
@@ -93,7 +108,17 @@ def balance_of(employee: str, on_date=None):
 	rows = frappe.get_all(
 		WEEK_DOCTYPE,
 		filters={"employee": employee, "monday": ["<=", on_date]},
-		fields=["monday", "over", "short", "legal_excess", "needs_approval", "approved_hours", "approved_by"],
+		fields=[
+			"monday",
+			"over",
+			"short",
+			"legal_excess",
+			"needs_approval",
+			"approved_hours",
+			"approved_by",
+			"flex",
+			"days",
+		],
 		order_by="monday asc",
 	)
 	weeks = [
@@ -102,6 +127,8 @@ def balance_of(employee: str, on_date=None):
 			over=counted_over(row),
 			short=abs(flt(row.short)),
 			legal_excess=flt(row.legal_excess),
+			flex=flt(row.flex),
+			over_lines=over_lines(row),
 		)
 		for row in rows
 	]

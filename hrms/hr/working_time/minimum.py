@@ -376,7 +376,8 @@ def month_view(month: str | None = None) -> dict:
 	rows = []
 	for person in employees:
 		found = check_month(person.name, first)
-		if found is None:
+		# nothing to check, and nothing to say about it: the company's own hours name no minimum wage
+		if found is None or (found["state"] == NOT_CHECKED and not found["notes"]):
 			continue
 		rows.append({**found, "employee_name": person.employee_name})
 	return {

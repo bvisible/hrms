@@ -50,6 +50,9 @@ class WeekLine:
 	over: float = 0.0  # hours over that count (approved when the agreement wants an approval)
 	short: float = 0.0  # hours short, as a positive number
 	legal_excess: float = 0.0
+	# //// Neoffice — 2026-12-30: with a work schedule, the leeway of the week (signed) and its hours over by rate
+	flex: float = 0.0
+	over_lines: list = field(default_factory=list)  # {"hours": h, "percent": supplement left to pay}
 
 
 @dataclass
@@ -68,6 +71,9 @@ class Balance:
 	legal_cap: float | None = None
 	warnings: list = field(default_factory=list)
 	supplement: dict = field(default_factory=dict)  # the supplement of an hour paid, and why
+	# //// Neoffice — 2026-12-30: the two accounts of a work schedule, None without one: `total` is their sum
+	flex: float | None = None
+	over_left: float | None = None
 
 
 def _sunday(monday):
@@ -120,6 +126,8 @@ def compute_balance(
 	conditional supplement are taken as not met. `decisions` are the shares decided at each closing day
 	({day: [{"hours", "action", "supplement_percent"}]}, from `closing.decisions_of`)."""
 	kind = rules.get("balance_kind")
+	if rules.get("target") == catalogue.WORK_SCHEDULE:
+		return _accounts(rules, weeks, getdate(on_date), supplement or overtime_supplement(rules))
 	if kind not in (catalogue.EXPIRING_LOTS, catalogue.SLIDING_BALANCE, catalogue.ANNUAL_BALANCE):
 		return None
 	on_date = getdate(on_date)
@@ -131,6 +139,64 @@ def compute_balance(
 		_running(rules, weeks, on_date, kind, result, decisions or {})
 	_legal(rules, weeks, result)
 	result.total = flt(result.total, 4)
+	return result
+
+
+def _accounts(rules, weeks, on_date, supplement) -> Balance:
+	"""//// Neoffice — 2026-12-30: the two accounts of a work schedule.
+
+	The leeway is a running total, more or less. The hours over are kept beside it, each with the supplement left to pay, and are given
+	back as time off or paid at the end of the month, as the company chose. A shortage takes from the leeway first, then from the hours
+	over that are given back: that is how they are taken."""
+	weeks = sorted((w for w in weeks if _sunday(w.monday) <= on_date), key=lambda w: getdate(w.monday))
+	result = Balance(kind=catalogue.WORK_SCHEDULE, on_date=on_date, supplement=supplement)
+	paid = rules.get("overtime_fate") == catalogue.PAID
+	flex_paid = rules.get("tolerance_fate") == catalogue.PAID
+	flex, lots, index = 0.0, [], 0
+
+	def enter(until):
+		nonlocal flex, index
+		while index < len(weeks) and _sunday(weeks[index].monday) <= until:
+			week = weeks[index]
+			index += 1
+			flex += flt(week.flex)
+			lots.extend(
+				{
+					"earned": _sunday(week.monday),
+					"hours": flt(one["hours"]),
+					"left": flt(one["hours"]),
+					"percent": flt(one["percent"]),
+				}
+				for one in week.over_lines
+			)
+			for lot in [] if paid else lots:
+				if flex >= -EPSILON:
+					break
+				taken = min(lot["left"], -flex)
+				lot["left"] -= taken
+				flex += taken
+			lots[:] = [lot for lot in lots if lot["left"] > EPSILON]
+
+	ends = _month_ends(weeks[0].monday, on_date + datetime.timedelta(days=1)) if weeks else []
+	for day in ends:
+		enter(day)
+		if paid:
+			for percent in sorted({lot["percent"] for lot in lots}):
+				hours = sum(lot["left"] for lot in lots if lot["percent"] == percent)
+				result.payable.append(
+					{"on": day, "hours": flt(hours, 4), "supplement_percent": percent, "why": "hours_over"}
+				)
+			lots.clear()
+		if flex_paid and flex > EPSILON:
+			result.payable.append(
+				{"on": day, "hours": flt(flex, 4), "supplement_percent": 0.0, "why": "leeway"}
+			)
+			flex = 0.0
+	enter(on_date)
+	result.lots = [{**lot, "left": flt(lot["left"], 4), "expires": None} for lot in lots]
+	result.flex, result.over_left = flt(flex, 4), flt(sum(lot["left"] for lot in lots), 4)
+	result.total = flt(result.flex + result.over_left, 4)
+	_legal(rules, weeks, result)
 	return result
 
 

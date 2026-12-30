@@ -361,7 +361,11 @@ doc_events = {
 	},
 	"Loan": {"validate": "hrms.hr.utils.validate_loan_repay_from_salary"},
 	"Employee": {
-		"validate": "hrms.overrides.employee_master.validate_onboarding_process",
+		"validate": [
+			"hrms.overrides.employee_master.validate_onboarding_process",
+			# //// Neoffice — added (30.12.2026): a new employee is counted as their company counts its hours.
+			"hrms.hr.working_time.company.follow_the_company",
+		],
 		"on_update": [
 			"hrms.overrides.employee_master.update_approver_role",
 			# //// Neoffice — added: as on Company, the holiday list chosen on the file.

@@ -55,6 +55,8 @@ WEEKLY_HOURS, BY_COMPANY_STATUS, ANNUAL_CALENDAR, CONTRACT_HOURS, CONSTANT_PLANN
 	"Contract hours",
 	"Constant planning",
 )
+# //// Neoffice — 2026-12-30: the hours of each day are those of the person's work schedule (schedule.py)
+WORK_SCHEDULE = "Work schedule"
 EXPIRING_LOTS, SLIDING_BALANCE, ANNUAL_BALANCE = "Expiring lots", "Sliding balance", "Annual balance"
 LOST, COMPENSATED, PAID = "Lost", "Compensated", "Paid"
 WORKING_DAYS, HOURS, CALENDAR_DAYS = "Working days", "Hours", "Calendar days"
@@ -71,7 +73,14 @@ RULES = {
 		"choice",
 		"time",
 		_lt("What the hours due are drawn from"),
-		choices=(WEEKLY_HOURS, BY_COMPANY_STATUS, ANNUAL_CALENDAR, CONTRACT_HOURS, CONSTANT_PLANNING),
+		choices=(
+			WEEKLY_HOURS,
+			BY_COMPANY_STATUS,
+			ANNUAL_CALENDAR,
+			CONTRACT_HOURS,
+			CONSTANT_PLANNING,
+			WORK_SCHEDULE,
+		),
 	),
 	"weekly_hours": Rule("hours", "time", _lt("Normal hours of the week")),
 	"company_status_hours": Rule(
@@ -117,6 +126,11 @@ RULES = {
 	"tolerance_fate": Rule(
 		"choice", "overtime", _lt("What the tolerance becomes"), choices=(LOST, COMPENSATED, PAID)
 	),
+	# //// Neoffice — 2026-12-30: with a work schedule, the hours beyond its leeway (schedule.py)
+	"overtime_fate": Rule(
+		"choice", "overtime", _lt("What the hours over become"), choices=(COMPENSATED, PAID)
+	),
+	"overtime_from_minutes": Rule("number", "overtime", _lt("Minutes a day from which time counts as over")),
 	"employer_order_required": Rule(
 		"bool", "overtime", _lt("The hours over count only when the employer ordered them")
 	),

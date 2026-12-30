@@ -105,6 +105,15 @@ def agreement_of(employee: str) -> str | None:
 	return frappe.db.get_value("Employee", employee, EMPLOYEE_FIELD) or None
 
 
+def counts_from(employee: str):
+	"""The first day whose hours count, when the agreement says one (the company's own rules do, company.py)."""
+	agreement = agreement_of(employee)
+	if not agreement or not frappe.get_meta(DOCTYPE).has_field("counts_from"):
+		return None
+	since = frappe.db.get_value(DOCTYPE, agreement, "counts_from")
+	return frappe.utils.getdate(since) if since else None
+
+
 def rules_for(employee: str, confirmed_only: bool = True) -> AgreementRules | None:
 	"""The rules that apply to an employee, or None when no agreement is tied to them: the engine then computes nothing."""
 	agreement = agreement_of(employee)

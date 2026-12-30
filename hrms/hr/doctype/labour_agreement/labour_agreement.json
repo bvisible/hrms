@@ -8,6 +8,7 @@
   "agreement_name",
   "kind",
   "company",
+  "counts_from",
   "column_break_template",
   "template",
   "template_version",
@@ -43,6 +44,12 @@
    "in_standard_filter": 1,
    "label": "Company",
    "options": "Company"
+  },
+  {
+   "fieldname": "counts_from",
+   "fieldtype": "Date",
+   "label": "Hours Counted From",
+   "description": "The hours worked before this day are not counted."
   },
   {
    "fieldname": "column_break_template",
@@ -100,7 +107,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-14 01:15:00.000000",
+ "modified": "2026-12-30 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Labour Agreement",

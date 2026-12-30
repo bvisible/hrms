@@ -64,7 +64,7 @@ def _worked(day) -> float:
 
 def _is_leave(day) -> bool:
 	"""A day of leave on a working day: the part not worked of it is not rest."""
-	if day.get("kind") in ("weekly_off", "holiday"):
+	if day.get("kind") in ("weekly_off", "holiday", "closed"):
 		return False
 	return day.get("status") == "On Leave" or (day.get("status") == "Half Day" and bool(day.get("leave")))
 

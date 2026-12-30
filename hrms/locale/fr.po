@@ -31758,3 +31758,79 @@ msgstr "Vous ne pouvez pas modifier les jours fériés de cet employé."
 
 msgid "Add this canton to the company first, on the page of the public holidays."
 msgstr "Ajoutez d'abord ce canton à l'entreprise, sur la page des jours fériés."
+
+msgid "Hours Counted From"
+msgstr "Heures comptées dès"
+
+msgid "The hours worked before this day are not counted."
+msgstr "Les heures travaillées avant ce jour ne sont pas comptées."
+
+msgid "Leeway"
+msgstr "Battement"
+
+msgctxt "working time"
+msgid "Leeway"
+msgstr "Battement"
+
+msgid "Overtime accepted"
+msgstr "Heures supplémentaires acceptées"
+
+msgid "Accept the {0} of {1}"
+msgstr "Accepter les {0} de {1}"
+
+msgctxt "working time"
+msgid "Accept"
+msgstr "Accepter"
+
+msgid "Overtime to accept"
+msgstr "Heures supplémentaires à accepter"
+
+msgctxt "working time"
+msgid "Company closed"
+msgstr "Entreprise fermée"
+
+msgid "Departure not clocked: counted as planned"
+msgstr "Départ non pointé : compté comme prévu"
+
+msgid "Nothing clocked"
+msgstr "Aucun pointage"
+
+msgid "What the hours over become"
+msgstr "Ce que deviennent les heures supplémentaires"
+
+msgid "Minutes a day from which time counts as over"
+msgstr "Minutes par jour à partir desquelles le temps compte comme supplémentaire"
+
+msgid "Night"
+msgstr "Nuit"
+
+msgid "Give each supplement a name."
+msgstr "Donnez un nom à chaque majoration."
+
+msgid "{0}: give the time it begins and the time it ends."
+msgstr "{0} : indiquez l'heure de début et l'heure de fin."
+
+msgid "{0}: choose the days of the week."
+msgstr "{0} : choisissez les jours de la semaine."
+
+msgid "{0}: a rate is between 0 and 300 %."
+msgstr "{0} : un taux est compris entre 0 et 300 %."
+
+msgid "Hours of {0}"
+msgstr "Heures de {0}"
+
+msgid "Decision of the company"
+msgstr "Décision de l'entreprise"
+
+msgid "Choose what the hours become."
+msgstr "Choisissez ce que deviennent les heures."
+
+msgid "The hours of this person follow {0}."
+msgstr "Les heures de cette personne suivent {0}."
+
+msgctxt "working time"
+msgid "Overtime"
+msgstr "Heures supplémentaires"
+
+msgid "Work schedule"
+msgstr "Horaire de travail"

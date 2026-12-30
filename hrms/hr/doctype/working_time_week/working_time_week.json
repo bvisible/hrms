@@ -20,6 +20,7 @@
   "tolerance",
   "over",
   "short",
+  "flex",
   "legal_excess",
   "section_approval",
   "needs_approval",
@@ -141,6 +142,13 @@
    "read_only": 1
   },
   {
+   "fieldname": "flex",
+   "fieldtype": "Float",
+   "label": "Leeway",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
    "fieldname": "legal_excess",
    "fieldtype": "Float",
    "label": "Above the Legal Maximum",
@@ -237,7 +245,7 @@
  "in_create": 1,
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-13 22:00:00.000000",
+ "modified": "2026-12-30 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Working Time Week",

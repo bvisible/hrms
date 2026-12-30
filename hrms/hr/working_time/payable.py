@@ -18,6 +18,8 @@ Turning a line into money is the payroll's: the agreement's hourly and daily div
 
 from frappe.utils import flt, getdate
 
+from hrms.hr.working_time.rules import WORK_SCHEDULE
+
 EPSILON = 1e-6
 
 
@@ -52,7 +54,10 @@ def collect(rules, first, last, balance=None, supplements=(), rest=None, relievi
 	exit_day = getdate(relieving_date) if relieving_date else None
 	if exit_day and first <= exit_day <= last:
 		left = flt(balance.total, 4) if balance else 0.0
-		if left > EPSILON:
+		# //// Neoffice — 2026-12-30: a work schedule has two accounts, and hours over of several rates
+		if balance and balance.flex is not None:
+			lines.extend(_accounts_at_exit(balance, exit_day))
+		elif left > EPSILON:
 			lines.append(
 				{
 					"date": exit_day,
@@ -76,6 +81,21 @@ def collect(rules, first, last, balance=None, supplements=(), rest=None, relievi
 	}
 
 
+def _accounts_at_exit(balance, day) -> list:
+	"""The hours over left by rate, and the leeway left without supplement; hours short are the HR's to decide."""
+	lines = []
+	for percent in sorted({lot["percent"] for lot in balance.lots}, reverse=True):
+		hours = flt(sum(lot["left"] for lot in balance.lots if lot["percent"] == percent), 4)
+		lines.append({"date": day, "kind": "balance_at_exit", "hours": hours, "supplement_percent": percent})
+	if balance.flex > EPSILON:
+		lines.append(
+			{"date": day, "kind": "balance_at_exit", "hours": balance.flex, "supplement_percent": 0.0}
+		)
+	elif balance.flex < -EPSILON:
+		lines.append({"date": day, "kind": "short_at_exit", "hours": -balance.flex, "to_decide": True})
+	return lines
+
+
 def payable_lines(employee: str, first, last) -> dict | None:
 	"""The lines to pay of an employee for the days from `first` to `last`; None without an agreement."""
 	import frappe
@@ -89,6 +109,11 @@ def payable_lines(employee: str, first, last) -> dict | None:
 		return None
 	relieving_date = frappe.db.get_value("Employee", employee, "relieving_date")
 	last = getdate(last)
+	divisor = None
+	if rules.get("target") == WORK_SCHEDULE and not rules.get("hourly_divisor"):
+		from hrms.hr.working_time.schedule import hourly_divisor
+
+		divisor = {"hourly_divisor": hourly_divisor(employee, last)}
 	# after the person left there is nothing more to count: the figures are those of their last day
 	on = min(last, getdate(relieving_date)) if relieving_date else last
 	return {
@@ -102,4 +127,5 @@ def payable_lines(employee: str, first, last) -> dict | None:
 			rest=rest_of(employee, on),
 			relieving_date=relieving_date,
 		),
+		**(divisor or {}),
 	}

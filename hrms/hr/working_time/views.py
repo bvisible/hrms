@@ -346,6 +346,7 @@ def _week_row(row) -> dict | None:
 		"credited": flt(row.credited, 4),
 		"over": flt(row.over, 4),
 		"short": flt(row.short, 4),
+		"flex": flt(row.get("flex"), 4),
 		"legal_excess": flt(row.legal_excess, 4),
 		"needs_approval": bool(row.needs_approval),
 		"approved_hours": flt(row.approved_hours, 4),
@@ -357,6 +358,8 @@ def _week_row(row) -> dict | None:
 @frappe.whitelist()
 def team_view(day=None) -> dict:
 	"""The week of every active employee tied to an agreement, as the engine kept it."""
+	from hrms.hr.working_time.company import waiting
+
 	_check_reader()
 	monday = _monday(day)
 	employees = frappe.get_all(
@@ -373,6 +376,7 @@ def team_view(day=None) -> dict:
 		"credited",
 		"over",
 		"short",
+		"flex",
 		"legal_excess",
 		"needs_approval",
 		"approved_hours",
@@ -399,6 +403,8 @@ def team_view(day=None) -> dict:
 			for person in employees
 		],
 		"can_approve": frappe.has_permission("Working Time Week", "write"),
+		# the weeks before this one nobody accepted yet: they are found without turning the pages back
+		"waiting": waiting(),
 	}
 
 
@@ -423,7 +429,7 @@ def week_view(employee: str, day=None) -> dict:
 	from hrms.hr.working_time.agreement import rules_for
 	from hrms.hr.working_time.correction import CORRECTION_DOCTYPE, corrected_days
 	from hrms.hr.working_time.supplements import worked_intervals
-	from hrms.hr.working_time.week import compute_week, employee_facts
+	from hrms.hr.working_time.week import compute_week, facts_for
 
 	_check_reader()
 	person = frappe.get_doc("Employee", employee)
@@ -440,11 +446,12 @@ def week_view(employee: str, day=None) -> dict:
 	confirmed = rules_for(employee)
 	if confirmed is None:
 		return answer
-	facts = employee_facts(employee, monday)
+	facts = facts_for(confirmed, employee, monday)
 	week = compute_week(confirmed, facts, monday)
 	indicative = week is None
 	if indicative:
 		every_line = rules_for(employee, confirmed_only=False)
+		facts = facts_for(every_line, employee, monday)
 		week = compute_week(every_line, facts, monday, indicative=True)
 		answer["unconfirmed"] = [_(catalogue.rule(key).label.msg) for key in every_line.unconfirmed]
 	clock = {}
@@ -500,6 +507,7 @@ def week_view(employee: str, day=None) -> dict:
 				"short": week.short,
 				"legal_excess": week.legal_excess,
 				"needs_approval": week.needs_approval,
+				"flex": week.flex,
 			},
 			"days": [
 				{
@@ -545,11 +553,14 @@ def balance_view(employee: str, day=None) -> dict:
 	balance = balance_of(employee, on_date)
 	rest = rest_of(employee, on_date)
 	kind = rules.get("balance_kind")
+	if rules.get("target") == catalogue.WORK_SCHEDULE:
+		kind = catalogue.WORK_SCHEDULE
 	answer.update(
 		{
 			"kind": kind,
 			"kind_label": _(kind) if kind else "",
 			"kind_article": rules.source("balance_kind").get("article") or "",
+			"fates": {"leeway": rules.get("tolerance_fate"), "overtime": rules.get("overtime_fate")},
 			"rule_words": [
 				{"label": _(catalogue.rule(key).label.msg), "value": describe(key, rules.get(key))}
 				for key in (
@@ -567,6 +578,8 @@ def balance_view(employee: str, day=None) -> dict:
 			if balance is None
 			else {
 				"total": balance.total,
+				"flex": balance.flex,
+				"over_left": balance.over_left,
 				"lots": balance.lots,
 				"payable": balance.payable,
 				"lapsed": balance.lapsed,
@@ -662,7 +675,8 @@ def statement_print_data(doc) -> dict:
 	weeks, due, done, net = [], 0.0, 0.0, 0.0
 	for week in data["weeks"]:
 		week_done = flt(week.get("done")) + flt(week.get("credited"))
-		week_net = flt(week.get("counted_over")) - abs(flt(week.get("short")))
+		# a statement made before 30.12.2026 holds no `net`
+		week_net = flt(week.get("net", flt(week.get("counted_over")) - abs(flt(week.get("short")))))
 		due, done, net = due + flt(week.get("due")), done + week_done, net + week_net
 		weeks.append(
 			{

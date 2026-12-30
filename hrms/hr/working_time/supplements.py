@@ -41,16 +41,39 @@ def _matches(row, moment: datetime.datetime, holidays) -> bool:
 	day = moment.date()
 	if row.get("months") and moment.month not in row["months"]:
 		return False
-	if row.get("day_type") == "public_holiday" and holidays.get(day) != "holiday":
-		return False
-	weekdays = row.get("weekdays") or range(1, 8)
 	start = _minutes(row.get("from") or "00:00")
 	end = _minutes(row.get("to") or "24:00")
 	now = moment.hour * 60 + moment.minute
+	if start == end:
+		return _in_a_whole_day(row, day, now, start, holidays)
+	if row.get("day_type") == "public_holiday" and holidays.get(day) != "holiday":
+		return False
+	weekdays = row.get("weekdays") or range(1, 8)
 	if start <= end:
 		return day.isoweekday() in weekdays and start <= now < end
 	yesterday = (day - datetime.timedelta(days=1)).isoweekday()
 	return (now >= start and day.isoweekday() in weekdays) or (now < end and yesterday in weekdays)
+
+
+def _in_a_whole_day(row, day, now, start, holidays) -> bool:
+	"""A range that ends at the hour it begins lasts 24 hours: the Sunday of the law runs from Saturday 23:00 to Sunday 23:00 (LTr 18),
+	said by the day it begins. A public holiday's begins on its eve, or on the day itself at 00:00."""
+	begins = day if now >= start else day - datetime.timedelta(days=1)
+	if row.get("day_type") == "public_holiday":
+		return holidays.get(begins + datetime.timedelta(days=1) if start else begins) == "holiday"
+	return begins.isoweekday() in (row.get("weekdays") or range(1, 8))
+
+
+def highest_percent(rules, moment: datetime.datetime, holidays) -> float:
+	"""The highest rate in per cent of the ranges the minute falls in, 0 for none."""
+	return max(
+		(
+			flt(row.get("percent"))
+			for row in rules.get("time_range_supplements") or []
+			if _matches(row, moment, holidays)
+		),
+		default=0.0,
+	)
 
 
 def _applying(table, indexes, cumulate: bool) -> list:
@@ -99,12 +122,10 @@ def supplement_lines(rules, intervals, holidays=None) -> list:
 # ------------------------------------------------------------------------------------------ the database
 
 
-def worked_intervals(employee: str, first, last) -> list:
-	"""The intervals worked by an employee from `first` to `last` (days): check-ins, else the attendance's times."""
+def _punches(employee: str, first, last) -> list:
 	import frappe
 
-	first, last = getdate(first), getdate(last)
-	logs = frappe.get_all(
+	return frappe.get_all(
 		"Employee Checkin",
 		filters={
 			"employee": employee,
@@ -113,6 +134,31 @@ def worked_intervals(employee: str, first, last) -> list:
 		fields=["time", "log_type"],
 		order_by="time asc",
 	)
+
+
+def unfinished_days(employee: str, first, last) -> set:
+	"""The days whose last arrival has no departure: somebody forgot to clock out. The day of today is not over."""
+	first, last = getdate(first), min(getdate(last), getdate() - datetime.timedelta(days=1))
+	open_days, opened = set(), None
+	for log in _punches(employee, first, last):
+		if log.log_type == "IN":
+			if opened:
+				open_days.add(opened)
+			opened = get_datetime(log.time).date()
+		elif log.log_type == "OUT":
+			opened = None
+	if opened:
+		open_days.add(opened)
+	return {day for day in open_days if first <= day <= last}
+
+
+def worked_intervals(employee: str, first, last) -> list:
+	"""The intervals worked by an employee from `first` to `last` (days): check-ins, else the attendance's times, else what another app's
+	clock recorded (hook `working_time_clocks`, a job's clock)."""
+	import frappe
+
+	first, last = getdate(first), getdate(last)
+	logs = _punches(employee, first, last)
 	intervals, opened = [], None
 	for log in logs:
 		if log.log_type == "IN":
@@ -136,6 +182,11 @@ def worked_intervals(employee: str, first, last) -> list:
 	for row in rows:
 		if getdate(row.attendance_date) not in worked_days:
 			intervals.append((get_datetime(row.in_time), get_datetime(row.out_time)))
+	known = {start.date() for start, _ in intervals} | {get_datetime(log.time).date() for log in logs}
+	for path in frappe.get_hooks("working_time_clocks"):
+		for start, end in frappe.get_attr(path)(employee, first, last) or []:
+			if start.date() not in known:
+				intervals.append((start, end))
 	# a day the HR manager corrected is read from the correction, never from the clock (correction.py)
 	from hrms.hr.working_time.correction import as_datetimes, corrected_days
 
@@ -149,16 +200,12 @@ def worked_intervals(employee: str, first, last) -> list:
 
 def supplements_of(employee: str, first, last) -> list | None:
 	"""The supplement lines of an employee from `first` to `last`; None without an agreement."""
-	from frappe.utils import cint
-
-	from hrms.hr.utils import get_holidays_for_employee
 	from hrms.hr.working_time.agreement import rules_for
+	from hrms.hr.working_time.schedule import closing_days
 
 	rules = rules_for(employee)
 	if rules is None:
 		return None
-	holidays = {
-		getdate(holiday.holiday_date): "weekly_off" if cint(holiday.weekly_off) else "holiday"
-		for holiday in get_holidays_for_employee(employee, first, last, raise_exception=False) or []
-	}
+	# the day after too: the supplement of a public holiday may begin on its eve; a day the company closes is no public holiday
+	_closed, holidays = closing_days(employee, first, getdate(last) + datetime.timedelta(days=1))
 	return supplement_lines(rules, worked_intervals(employee, first, last), holidays)

@@ -37,6 +37,13 @@ class Facts:
 	# date -> {"status": Attendance status, "working_hours": float, "paid_leave": bool,
 	#          "leave": None, "paid", "unpaid" or "compensatory"}
 	attendance: dict = field(default_factory=dict)
+	# //// Neoffice — 2026-12-30: what a work schedule is counted from (schedule.py)
+	plans: dict = field(default_factory=dict)  # date -> schedule.Plan, the days worked only
+	intervals: dict = field(default_factory=dict)  # date -> [(start, end)] worked, by the day they begin
+	closed: set = field(default_factory=set)  # the public holidays and the closing days of the company
+	public: dict = field(default_factory=dict)  # date -> "holiday", the public holidays alone
+	counted: tuple = (None, None)  # the first and the last day that count
+	unfinished: set = field(default_factory=set)  # the days somebody arrived and no departure was clocked
 
 
 @dataclass
@@ -55,6 +62,8 @@ class Week:
 	needs_approval: bool
 	indicative: bool
 	warnings: list
+	# //// Neoffice — 2026-12-30: the leeway of a work schedule, hours done more or less within it; None without one
+	flex: float | None = None
 
 
 def weekly_hours_due(rules, facts: Facts, monday) -> float | None:
@@ -104,6 +113,10 @@ def compute_week(rules, facts: Facts, monday, indicative: bool = False) -> Week 
 	"""The ledger of the week that starts on `monday` (any day of it), or None when the hours due are not settled."""
 	monday = getdate(monday)
 	monday = monday - datetime.timedelta(days=monday.weekday())
+	if rules.get("target") == catalogue.WORK_SCHEDULE:
+		from hrms.hr.working_time.schedule import count_week
+
+		return count_week(rules, facts, monday, indicative)
 	weekly = weekly_hours_due(rules, facts, monday)
 	if weekly is None:
 		return None
@@ -174,6 +187,16 @@ def compute_week(rules, facts: Facts, monday, indicative: bool = False) -> Week 
 # ------------------------------------------------------------------------------------------ the database
 
 
+def activity_rate(employee: str) -> float:
+	import frappe
+
+	field = "ch_work_percentage"
+	return (
+		flt(frappe.get_meta("Employee").has_field(field) and frappe.db.get_value("Employee", employee, field))
+		or 100.0
+	)
+
+
 def employee_facts(employee: str, monday) -> Facts:
 	"""The facts of a week of an employee: activity rate, contract hours, days off and holidays, attendance."""
 	import frappe
@@ -183,12 +206,12 @@ def employee_facts(employee: str, monday) -> Facts:
 
 	monday = getdate(monday)
 	sunday = add_days(monday, 6)
-	meta = frappe.get_meta("Employee")
-	fields = [name for name in ("ch_work_percentage", CONTRACT_HOURS_FIELD) if meta.has_field(name)]
-	person = frappe.db.get_value("Employee", employee, fields, as_dict=True) if fields else {}
+	contract = frappe.get_meta("Employee").has_field(CONTRACT_HOURS_FIELD)
 	facts = Facts(
-		activity_rate=flt((person or {}).get("ch_work_percentage")) or 100.0,
-		contract_weekly_hours=flt((person or {}).get(CONTRACT_HOURS_FIELD)),
+		activity_rate=activity_rate(employee),
+		contract_weekly_hours=flt(
+			frappe.db.get_value("Employee", employee, CONTRACT_HOURS_FIELD) if contract else 0
+		),
 	)
 	# hrms returns the days of the holiday list without saying which are weekly days off: ask twice, every day and
 	# the public holidays only, so that a weekly day off is not credited as a public holiday
@@ -247,4 +270,15 @@ def week_of(employee: str, day, confirmed_only: bool = True) -> Week | None:
 	rules = rules_for(employee, confirmed_only=confirmed_only)
 	if rules is None:
 		return None
-	return compute_week(rules, employee_facts(employee, day), day, indicative=rules.indicative)
+	return compute_week(rules, facts_for(rules, employee, day), day, indicative=rules.indicative)
+
+
+def facts_for(rules, employee: str, day) -> Facts:
+	"""The facts of the week of `day`, with what a work schedule is counted from when the rules count by one (schedule.py)."""
+	monday = getdate(day) - datetime.timedelta(days=getdate(day).weekday())
+	facts = employee_facts(employee, monday)
+	if rules.get("target") == catalogue.WORK_SCHEDULE:
+		from hrms.hr.working_time.schedule import fill
+
+		fill(facts, employee, monday)
+	return facts
