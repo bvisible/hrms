@@ -122,7 +122,23 @@ class TestTheCorrectionOfTheClock(FrappeTestCase):
 			self.correct([["08:00", "12:00"], ["11:00", "13:00"]])
 		with self.assertRaisesRegex(frappe.ValidationError, "ends after it starts"):
 			self.correct([["12:00", "08:00"]])
+		for half in ([["08:00"]], [["08:00", ""]], [[""]]):
+			with self.assertRaisesRegex(frappe.ValidationError, "the hour it ends"):
+				self.correct(half)
+		for wrong in ("25:00", "8h75", "midi"):
+			with self.assertRaisesRegex(frappe.ValidationError, "is not an hour"):
+				self.correct([[wrong, "12:00"]])
 		self.assertEqual(frappe.db.count(correction.CORRECTION_DOCTYPE, {"employee": self.employee}), 0)
+
+	def test_an_hour_is_read_as_it_is_typed_and_a_night_ends_the_next_morning(self):
+		made = self.correct([["8h", "12h15"], ["13.30", "17"]])
+		kept = frappe.db.get_value(correction.CORRECTION_DOCTYPE, made["correction"], "after")
+		self.assertEqual(frappe.parse_json(kept), [["08:00", "12:15"], ["13:30", "17:00"]])
+		self.assertEqual(self.correct([["22:00", "06:00"]])["hours"], 8)
+		self.assertEqual(
+			worked_intervals(self.employee, TUESDAY, TUESDAY),
+			[(datetime.datetime(2026, 11, 10, 22), datetime.datetime(2026, 11, 11, 6))],
+		)
 
 	def test_the_hr_user_corrects_nothing(self):
 		with as_role(READER), self.assertRaises(frappe.PermissionError):

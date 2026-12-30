@@ -64,6 +64,7 @@ class WorkingTimeScreen {
 		this.tab = route[2] || this.tab || "week";
 		if (frappe.route_options && frappe.route_options.day) this.day = frappe.route_options.day;
 		frappe.route_options = null;
+		this.page.clear_menu();
 		if (this.employee) return this.show_person();
 		return this.team_tab === "statements" ? this.show_statements() : this.show_team();
 	}
@@ -124,7 +125,8 @@ class WorkingTimeScreen {
 					fieldname: "intervals",
 					fieldtype: "Small Text",
 					label: __("The day's intervals"),
-					default: clock.replace(/ – /g, "-"),
+					// « 08:05 – ? » is an arrival whose departure nobody clocked: the hour it ends is left to write
+					default: clock.replace(/ – /g, "-").replace(/\?/g, ""),
 					description: __(
 						"One interval a line, as 08:30-12:15. Leave it empty for a day not worked. The clock itself stays as it was: the correction is kept beside it.",
 					),
@@ -142,7 +144,7 @@ class WorkingTimeScreen {
 					.split(/\n+/)
 					.map((line) => line.trim())
 					.filter(Boolean)
-					.map((line) => line.split(/\s*[-–]\s*/));
+					.map((line) => line.split(/\s*[-–—]\s*/));
 				await frappe.xcall(`${LTW}.correction.correct_day`, {
 					employee: this.employee,
 					day,
@@ -169,6 +171,10 @@ class WorkingTimeScreen {
 		// the leeway of the work schedules has its column as soon as somebody has some
 		const flex = view.employees.some((person) => person.week && person.week.flex);
 		const grid = `ltw-row ltw-team${flex ? " has-flex" : ""}`;
+		const cell = (label, text, tone) =>
+			`<span class="${tone || ""}${text ? "" : " ltw-none"}" data-l="${ltw_esc(label)}">${
+				text || "—"
+			}</span>`;
 		const rows = view.employees
 			.map((person) => {
 				const week = person.week;
@@ -184,11 +190,22 @@ class WorkingTimeScreen {
 					person.employee,
 				)}">
 					<span class="ltw-strong">${ltw_esc(person.employee_name || person.employee)}</span>
-					<span>${week ? ltw_hm(week.due) : "—"}</span>
-					<span>${week ? ltw_hm(week.done + week.credited) : "—"}</span>
-					${flex ? `<span>${week && week.flex ? ltw_hm(week.flex, true) : "—"}</span>` : ""}
-					<span class="${week && week.over ? "ltw-accent" : ""}">${week ? ltw_hm(week.over) : "—"}</span>
-					<span>${state}</span>
+					${cell(__("Due", null, "working time"), week && ltw_hm(week.due))}
+					${cell(__("Done", null, "working time"), week && ltw_hm(week.done + week.credited))}
+					${
+						flex
+							? cell(
+									__("Leeway", null, "working time"),
+									week && week.flex && ltw_hm(week.flex, true),
+							  )
+							: ""
+					}
+					${cell(
+						__("Over", null, "working time"),
+						week && ltw_hm(week.over),
+						week && week.over ? "ltw-accent" : "",
+					)}
+					<span class="ltw-wide">${state}</span>
 				</a>`;
 			})
 			.join("");
@@ -573,6 +590,7 @@ class WorkingTimeScreen {
 		// a week counted from a work schedule: hours done more or less within the leeway, and the hours over
 		const schedule = f.flex != null;
 		const grid = `ltw-row ltw-days${schedule ? " is-schedule" : ""}`;
+		this.may_count_anew(view);
 		if (view.can_approve) {
 			this.page.set_primary_action(__("Approve {0} over", [ltw_hm(kept.over)]), () =>
 				frappe.confirm(
@@ -600,6 +618,7 @@ class WorkingTimeScreen {
 				__("Approved by {0} on {1}", [kept.approved_by, ltw_date(kept.approved_on)]),
 				"green",
 			);
+		else if (view.no_longer_counted) pill = ltw_pill(__("No longer counted"), "grey");
 		const facts = [
 			ltw_esc(view.employee_name),
 			`${Number(view.activity_rate) || 100} %`,
@@ -672,10 +691,10 @@ class WorkingTimeScreen {
 					: "";
 				const clock = `${plain}${fix}${check}${corrected}`;
 				const last = schedule
-					? `<span data-l="${ltw_esc(__("Leeway", null, "working time"))}">${
-							day.flex ? ltw_hm(day.flex, true) : "—"
-					  }</span>
-					<span class="${day.over ? "ltw-accent ltw-strong" : ""}" data-l="${ltw_esc(
+					? `<span class="${day.flex ? "" : "ltw-none"}" data-l="${ltw_esc(
+							__("Leeway", null, "working time"),
+					  )}">${day.flex ? ltw_hm(day.flex, true) : "—"}</span>
+					<span class="${day.over ? "ltw-accent ltw-strong" : "ltw-none"}" data-l="${ltw_esc(
 						__("Overtime", null, "working time"),
 					)}">${day.over ? ltw_hm(day.over) : "—"}</span>`
 					: `<span class="${
@@ -685,20 +704,20 @@ class WorkingTimeScreen {
 					  }</span>`;
 				return `<div class="${grid}">
 					<span class="ltw-strong">${name}</span>
-					<span data-l="${ltw_esc(__("Due", null, "working time"))}">${
+					<span class="${day.due ? "" : "ltw-none"}" data-l="${ltw_esc(__("Due", null, "working time"))}">${
 						day.due ? ltw_hm(day.due) : "—"
 					}</span>
-					<span>${clock}</span>
-					<span>${credited}</span>
-					<span data-l="${ltw_esc(__("Done", null, "working time"))}">${
-						day.done ? ltw_hm(day.done) : "—"
-					}</span>
+					<span class="ltw-wide">${clock}</span>
+					<span class="${day.credited ? "ltw-wide" : "ltw-none"}">${credited}</span>
+					<span class="${day.done ? "" : "ltw-none"}" data-l="${ltw_esc(
+						__("Done", null, "working time"),
+					)}">${day.done ? ltw_hm(day.done) : "—"}</span>
 					${last}
 				</div>`;
 			})
 			.join("");
 		const notes = [];
-		if (f.needs_approval) {
+		if (f.needs_approval && !(kept && kept.approved_by)) {
 			notes.push(
 				`<div class="ltw-note is-amber"><b>${__(
 					"The hours over wait for the employer's approval",
@@ -773,6 +792,31 @@ class WorkingTimeScreen {
 			<div class="ltw-notes">${notes.join("")}</div>`;
 	}
 
+	// A schedule or an activity rate entered late, or wrong: a day that is over keeps the ones it had, unless one asks
+	may_count_anew(view) {
+		this.page.clear_menu();
+		if (view.no_longer_counted || view.figures.flex == null || !view.can_correct) return;
+		this.page.add_menu_item(__("Count this week again with today's hours"), () =>
+			frappe.confirm(
+				__(
+					"Count this week again with the schedule and the activity rate this person has today? The clock and the corrections stay.",
+				),
+				async () => {
+					await frappe.xcall(
+						`${LTW}.store.count_anew`,
+						{ employee: this.employee, day: view.monday },
+						"POST",
+					);
+					frappe.show_alert({
+						message: __("Week counted again"),
+						indicator: "green",
+					});
+					this.show_person();
+				},
+			),
+		);
+	}
+
 	async balance_html() {
 		const view = await frappe.xcall(`${LTW}.views.balance_view`, {
 			employee: this.employee,
@@ -796,6 +840,7 @@ class WorkingTimeScreen {
 			.filter(Boolean)
 			.sort()[0];
 		const rule = [
+			view.until ? __("counted until {0}", [ltw_date(view.until)]) : "",
 			ltw_esc(view.kind_label),
 			...view.rule_words.map((item) => `${ltw_esc(item.label)} : ${ltw_esc(item.value)}`),
 			ltw_esc(view.kind_article),
@@ -960,7 +1005,7 @@ function ltw_style() {
 a.ltw-row:hover{background:var(--subtle-fg,var(--control-bg));text-decoration:none}
 .ltw-team{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,.8fr)) minmax(0,1.6fr)}
 .ltw-days{grid-template-columns:minmax(0,.9fr) minmax(0,.7fr) minmax(0,2fr) minmax(0,1.3fr) minmax(0,.7fr) minmax(0,.7fr)}
-.ltw-team.has-flex{grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,.8fr)) minmax(0,1.6fr)}
+.ltw-team.has-flex{grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,.8fr)) minmax(0,1fr) minmax(0,1.7fr)}
 .ltw-days.is-schedule{grid-template-columns:minmax(0,.9fr) minmax(0,.7fr) minmax(0,2fr) minmax(0,1.2fr) repeat(3,minmax(0,.75fr))}
 .ltw-lots{grid-template-columns:repeat(5,minmax(0,1fr))}
 .ltw-wait{align-self:stretch;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 0;border-top:1px solid var(--border-color);font-size:14px}
@@ -981,7 +1026,7 @@ a.ltw-row:hover{background:var(--subtle-fg,var(--control-bg));text-decoration:no
 .ltw-card{border:1px solid var(--border-color);border-radius:16px;padding:20px 22px;background:var(--card-bg);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .ltw-title{font-family:Forum,Georgia,serif;font-size:28px}
 .ltw-empty{padding:18px 16px;font-size:14px;color:var(--text-muted)}
-.ltw-pill{display:inline-flex;align-items:center;gap:7px;max-width:100%;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.ltw-pill{display:inline-flex;align-items:center;gap:7px;max-width:100%;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:500;line-height:1.35;overflow-wrap:break-word}
 .ltw-dot{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
 .ltw-pill.is-green{background:#E6F4EA;color:#15803D}
 .ltw-pill.is-amber{background:#FDF3DC;color:#A16207}
@@ -1006,7 +1051,7 @@ a.ltw-row:hover{background:var(--subtle-fg,var(--control-bg));text-decoration:no
 .ltw-sign{border:1px solid var(--border-color);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
 .ltw-actions{display:flex;justify-content:flex-end;margin-top:8px}
 .ltw-btn{border-radius:10px;padding:8px 16px;font-size:13.5px;font-weight:700;border:0;background:var(--text-color);color:var(--card-bg)}
-@media (max-width:768px){.ltw-split{grid-template-columns:1fr}.ltw-row{grid-template-columns:1fr 1fr}.ltw-th{display:none}.ltw-kpi{padding:6px 14px 6px 0;border-left:0}.ltw-top{justify-content:flex-start}.ltw-days [data-l]::before{content:attr(data-l) " ";color:var(--text-muted);font-weight:400}}
+@media (max-width:768px){.ltw-split{grid-template-columns:1fr}.ltw-row{grid-template-columns:1fr 1fr}.ltw-th{display:none}.ltw-kpi{padding:6px 14px 6px 0;border-left:0}.ltw-top{justify-content:flex-start}.ltw-team.has-flex,.ltw-days.is-schedule{grid-template-columns:1fr 1fr}.ltw-team,.ltw-days{gap:4px 12px}.ltw-team>:first-child,.ltw-days>:first-child,.ltw-wide{grid-column:1/-1}.ltw-none{display:none}.ltw-row [data-l]::before{content:attr(data-l) " ";color:var(--text-muted);font-weight:400}}
 `;
 	document.head.appendChild(style);
 }

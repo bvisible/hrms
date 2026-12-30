@@ -119,15 +119,17 @@ def compute_balance(
 	extended_in_writing: bool = False,
 	supplement: dict | None = None,
 	decisions: dict | None = None,
+	running: bool = False,
 ) -> Balance | None:
 	"""The balance on `on_date` from the weeks up to it, or None when the agreement does not say how it is kept.
 
 	`supplement` is what `overtime_supplement` says from the facts of the person; without it, the conditions of a
 	conditional supplement are taken as not met. `decisions` are the shares decided at each closing day
-	({day: [{"hours", "action", "supplement_percent"}]}, from `closing.decisions_of`)."""
+	({day: [{"hours", "action", "supplement_percent"}]}, from `closing.decisions_of`). `running`: `on_date` is today, and the accounts of a
+	work schedule go as far as yesterday, the days of the week that are over included."""
 	kind = rules.get("balance_kind")
 	if rules.get("target") == catalogue.WORK_SCHEDULE:
-		return _accounts(rules, weeks, getdate(on_date), supplement or overtime_supplement(rules))
+		return _accounts(rules, weeks, getdate(on_date), supplement or overtime_supplement(rules), running)
 	if kind not in (catalogue.EXPIRING_LOTS, catalogue.SLIDING_BALANCE, catalogue.ANNUAL_BALANCE):
 		return None
 	on_date = getdate(on_date)
@@ -142,13 +144,14 @@ def compute_balance(
 	return result
 
 
-def _accounts(rules, weeks, on_date, supplement) -> Balance:
+def _accounts(rules, weeks, on_date, supplement, running=False) -> Balance:
 	"""//// Neoffice — 2026-12-30: the two accounts of a work schedule.
 
 	The leeway is a running total, more or less. The hours over are kept beside it, each with the supplement left to pay, and are given
 	back as time off or paid at the end of the month, as the company chose. A shortage takes from the leeway first, then from the hours
 	over that are given back: that is how they are taken."""
-	weeks = sorted((w for w in weeks if _sunday(w.monday) <= on_date), key=lambda w: getdate(w.monday))
+	last = on_date + datetime.timedelta(days=6 - on_date.weekday()) if running else on_date
+	weeks = sorted((w for w in weeks if _sunday(w.monday) <= last), key=lambda w: getdate(w.monday))
 	result = Balance(kind=catalogue.WORK_SCHEDULE, on_date=on_date, supplement=supplement)
 	paid = rules.get("overtime_fate") == catalogue.PAID
 	flex_paid = rules.get("tolerance_fate") == catalogue.PAID
@@ -192,7 +195,7 @@ def _accounts(rules, weeks, on_date, supplement) -> Balance:
 				{"on": day, "hours": flt(flex, 4), "supplement_percent": 0.0, "why": "leeway"}
 			)
 			flex = 0.0
-	enter(on_date)
+	enter(last)
 	result.lots = [{**lot, "left": flt(lot["left"], 4), "expires": None} for lot in lots]
 	result.flex, result.over_left = flt(flex, 4), flt(sum(lot["left"] for lot in lots), 4)
 	result.total = flt(result.flex + result.over_left, 4)

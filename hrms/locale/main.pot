@@ -24900,3 +24900,41 @@ msgstr ""
 
 msgid "Work schedule"
 msgstr ""
+
+msgid "« {0} » is not an hour: write it as 08:30."
+msgstr ""
+
+msgid "« {0} »: write the hour it begins and the hour it ends, as 08:00-12:00."
+msgstr ""
+
+msgid "Periods Not Counted"
+msgstr ""
+
+msgid "The days the company stopped counting the hours, written by the page of the working hours."
+msgstr ""
+
+msgctxt "working time"
+msgid "My balance"
+msgstr ""
+
+msgid "Counted until {0}."
+msgstr ""
+
+msgctxt "working time"
+msgid "to accept"
+msgstr ""
+
+msgid "No longer counted"
+msgstr ""
+
+msgid "Count this week again with today's hours"
+msgstr ""
+
+msgid "Count this week again with the schedule and the activity rate this person has today? The clock and the corrections stay."
+msgstr ""
+
+msgid "Week counted again"
+msgstr ""
+
+msgid "counted until {0}"
+msgstr ""

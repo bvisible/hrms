@@ -152,6 +152,24 @@ class TestTheDaysOfASchedule(FrappeTestCase):
 		week = compute_week(COMPANY, facts({0: FULL}, counted=(day(0), day(0))), MONDAY)
 		self.assertEqual((week.due, week.flex), (40, 0))
 
+	def test_a_pause_of_the_company_owes_and_brings_nothing(self):
+		week = compute_week(COMPANY, facts(WEEK, pauses=((day(2), day(3)),)), MONDAY)
+		self.assertEqual([d["out"] for d in week.days], [False, False, True, True, False, False, False])
+		self.assertEqual((week.due, week.flex, week.over), (24, 0.5, 0))
+		stopped = compute_week(COMPANY, facts(WEEK, pauses=((day(1), None),)), MONDAY)
+		self.assertEqual((stopped.due, stopped.flex, stopped.over), (8, 0, 0))
+
+	def test_a_day_is_kept_with_its_plan_and_its_rate(self):
+		week = compute_week(COMPANY, facts({}, activity_rate=80), MONDAY)
+		self.assertEqual(
+			week.days[0]["plan"],
+			{"periods": [[8.0, 12.0], [13.0, 17.0]], "early": 0, "late": 60, "own": False, "rate": 80},
+		)
+		self.assertIsNone(week.days[5]["plan"])
+		again = {day(n): schedule._plan(week.days[n]["plan"]) for n in range(5)}
+		later = compute_week(COMPANY, facts({}, activity_rate=50, plans=again), MONDAY)
+		self.assertEqual(later.due, 32, "the rate of today does not touch a day that is over")
+
 	def test_a_lunch_nobody_clocked_is_taken_out(self):
 		day_in_one = compute_week(
 			COMPANY, facts({0: (("08:00", "17:00"),)}, counted=(day(0), day(0))), MONDAY
@@ -292,3 +310,22 @@ class TestTheTwoAccounts(FrappeTestCase):
 			[(line["kind"], line["hours"], line["supplement_percent"]) for line in found["lines"]],
 			[("balance_at_exit", 2, 25), ("balance_at_exit", 1, 0)],
 		)
+
+
+class TestTheBalanceOfToday(FrappeTestCase):
+	def test_it_goes_as_far_as_the_days_that_are_over(self):
+		weeks = [
+			balance.WeekLine(monday=MONDAY, flex=1.0),
+			balance.WeekLine(monday=day(7), flex=0.5, over_lines=[{"hours": 2, "percent": 25}]),
+		]
+		wednesday = day(9)
+		self.assertEqual(balance.compute_balance(COMPANY, weeks, wednesday).flex, 1)
+		today = balance.compute_balance(COMPANY, weeks, wednesday, running=True)
+		self.assertEqual((today.flex, today.over_left, today.total), (1.5, 2, 3.5))
+
+	def test_the_week_that_runs_is_not_paid_before_its_month(self):
+		paid = Rules(COMPANY, overtime_fate=rules.PAID)
+		weeks = [balance.WeekLine(monday=day(14), over_lines=[{"hours": 2, "percent": 25}])]
+		# 25 to 31 January 2027, read on the Friday: nothing fell due yet
+		today = balance.compute_balance(paid, weeks, day(18), running=True)
+		self.assertEqual((today.payable, today.over_left), ([], 2))

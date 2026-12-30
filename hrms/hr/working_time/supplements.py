@@ -138,18 +138,23 @@ def _punches(employee: str, first, last) -> list:
 
 def unfinished_days(employee: str, first, last) -> set:
 	"""The days whose last arrival has no departure: somebody forgot to clock out. The day of today is not over."""
+	return set(arrivals_left_open(employee, first, last))
+
+
+def arrivals_left_open(employee: str, first, last) -> dict:
+	"""{day: the arrival nobody clocked the departure of}, for the days that are over."""
 	first, last = getdate(first), min(getdate(last), getdate() - datetime.timedelta(days=1))
-	open_days, opened = set(), None
+	found, opened = {}, None
 	for log in _punches(employee, first, last):
 		if log.log_type == "IN":
 			if opened:
-				open_days.add(opened)
-			opened = get_datetime(log.time).date()
+				found[opened.date()] = opened
+			opened = get_datetime(log.time)
 		elif log.log_type == "OUT":
 			opened = None
 	if opened:
-		open_days.add(opened)
-	return {day for day in open_days if first <= day <= last}
+		found[opened.date()] = opened
+	return {day: arrival for day, arrival in found.items() if first <= day <= last}
 
 
 def worked_intervals(employee: str, first, last) -> list:
@@ -200,7 +205,7 @@ def worked_intervals(employee: str, first, last) -> list:
 
 def supplements_of(employee: str, first, last) -> list | None:
 	"""The supplement lines of an employee from `first` to `last`; None without an agreement."""
-	from hrms.hr.working_time.agreement import rules_for
+	from hrms.hr.working_time.agreement import counting, rules_for
 	from hrms.hr.working_time.schedule import closing_days
 
 	rules = rules_for(employee)
@@ -208,4 +213,8 @@ def supplements_of(employee: str, first, last) -> list | None:
 		return None
 	# the day after too: the supplement of a public holiday may begin on its eve; a day the company closes is no public holiday
 	_closed, holidays = closing_days(employee, first, getdate(last) + datetime.timedelta(days=1))
-	return supplement_lines(rules, worked_intervals(employee, first, last), holidays)
+	days = counting(employee)
+	worked = [
+		pair for pair in worked_intervals(employee, first, last) if not days.out(get_datetime(pair[0]).date())
+	]
+	return supplement_lines(rules, worked, holidays)

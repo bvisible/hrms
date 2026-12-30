@@ -43,6 +43,10 @@ class Facts:
 	closed: set = field(default_factory=set)  # the public holidays and the closing days of the company
 	public: dict = field(default_factory=dict)  # date -> "holiday", the public holidays alone
 	counted: tuple = (None, None)  # the first and the last day that count
+	pauses: tuple = ()  # (first day, last day or None) the company counted nothing
+	dated: set = field(
+		default_factory=set
+	)  # the days a rotation is placed on: what is planned there is known by its date
 	unfinished: set = field(default_factory=set)  # the days somebody arrived and no departure was clocked
 
 
@@ -261,24 +265,25 @@ def employee_facts(employee: str, monday) -> Facts:
 	return facts
 
 
-def week_of(employee: str, day, confirmed_only: bool = True) -> Week | None:
+def week_of(employee: str, day, confirmed_only: bool = True, replan_from=None) -> Week | None:
 	"""The ledger of an employee's week, from their agreement: None without an agreement or a settled target.
 
-	`confirmed_only=False` gives the indicative reading (the lines to confirm let in), marked as such."""
+	`confirmed_only=False` gives the indicative reading (the lines to confirm let in), marked as such. `replan_from`: from that day on, the
+	hours planned are those of today, not those the week was kept with (schedule.fill)."""
 	from hrms.hr.working_time.agreement import rules_for
 
 	rules = rules_for(employee, confirmed_only=confirmed_only)
 	if rules is None:
 		return None
-	return compute_week(rules, facts_for(rules, employee, day), day, indicative=rules.indicative)
+	return compute_week(rules, facts_for(rules, employee, day, replan_from), day, indicative=rules.indicative)
 
 
-def facts_for(rules, employee: str, day) -> Facts:
+def facts_for(rules, employee: str, day, replan_from=None) -> Facts:
 	"""The facts of the week of `day`, with what a work schedule is counted from when the rules count by one (schedule.py)."""
 	monday = getdate(day) - datetime.timedelta(days=getdate(day).weekday())
 	facts = employee_facts(employee, monday)
 	if rules.get("target") == catalogue.WORK_SCHEDULE:
 		from hrms.hr.working_time.schedule import fill
 
-		fill(facts, employee, monday)
+		fill(facts, employee, monday, replan_from)
 	return facts

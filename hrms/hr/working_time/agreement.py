@@ -11,7 +11,9 @@ history; changing the value or the source of a confirmed line asks for it to be 
 (labour_agreement.py).
 """
 
+import datetime
 import json
+from dataclasses import dataclass
 
 import frappe
 from frappe import _
@@ -105,13 +107,57 @@ def agreement_of(employee: str) -> str | None:
 	return frappe.db.get_value("Employee", employee, EMPLOYEE_FIELD) or None
 
 
-def counts_from(employee: str):
-	"""The first day whose hours count, when the agreement says one (the company's own rules do, company.py)."""
-	agreement = agreement_of(employee)
-	if not agreement or not frappe.get_meta(DOCTYPE).has_field("counts_from"):
-		return None
-	since = frappe.db.get_value(DOCTYPE, agreement, "counts_from")
-	return frappe.utils.getdate(since) if since else None
+@dataclass(frozen=True)
+class Counting:
+	"""The days whose hours count, when the agreement says them (the company's own rules do, company.py): from `since`, without the
+	`pauses`, each from a day to a day. The last one has no end while the company does not count the hours any more."""
+
+	since: datetime.date | None = None
+	pauses: tuple = ()
+
+	def out(self, day) -> bool:
+		return bool(self.since and day < self.since) or any(
+			first <= day and (last is None or day <= last) for first, last in self.pauses
+		)
+
+	@property
+	def stopped(self) -> datetime.date | None:
+		"""The first day that does not count any more, None for a company that counts."""
+		return self.pauses[-1][0] if self.pauses and self.pauses[-1][1] is None else None
+
+	@property
+	def running_since(self) -> datetime.date | None:
+		"""The day the count began, or began again."""
+		if self.pauses and self.pauses[-1][1]:
+			return self.pauses[-1][1] + datetime.timedelta(days=1)
+		return self.since
+
+
+def counting_of(agreement: str | None) -> Counting:
+	if not agreement or not frappe.get_meta(DOCTYPE).has_field("counts_pauses"):
+		return Counting()
+	row = frappe.db.get_value(DOCTYPE, agreement, ["counts_from", "counts_pauses"], as_dict=True)
+	if not row:
+		return Counting()
+	return Counting(
+		since=frappe.utils.getdate(row.counts_from) if row.counts_from else None,
+		pauses=tuple(
+			(frappe.utils.getdate(first), frappe.utils.getdate(last) if last else None)
+			for first, last in json.loads(row.counts_pauses or "[]")
+		),
+	)
+
+
+def counting(employee: str) -> Counting:
+	"""The days whose hours count for an employee."""
+	return counting_of(agreement_of(employee))
+
+
+def last_agreement_counted(employee: str) -> str | None:
+	"""The agreement of the last week kept: what reads the weeks of a person who is not counted any more."""
+	return frappe.db.get_value(
+		"Working Time Week", {"employee": employee}, "agreement", order_by="monday desc"
+	)
 
 
 def rules_for(employee: str, confirmed_only: bool = True) -> AgreementRules | None:

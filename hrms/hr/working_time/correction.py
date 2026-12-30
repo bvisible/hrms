@@ -11,6 +11,7 @@ correction without a reason is refused; only who may create a correction (the HR
 
 import datetime
 import json
+import re
 from itertools import pairwise
 
 import frappe
@@ -20,9 +21,30 @@ from frappe.utils import getdate, now_datetime
 CORRECTION_DOCTYPE = "Working Time Correction"
 
 
+# « 8 », « 8h », « 08:30 », « 8.30 », « 8h30 »: how an hour is typed
+_TIME = re.compile(r"^(\d{1,2})(?:\s*[:hH.]\s*(\d{2})?)?$")
+EVENING = 16 * 60  # an interval that begins from here on may end the next morning
+A_DAY = 24 * 60
+
+
 def _minutes(value: str) -> int:
 	hours, _, minutes = str(value).strip().partition(":")
 	return int(hours) * 60 + int(minutes or 0)
+
+
+def _span(start: str, end: str) -> tuple:
+	"""An interval in minutes of its day: a night runs past midnight, 22:00 to 06:00 is (1320, 1800)."""
+	first, last = _minutes(start), _minutes(end)
+	return first, last + A_DAY if last < first and first >= EVENING else last
+
+
+def _typed(value) -> str:
+	"""An hour as it was typed, as HH:MM."""
+	found = _TIME.match(str(value).strip())
+	hours, minutes = (int(found[1]), int(found[2] or 0)) if found else (99, 0)
+	if minutes > 59 or hours * 60 + minutes > A_DAY:
+		frappe.throw(_("« {0} » is not an hour: write it as 08:30.").format(value))
+	return f"{hours:02d}:{minutes:02d}"
 
 
 def _checked(intervals) -> list:
@@ -31,12 +53,15 @@ def _checked(intervals) -> list:
 		intervals = json.loads(intervals or "[]")
 	cleaned = []
 	for pair in intervals or []:
-		start, end = (str(pair[0]).strip(), str(pair[1]).strip())
-		try:
-			first, last = _minutes(start), _minutes(end)
-		except ValueError:
-			frappe.throw(_("Write each time as HH:MM."))
-		if not (0 <= first < last <= 24 * 60):
+		if len(pair) != 2 or not all(str(one or "").strip() for one in pair):
+			frappe.throw(
+				_("« {0} »: write the hour it begins and the hour it ends, as 08:00-12:00.").format(
+					" - ".join(str(one or "") for one in pair)
+				)
+			)
+		start, end = (_typed(one) for one in pair)
+		first, last = _span(start, end)
+		if first >= last:
 			frappe.throw(_("An interval ends after it starts, within the day: {0} – {1}.").format(start, end))
 		cleaned.append((first, last, start, end))
 	cleaned.sort()
@@ -47,7 +72,7 @@ def _checked(intervals) -> list:
 
 
 def _hours(intervals) -> float:
-	return round(sum(_minutes(end) - _minutes(start) for start, end in intervals) / 60, 4)
+	return round(sum(last - first for first, last in (_span(*pair) for pair in intervals)) / 60, 4)
 
 
 @frappe.whitelist()
@@ -110,6 +135,6 @@ def as_datetimes(day, intervals) -> list:
 	day = getdate(day)
 	base = datetime.datetime.combine(day, datetime.time())
 	return [
-		(base + datetime.timedelta(minutes=_minutes(start)), base + datetime.timedelta(minutes=_minutes(end)))
-		for start, end in intervals
+		(base + datetime.timedelta(minutes=first), base + datetime.timedelta(minutes=last))
+		for first, last in (_span(*pair) for pair in intervals)
 	]

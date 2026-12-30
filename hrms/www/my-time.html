@@ -39,6 +39,21 @@
 	{% elif not statements %}
 		<p class="mt-empty">{{ _("No statement of your hours has been established yet.") }}</p>
 	{% endif %}
+	{% for a in accounts %}
+	<section class="mt-card">
+		<div class="mt-row"><span class="mt-month">{{ _("My balance", context="working time") }}</span></div>
+		<div class="mt-lead">{{ _("Counted until {0}.").format(frappe.utils.formatdate(a.until)) }}</div>
+		<div class="mt-kpis">
+			{% if a.flex is none %}
+			<div class="mt-kpi"><b class="is-signal">{{ hm(a.total, true) }}</b><span>{{ _("Balance", context="working time") }}</span></div>
+			{% else %}
+			<div class="mt-kpi"><b class="is-signal">{{ hm(a.flex, true) }}</b><span>{{ _("Leeway", context="working time") }}</span></div>
+			<div class="mt-kpi"><b>{{ hm(a.over) }}</b><span>{{ _("Overtime", context="working time") }}</span></div>
+			{% endif %}
+			{% if a.waiting %}<div class="mt-kpi"><b>{{ hm(a.waiting) }}</b><span>{{ _("to accept", context="working time") }}</span></div>{% endif %}
+		</div>
+	</section>
+	{% endfor %}
 	{% for s in statements %}
 	<section class="mt-card" data-statement="{{ s.name }}">
 		<div class="mt-row">
@@ -63,7 +78,7 @@
 			<div class="mt-week">
 				<div><span>{{ _("Week of {0}").format(frappe.utils.formatdate(w.monday)) }}</span>
 				<small>{{ _("{0} done · {1} due").format(hm((w.done or 0) + (w.credited or 0)), hm(w.due)) }}</small></div>
-				<b>{{ hm((w.counted_over or 0) - ((w.short or 0)|abs), true) }}</b>
+				<b>{{ hm(w.net if w.net is defined else (w.counted_over or 0) - ((w.short or 0)|abs), true) }}</b>
 			</div>
 			{% endfor %}
 		</div>

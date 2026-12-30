@@ -25177,7 +25177,7 @@ msgstr "<h3>Cycle de paie mensuel</h3>\n\nAnalysez le mois (les contrôles liste
 
 #: hrms/hr/working_time/setup.py
 msgid "Agreed in writing with this person: the agreement's longer time to compensate the hours over applies."
-msgstr "Convenu par écrit avec cette personne : le délai de compensation des heures en plus, plus long, prévu par la convention s'applique."
+msgstr "Convenu par écrit avec cette personne : le délai de compensation des heures supplémentaires, plus long, prévu par la convention s'applique."
 
 #: hrms/hr/doctype/labour_agreement/labour_agreement.json
 msgid "Agreement Name"
@@ -25189,7 +25189,7 @@ msgstr "À la fin du contrat"
 
 #: hrms/hr/working_time/rules.py
 msgid "Balance above which the hours over are paid"
-msgstr "Solde au-delà duquel les heures en plus sont payées"
+msgstr "Solde au-delà duquel les heures supplémentaires sont payées"
 
 #: hrms/hr/working_time/rules.py
 msgid "Calendar of the year"
@@ -25353,7 +25353,7 @@ msgstr "Supplément qui dépend de conditions"
 
 #: hrms/hr/working_time/rules.py
 msgid "Supplement when the hours over are paid"
-msgstr "Supplément lorsque les heures en plus sont payées"
+msgstr "Supplément lorsque les heures supplémentaires sont payées"
 
 #: hrms/hr/working_time/rules.py
 msgid "Supplements and divisors"
@@ -25381,11 +25381,11 @@ msgstr "L'employé contresigne le décompte"
 
 #: hrms/hr/working_time/rules.py
 msgid "The hours over"
-msgstr "Les heures en plus"
+msgstr "Les heures supplémentaires"
 
 #: hrms/hr/working_time/rules.py
 msgid "The hours over count only when the employer ordered them"
-msgstr "Les heures en plus ne comptent que lorsque l'employeur les a ordonnées"
+msgstr "Les heures supplémentaires ne comptent que lorsque l'employeur les a ordonnées"
 
 #: hrms/hr/working_time/rules.py
 msgid "The monthly statement"
@@ -25421,7 +25421,7 @@ msgstr "Délai de compensation d'un dimanche ou d'un jour férié travaillé"
 
 #: hrms/hr/working_time/rules.py
 msgid "Time to compensate the hours over"
-msgstr "Délai de compensation des heures en plus"
+msgstr "Délai de compensation des heures supplémentaires"
 
 #: hrms/hr/working_time/rules.py
 msgid "Time to compensate when agreed in writing"
@@ -25557,7 +25557,7 @@ msgstr "Heures dues"
 
 #: hrms/hr/doctype/working_time_week/working_time_week.json
 msgid "Hours Over"
-msgstr "Heures en plus"
+msgstr "Heures supplémentaires"
 
 #: hrms/hr/doctype/working_time_week/working_time_week.json
 msgid "Hours Short"
@@ -25573,7 +25573,7 @@ msgstr "Les heures"
 
 #: hrms/hr/working_time/store.py
 msgid "This week has no hours over waiting for the employer."
-msgstr "Cette semaine n'a aucune heure en plus en attente de l'accord de l'employeur."
+msgstr "Cette semaine n'a aucune heure supplémentaire en attente de l'accord de l'employeur."
 
 #: hrms/hr/doctype/working_time_week/working_time_week.json
 msgid "Tolerance Taken"
@@ -25633,7 +25633,7 @@ msgstr "Heures à payer ce mois"
 
 #: hrms/hr/doctype/working_time_statement/working_time_statement.json
 msgid "Hours Over Counted"
-msgstr "Heures en plus comptées"
+msgstr "Heures supplémentaires comptées"
 
 #: hrms/hr/doctype/working_time_statement/working_time_statement.json
 msgid "Hours to Pay"
@@ -25745,19 +25745,19 @@ msgstr "jours"
 
 #: hrms/regional/switzerland/working_time_pay.py:322
 msgid "Establish the statement of the exit month first: the hours over and the rest days left at the exit are read from it."
-msgstr "Établissez d'abord le décompte du mois de sortie : les heures en plus et les jours de repos restant à la sortie y sont lus."
+msgstr "Établissez d'abord le décompte du mois de sortie : les heures supplémentaires et les jours de repos restant à la sortie y sont lus."
 
 #. Option for the 'What Is Paid' (Select) field in DocType 'Swiss Working Time
 #. Wage Type'
 #: hrms/payroll/doctype/swiss_working_time_wage_type/swiss_working_time_wage_type.json:18
 msgid "Hours over"
-msgstr "Heures en plus"
+msgstr "Heures supplémentaires"
 
 #. Option for the 'What Is Paid' (Select) field in DocType 'Swiss Working Time
 #. Wage Type'
 #: hrms/payroll/doctype/swiss_working_time_wage_type/swiss_working_time_wage_type.json:18
 msgid "Hours over at the exit"
-msgstr "Heures en plus à la sortie"
+msgstr "Heures supplémentaires à la sortie"
 
 #: hrms/regional/switzerland/working_time_pay.py:104
 msgid "Hours short at the exit are never withheld here: the HR decides what becomes of them."
@@ -26170,11 +26170,11 @@ msgstr "Aucune semaine enregistrée"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Hours over waiting for the approval"
-msgstr "Heures en plus en attente de l'accord de l'employeur"
+msgstr "Heures supplémentaires à accepter"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Approved · {0}"
-msgstr "Approuvées · {0}"
+msgstr "Acceptées · {0}"
 
 #: hrms/hr/page/working_time/working_time.js
 msgctxt "working time"
@@ -26203,7 +26203,7 @@ msgstr "Faites"
 #: hrms/hr/page/working_time/working_time.js
 msgctxt "working time"
 msgid "Over"
-msgstr "En plus"
+msgstr "Heures supp."
 
 #: hrms/hr/page/working_time/working_time.js
 msgctxt "working time"
@@ -26239,16 +26239,16 @@ msgstr "Ni les lignes confirmées ni les lignes à confirmer de la convention n'
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Approve {0} over"
-msgstr "Approuver {0} en plus"
+msgstr "Accepter {0} supplémentaires"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Approve the {0} over of this week? Your name and the moment are kept with the approval."
-msgstr "Approuver les {0} en plus de cette semaine ? Votre nom et l'heure sont gardés avec l'accord."
+msgstr "Accepter les {0} supplémentaires de cette semaine ? Votre nom et l'heure sont gardés avec l'accord."
 
 #: hrms/hr/page/working_time/working_time.js
 msgctxt "working time"
 msgid "Approved"
-msgstr "Approuvées"
+msgstr "Acceptées"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Indicative calculation"
@@ -26256,7 +26256,7 @@ msgstr "Calcul indicatif"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Approved by {0} on {1}"
-msgstr "Approuvées par {0} le {1}"
+msgstr "Acceptées par {0} le {1}"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "indicative: {0} to confirm"
@@ -26278,11 +26278,11 @@ msgstr "Jour de repos"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "The hours over wait for the employer's approval"
-msgstr "Les heures en plus attendent l'accord de l'employeur"
+msgstr "Les heures supplémentaires attendent l'accord de l'employeur"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Approved, they enter the balance; the approval is kept with who and when."
-msgstr "Approuvées, elles entrent dans le solde ; l'accord est gardé avec qui et quand."
+msgstr "Acceptées, elles entrent dans le solde ; l'accord est gardé avec qui et quand."
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "The legal base"
@@ -26313,7 +26313,7 @@ msgstr "Tolérance"
 #: hrms/hr/page/working_time/working_time.js
 msgctxt "working time"
 msgid "Hours over"
-msgstr "Heures en plus"
+msgstr "Heures supplémentaires"
 
 #: hrms/hr/page/working_time/working_time.js
 msgctxt "working time"
@@ -26336,7 +26336,7 @@ msgstr "Aucune façon de tenir le solde"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "The agreement confirms no line saying how the hours over are kept: there is no balance yet."
-msgstr "La convention ne confirme aucune ligne qui dise comment tenir les heures en plus : il n'y a pas encore de solde."
+msgstr "La convention ne confirme aucune ligne qui dise comment tenir les heures supplémentaires : il n'y a pas encore de solde."
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "supplement not settled"
@@ -26528,7 +26528,7 @@ msgstr "Semaine"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Hours over of the month"
-msgstr "Heures en plus du mois"
+msgstr "Heures supplémentaires du mois"
 
 #: hrms/hr/page/working_time/working_time.js
 msgid "Paid in the month"
@@ -26599,7 +26599,7 @@ msgstr "{0} l'a établi le {1}, d'après vos pointages."
 #: hrms/www/my-time.html
 msgctxt "working time"
 msgid "over"
-msgstr "en plus"
+msgstr "heures supp."
 
 #: hrms/www/my-time.html
 msgctxt "working time"
@@ -28476,7 +28476,7 @@ msgstr "Approuver ce changement ?"
 #. Label of the approved_by (Link) field in DocType 'Working Time Week'
 #: hrms/hr/doctype/working_time_week/working_time_week.json:176
 msgid "Approved By"
-msgstr "Approuvé par"
+msgstr "Accepté par"
 
 #. Description of the Onboarding Step 'See what is still owed'
 #. Description of a report in the Onboarding Step 'See what is still owed'
@@ -31849,3 +31849,41 @@ msgstr "Heures non comptées"
 #: hrms/hr/working_time/setup.py
 msgid "This person is left out when the company counts the hours of everybody."
 msgstr "Cette personne est exclue du décompte des heures de l'entreprise."
+
+msgid "« {0} » is not an hour: write it as 08:30."
+msgstr "« {0} » n'est pas une heure : écrivez-la ainsi : 08:30."
+
+msgid "« {0} »: write the hour it begins and the hour it ends, as 08:00-12:00."
+msgstr "« {0} » : indiquez l'heure de début et l'heure de fin, ainsi : 08:00-12:00."
+
+msgid "Periods Not Counted"
+msgstr "Périodes non comptées"
+
+msgid "The days the company stopped counting the hours, written by the page of the working hours."
+msgstr "Les jours où l'entreprise a cessé de compter les heures, écrits par la page des horaires."
+
+msgctxt "working time"
+msgid "My balance"
+msgstr "Mon solde"
+
+msgid "Counted until {0}."
+msgstr "Compté jusqu'au {0}."
+
+msgctxt "working time"
+msgid "to accept"
+msgstr "à accepter"
+
+msgid "No longer counted"
+msgstr "Plus compté"
+
+msgid "Count this week again with today's hours"
+msgstr "Recompter cette semaine avec l'horaire d'aujourd'hui"
+
+msgid "Count this week again with the schedule and the activity rate this person has today? The clock and the corrections stay."
+msgstr "Recompter cette semaine avec l'horaire et le taux d'activité que cette personne a aujourd'hui ? Le pointage et les corrections restent."
+
+msgid "Week counted again"
+msgstr "Semaine recomptée"
+
+msgid "counted until {0}"
+msgstr "compté jusqu'au {0}"

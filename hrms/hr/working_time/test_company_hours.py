@@ -17,11 +17,11 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, getdate
 
 from hrms.hr.working_time import company as house
-from hrms.hr.working_time import rules, schedule, setup
-from hrms.hr.working_time.agreement import EMPLOYEE_FIELD
+from hrms.hr.working_time import rules, schedule, setup, views
+from hrms.hr.working_time.agreement import EMPLOYEE_FIELD, Counting
 from hrms.hr.working_time.payable import payable_lines
 from hrms.hr.working_time.statement import establish_statement
-from hrms.hr.working_time.store import approve_week, balance_of, record_week
+from hrms.hr.working_time.store import approve_week, balance_of, count_anew, record_week
 
 COMPANY = "_Test Hours House"
 PLAN = schedule.Plan(periods=((8.0, 12.0), (13.0, 17.0)), late=60)
@@ -178,6 +178,8 @@ class TestTheHoursOfACompany(FrappeTestCase):
 			{"overtime_percent": 900},
 			{"rates": [{"kind": "night", "label": "Night", "percent": 25, "from": "23:00", "to": "23:00"}]},
 			{"rates": [{"kind": "other", "label": "", "percent": 25, "from": "20:00", "to": "23:00"}]},
+			# without a day it would have counted every day, and nobody was told
+			{"rates": [{"kind": "other", "label": "Evening", "percent": 25, "from": "20:00", "to": "23:00"}]},
 		):
 			with self.assertRaises(frappe.ValidationError):
 				self.choose(**wrong)
@@ -288,14 +290,134 @@ class TestTheHoursOfACompany(FrappeTestCase):
 		]
 		self.assertEqual(ranges, [("Public holiday", 8, 50)])
 
-	def test_switched_off_nobody_is_counted_and_what_was_counted_stays(self):
+	def test_stopped_what_was_counted_stays_readable(self):
 		employee = self.employee()
-		name = self.choose()["agreement"]
+		name = self.choose(overtime_percent=30, approval=0)["agreement"]
+		week = self.a_week(employee)
+		with as_role(self.hr):
+			said = house.save(COMPANY, {"on": 0})
+			self.assertEqual((said["on"], said["stopped"]), (0, str(add_days(getdate(), -1))))
+			self.assertEqual(said["overtime_percent"], 30, "the choices stay")
+			shown = views.week_view(employee, self.monday)
+			balance = views.balance_view(employee)
+			account = house.of_employee(employee)
+		self.assertEqual(frappe.db.get_value("Employee", employee, EMPLOYEE_FIELD), name)
+		self.assertEqual((shown["figures"]["over"], shown["kept"]["name"]), (1.5, week))
+		self.assertEqual(balance["balance"]["over_left"], 1.5)
+		self.assertEqual((account["stopped"], account["account"]["over"]), (said["stopped"], 1.5))
+		self.assertFalse(account["company_counts"])
+
+	def test_begun_again_the_days_between_owe_nothing_and_the_choices_are_those_left(self):
+		employee = self.employee()
+		self.choose(overtime_percent=30, approval=0)
+		self.a_week(employee)
+		stop = add_days(self.monday, 7)
+		with patch.object(house, "getdate", side_effect=lambda day=None: getdate(day or stop)):
+			with as_role(self.hr):
+				house.save(COMPANY, {"on": 0})
+		with as_role(self.hr):
+			left = house.read(COMPANY)
+			self.assertEqual((left["on"], left["overtime_percent"], left["since"]), (0, 30, str(getdate())))
+			again = house.save(COMPANY, {**left, "on": 1, "since": str(add_days(stop, 3))})
+		self.assertEqual((again["on"], again["stopped"], again["since"]), (1, None, str(add_days(stop, 3))))
+		record_week(employee, stop)
+		first, second = (
+			frappe.get_doc("Working Time Week", {"employee": employee, "monday": monday})
+			for monday in (self.monday, stop)
+		)
+		self.assertEqual((first.flex, first.over), (1, 1.5), "what was counted before stays")
+		self.assertEqual(
+			[one["due"] for one in frappe.parse_json(second.days)][:5],
+			[0, 0, 0, 8, 8],
+			"a pause owes nothing",
+		)
+
+	def test_the_first_day_and_the_pauses(self):
+		def day(number):
+			return datetime.date(2027, 3, number)
+
+		def said(before, number):
+			return house.counting_from(before, day(number))
+
+		stopped = Counting(day(1), ((day(10), None),))
+		self.assertEqual(said(Counting(), 5), Counting(day(5)))
+		self.assertEqual(said(Counting(day(5)), 8), Counting(day(8)))
+		self.assertEqual(said(stopped, 20), Counting(day(1), ((day(10), day(19)),)))
+		self.assertEqual(said(stopped, 10), Counting(day(1)), "stopped by mistake, begun again the same day")
+		self.assertEqual(said(stopped, 5), Counting(day(1)), "nothing that was counted is lost")
+		paused = Counting(day(1), ((day(10), day(19)),))
+		self.assertEqual(paused.running_since, day(20))
+		self.assertEqual(said(paused, 25), Counting(day(1), ((day(10), day(24)),)))
+		self.assertEqual(
+			(paused.out(day(10)), paused.out(day(20)), stopped.out(day(28))), (True, False, True)
+		)
+
+	def test_other_hours_from_today_leave_the_past_as_it_was(self):
+		employee = self.employee()
+		self.choose(approval=0)
+		week = self.a_week(employee)
+		frappe.db.set_value("Working Time Week", week, "computed_on", add_days(self.monday, 7))
+		short = schedule.Plan(periods=((8.0, 12.0),), late=60)
+
+		def mornings(_employee, days):
+			return {getdate(day): short for day in days if getdate(day).weekday() < 5}
+
+		with patch.object(schedule, "plans_of", mornings):
+			record_week(employee, self.monday)
+			self.assertEqual(frappe.db.get_value("Working Time Week", week, ["due", "over"]), (40, 1.5))
+			record_week(employee, self.monday, replan_from=add_days(self.monday, 3))
+			self.assertEqual(frappe.db.get_value("Working Time Week", week, "due"), 32, "from the day said")
+			with as_role(self.hr):
+				count_anew(employee, str(self.monday))
+			self.assertEqual(frappe.db.get_value("Working Time Week", week, "due"), 20)
+
+	def test_a_rotation_placed_afterwards_is_read(self):
+		employee = self.employee()
+		self.choose(approval=0)
+		week = self.a_week(employee)
+		early = schedule.Plan(periods=((6.0, 14.0),), own=True, dated=True)
+
+		def rotation(_employee, days):
+			return {
+				getdate(day): early if getdate(day).weekday() < 4 else schedule.Plan((), dated=True)
+				for day in days
+			}
+
+		with patch.object(schedule, "plans_of", rotation):
+			record_week(employee, self.monday)
+		self.assertEqual(frappe.db.get_value("Working Time Week", week, "due"), 32)
+		record_week(employee, self.monday)
+		self.assertEqual(
+			frappe.db.get_value("Working Time Week", week, "due"), 40, "taken away, it says nothing any more"
+		)
+
+	def test_a_person_left_out_keeps_their_weeks(self):
+		employee = self.employee()
+		self.choose(approval=0)
 		self.a_week(employee)
 		with as_role(self.hr):
-			self.assertEqual(house.save(COMPANY, {"on": 0})["on"], 0)
-		self.assertFalse(frappe.db.get_value("Employee", employee, EMPLOYEE_FIELD))
-		self.assertTrue(frappe.db.exists("Labour Agreement", name))
+			house.count_employee(employee, 0)
+			shown = views.week_view(employee, self.monday)
+			balance = views.balance_view(employee)
+		self.assertTrue(shown["no_longer_counted"])
+		self.assertEqual((shown["figures"]["due"], shown["figures"]["over"]), (40, 1.5))
+		self.assertEqual(shown["days"][2]["clock"], "08:00 – 12:00 · 13:00 – 19:30")
+		self.assertEqual(balance["balance"]["over_left"], 1.5)
+
+	def test_a_supplement_is_only_paid_for_the_days_that_count(self):
+		employee = self.employee()
+		self.choose(since=str(add_days(self.monday, 7)))
+		self.clock(employee, add_days(self.monday, 6), "08:00", "12:00")
+		self.assertEqual(payable_lines(employee, self.monday, add_days(self.monday, 6))["lines"], [])
+
+	def test_an_arrival_left_open_is_shown_with_its_hour(self):
+		employee = self.employee()
+		self.choose()
+		self.clock(employee, self.monday, "08:05")
+		with as_role(self.hr):
+			shown = views.week_view(employee, self.monday)
+		self.assertEqual(shown["days"][0]["clock"], "08:05 – ?")
+		self.assertEqual(shown["days"][0]["to_check"], "unfinished")
 
 	def test_an_employee_reads_their_own_account_and_changes_nothing(self):
 		employee, other = self.employee(), self.employee("Bea")
@@ -304,13 +426,16 @@ class TestTheHoursOfACompany(FrappeTestCase):
 		frappe.db.set_value("Employee", employee, "user_id", own)
 		# ERPNext takes the role back from an account no employee has
 		frappe.get_doc("User", own).add_roles("Employee")
+		self.a_week(employee)
 		frappe.set_user(own)
 		self.assertFalse(house.of_employee(employee)["may_change"])
+		self.assertEqual([account["waiting"] for account in views.my_accounts()], [1.5])
 		for refused in (
 			lambda: house.of_employee(other),
 			lambda: house.read(COMPANY),
 			lambda: house.save(COMPANY, {"on": 0}),
 			lambda: house.count_employee(employee, 0),
+			lambda: count_anew(employee, str(self.monday)),
 		):
 			with self.assertRaises(frappe.PermissionError):
 				refused()

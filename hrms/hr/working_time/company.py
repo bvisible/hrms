@@ -10,9 +10,13 @@ own rates.
 Every rate is a figure the company changes. `LAW` is what the Swiss law asks for at least, shown beside each one and proposed to a company
 that never chose: 25 % for an hour over (CO 321c), 50 % for a Sunday (LTr 19) and for a public holiday, treated as one (LTr 20a), 25 % at
 night (LTr 17b). The law sets no supplement for an evening or a Saturday: a company that pays one adds a line.
+
+A company that stops counting loses nothing: its choices, its people's weeks and their balances stay, and the days until it begins again
+are a pause (agreement.py, `Counting`), they owe nothing and bring nothing.
 """
 
 import datetime
+import json
 import re
 
 import frappe
@@ -20,7 +24,14 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, get_first_day, getdate
 
 from hrms.hr.working_time import rules
-from hrms.hr.working_time.agreement import CONFIRMED, DOCTYPE, EMPLOYEE_FIELD, rules_of
+from hrms.hr.working_time.agreement import (
+	CONFIRMED,
+	DOCTYPE,
+	EMPLOYEE_FIELD,
+	Counting,
+	counting_of,
+	rules_of,
+)
 
 KEY = "company_schedule"
 NOT_COUNTED = "hours_not_counted"
@@ -94,6 +105,7 @@ def read(company: str) -> dict:
 			"agreement": name,
 			"may_write": bool(frappe.has_permission(DOCTYPE, "write")),
 			"law": {key: {"percent": one["percent"], "article": _article(one)} for key, one in LAW.items()},
+			"stopped": _last_day_counted(counting_of(name)),
 			"people": _people(company, name),
 			"waiting": len(waiting(company)),
 		}
@@ -105,11 +117,17 @@ def _article(one) -> str:
 	return f"{'CO' if one['source'] is CO else 'LTr'} {one['article']}"
 
 
+def _last_day_counted(days: Counting) -> str | None:
+	"""The last day a company that stopped counted, None for one that counts."""
+	return str(add_days(days.stopped, -1)) if days.stopped else None
+
+
 def _choices(name: str) -> dict:
-	kept = rules_of(name)
+	kept, days = rules_of(name), counting_of(name)
 	return {
-		"on": 1,
-		"since": str(frappe.db.get_value(DOCTYPE, name, "counts_from") or ""),
+		"on": 0 if days.stopped else 1,
+		# whoever begins again begins today, unless they say another day
+		"since": str(getdate() if days.stopped else days.running_since or ""),
 		"leeway": kept.get("tolerance_fate"),
 		"overtime": kept.get("overtime_fate"),
 		"overtime_percent": flt(kept.get("overtime_supplement_percent")),
@@ -135,7 +153,7 @@ def _as_shown(row) -> dict:
 		"kind": kind,
 		"label": row.get("label"),
 		"percent": flt(row.get("percent")),
-		"weekdays": [] if kind in (SUNDAY, HOLIDAY) else row.get("weekdays") or [],
+		"weekdays": (row.get("weekdays") or [*range(1, 8)]) if kind == OTHER else [],
 		"from": row.get("from"),
 		"to": row.get("to"),
 	}
@@ -159,12 +177,12 @@ def _as_kept(row) -> dict:
 	if not (_TIME.match(start) and _TIME.match(end)) or start == end:
 		frappe.throw(_("{0}: give the time it begins and the time it ends.").format(label))
 	kept.update({"from": start, "to": end})
+	if row.kind == NIGHT:
+		return kept
 	weekdays = sorted({cint(day) for day in row.weekdays or []})
-	if any(day not in range(1, 8) for day in weekdays):
+	if not weekdays or any(day not in range(1, 8) for day in weekdays):
 		frappe.throw(_("{0}: choose the days of the week.").format(label))
-	if weekdays and row.kind != NIGHT:
-		kept["weekdays"] = weekdays
-	return kept
+	return {**kept, "weekdays": weekdays}
 
 
 def _percent(value, label) -> float:
@@ -176,47 +194,92 @@ def _percent(value, label) -> float:
 
 @frappe.whitelist(methods=["POST"])
 def save(company: str, choices: str | dict) -> dict:
-	"""Keep the choices of a company. The person who saves them confirms them; `on` = 0 stops counting."""
+	"""Keep the choices of a company. The person who saves them confirms them; `on` = 0 stops counting, from today."""
 	frappe.has_permission(DOCTYPE, "write", throw=True)
 	frappe.has_permission("Company", "read", doc=company, throw=True)
 	asked = frappe._dict(frappe.parse_json(choices))
 	name = agreement_of_company(company)
 	if not cint(asked.on):
 		if name:
-			_leave(name)
+			_stop(name)
 		return read(company)
 	doc = frappe.get_doc(DOCTYPE, name) if name else _new(company)
-	before = getdate(doc.counts_from) if doc.counts_from else None
-	doc.counts_from = getdate(asked.since) if asked.since else _nearest_month(getdate())
+	before = counting_of(name)
+	day = getdate(asked.since) if asked.since else before.running_since or _nearest_month(getdate())
+	days = counting_from(before, day)
+	doc.counts_from, doc.counts_pauses = days.since, _pauses(days)
 	_write(doc, _lines(asked))
 	doc.save()
 	_tie(doc)
-	since = getdate(doc.counts_from)
 	# another first day changes every week between the two; other choices, the weeks of the month that is not paid yet
-	_count_later(
-		doc.name,
-		min(since, before or since) if since != before else max(since, getdate(get_first_day(getdate()))),
-	)
+	since = max(day, getdate(get_first_day(getdate())))
+	if days != before:
+		since = min(day, before.pauses[-1][0] if before.pauses else before.since or day)
+	_count_later(doc.name, since)
 	return read(company)
 
 
-def _count_later(agreement, since, employee=None):
+def counting_from(before: Counting, day) -> Counting:
+	"""The days that count once the page said that the hours count from `day`: what was counted before a pause stays counted."""
+	pauses = list(before.pauses)
+	while pauses and day <= pauses[-1][0]:
+		pauses.pop()
+	if pauses:
+		pauses[-1] = (pauses[-1][0], day - datetime.timedelta(days=1))
+		return Counting(before.since, tuple(pauses))
+	return Counting(min(day, before.since) if before.pauses and before.since else day)
+
+
+def _pauses(days: Counting) -> str | None:
+	if not days.pauses:
+		return None
+	return json.dumps([[str(first), str(last) if last else None] for first, last in days.pauses])
+
+
+def _stop(name: str):
+	"""From today on nothing counts: whoever was counted keeps their weeks and their balance, the company its choices."""
+	days = counting_of(name)
+	if not days.stopped:
+		stopped = Counting(days.since, (*days.pauses, (getdate(), None)))
+		frappe.db.set_value(DOCTYPE, name, "counts_pauses", _pauses(stopped))
+
+
+def _count_later(agreement, since, employees=None, replan=0):
 	frappe.enqueue(
 		"hrms.hr.working_time.company.count_again",
 		queue="long",
 		enqueue_after_commit=True,
 		agreement=agreement,
 		since=str(since),
-		employee=employee,
+		employees=employees,
+		replan=replan,
 	)
+
+
+def hours_changed(employees: list, since):
+	"""The company says that these people worked their hours of today since an earlier day: their weeks are counted again with them. Called
+	by the page of the schedules, once it checked who asks."""
+	if not employees or getdate(since) >= getdate():
+		return
+	followers = {}
+	for row in frappe.get_all(
+		"Employee",
+		filters={"name": ["in", employees], EMPLOYEE_FIELD: ["is", "set"]},
+		fields=["name", EMPLOYEE_FIELD],
+	):
+		followers.setdefault(row.get(EMPLOYEE_FIELD), []).append(row.name)
+	for agreement, names in followers.items():
+		_count_later(agreement, since, names, replan=1)
 
 
 def _new(company):
 	doc = frappe.new_doc(DOCTYPE)
-	title = _("Hours of {0}").format(company)
+	title, number = _("Hours of {0}").format(company), 2
+	while frappe.db.exists(DOCTYPE, title):
+		title, number = f"{_('Hours of {0}').format(company)} ({number})", number + 1
 	doc.update(
 		{
-			"agreement_name": title if not frappe.db.exists(DOCTYPE, title) else f"{title} ({KEY})",
+			"agreement_name": title,
 			"kind": "Company rules",
 			"company": company,
 			"template": KEY,
@@ -300,17 +363,6 @@ def _tie(doc):
 		frappe.db.set_value("Employee", name, EMPLOYEE_FIELD, doc.name)
 
 
-def _leave(name: str):
-	frappe.db.set_value("Employee", {EMPLOYEE_FIELD: name}, EMPLOYEE_FIELD, None)
-	if frappe.db.exists(WEEK, {"agreement": name}) or frappe.db.exists(
-		"Working Time Statement", {"agreement": name}
-	):
-		# what was counted stays readable: the agreement only stops being the company's
-		frappe.db.set_value(DOCTYPE, name, "template", None)
-		return
-	frappe.delete_doc(DOCTYPE, name, ignore_permissions=True)
-
-
 def follow_the_company(doc, method=None):
 	"""Employee validate: a new employee, or one who changes company, is counted as their company counts."""
 	if not doc.meta.has_field(EMPLOYEE_FIELD) or not doc.meta.has_field(NOT_COUNTED) or not doc.company:
@@ -357,7 +409,8 @@ def count_employee(employee: str, on: int | str) -> dict:
 		held = doc.get(EMPLOYEE_FIELD) or name
 		frappe.db.set_value("Employee", employee, {NOT_COUNTED: 0, EMPLOYEE_FIELD: held})
 		if held and held == name:
-			_count_later(name, frappe.db.get_value(DOCTYPE, name, "counts_from") or getdate(), employee)
+			# at once: the record shows the balance next
+			_count(employee, counting_of(name).since or getdate())
 	else:
 		if doc.get(EMPLOYEE_FIELD) and doc.get(EMPLOYEE_FIELD) != name:
 			frappe.throw(_("The hours of this person follow {0}.").format(doc.get(EMPLOYEE_FIELD)))
@@ -394,9 +447,7 @@ def waiting(company: str | None = None, employee: str | None = None) -> list:
 
 @frappe.whitelist()
 def of_employee(employee: str) -> dict:
-	"""A person's account as their record shows it: the leeway, the hours over kept, those waiting. Each one reads their own."""
-	from hrms.hr.working_time.store import balance_of
-
+	"""A person's account as their record shows it, and what may be changed there. Each one reads their own."""
 	doc = frappe.get_doc("Employee", employee)
 	doc.check_permission("read")
 	staff = frappe.has_permission(WEEK, "read")
@@ -404,46 +455,61 @@ def of_employee(employee: str) -> dict:
 		raise frappe.PermissionError
 	held = doc.get(EMPLOYEE_FIELD)
 	company = agreement_of_company(doc.company)
-	out = {
-		"company_counts": bool(company),
+	days = counting_of(company)
+	return {
+		"company_counts": bool(company and not days.stopped),
+		"stopped": _last_day_counted(days) if held and held == company else None,
 		"counted": bool(held),
+		"has_weeks": bool(staff and frappe.db.exists(WEEK, {"employee": employee})),
 		"left_out": bool(cint(doc.get(NOT_COUNTED))),
 		"other_agreement": held if held and held != company else None,
 		"may_change": bool(doc.has_permission("write") and staff),
-		"account": None,
+		"account": account_of(employee) if held else None,
 	}
-	if held:
-		rows = waiting(employee=employee)
-		balance = balance_of(employee)
-		if balance:
-			out["account"] = {
-				"flex": balance.flex,
-				"over": balance.over_left,
-				"total": balance.total,
-				"waiting": flt(sum(flt(row.over) for row in rows), 4),
-				"since": str(frappe.db.get_value(DOCTYPE, held, "counts_from") or ""),
-			}
-	return out
 
 
-def count_again(agreement: str, since: str, employee: str | None = None):
-	"""Background job: the weeks from a day on, for whoever follows an agreement, or for one of them."""
+def account_of(employee: str) -> dict | None:
+	"""The leeway, the hours over kept, those nobody accepted yet, and the last day counted; the caller checked who reads it."""
+	from hrms.hr.working_time.agreement import counting
+	from hrms.hr.working_time.schedule import counted_days
+	from hrms.hr.working_time.store import balance_of
+
+	balance = balance_of(employee)
+	if not balance:
+		return None
+	first, last = counted_days(employee)
+	stopped = counting(employee).stopped
+	if stopped:
+		last = min(last, getdate(add_days(stopped, -1)))
+	return {
+		"flex": balance.flex,
+		"over": balance.over_left,
+		"total": balance.total,
+		"waiting": flt(sum(flt(row.over) for row in waiting(employee=employee)), 4),
+		"until": str(last) if first <= last else None,
+	}
+
+
+def count_again(agreement: str, since: str, employees: list | None = None, replan: int = 0):
+	"""Background job: the weeks from a day on, for whoever follows an agreement, or for some of them. `replan`: with their hours of today
+	from that day on, not with those the weeks were kept with."""
+	for person in frappe.get_all(
+		"Employee", filters={EMPLOYEE_FIELD: agreement, "status": "Active"}, pluck="name"
+	):
+		if employees is None or person in employees:
+			_count(person, since, replan)
+			frappe.db.commit()  # nosemgrep: a background job, one person at a time
+
+
+def _count(employee: str, since, replan=0):
 	from hrms.hr.working_time.store import record_week
 
 	today = getdate()
 	since = max(getdate(since), getdate(add_days(today, -7 * KEPT_BACK)))
 	monday = since - datetime.timedelta(days=since.weekday())
-	mondays = []
 	while monday <= today:
-		mondays.append(monday)
+		try:
+			record_week(employee, monday, replan_from=since if replan else None)
+		except Exception:
+			frappe.log_error("Working time: a week could not be recorded", frappe.get_traceback())
 		monday += datetime.timedelta(days=7)
-	followers = frappe.get_all(
-		"Employee", filters={EMPLOYEE_FIELD: agreement, "status": "Active"}, pluck="name"
-	)
-	for person in [one for one in followers if employee in (None, one)]:
-		for day in mondays:
-			try:
-				record_week(person, day)
-			except Exception:
-				frappe.log_error("Working time: a week could not be recorded", frappe.get_traceback())
-		frappe.db.commit()  # nosemgrep: a background job, one person at a time

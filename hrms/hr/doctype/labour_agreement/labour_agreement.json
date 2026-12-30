@@ -9,6 +9,7 @@
   "kind",
   "company",
   "counts_from",
+  "counts_pauses",
   "column_break_template",
   "template",
   "template_version",
@@ -50,6 +51,14 @@
    "fieldtype": "Date",
    "label": "Hours Counted From",
    "description": "The hours worked before this day are not counted."
+  },
+  {
+   "fieldname": "counts_pauses",
+   "fieldtype": "Small Text",
+   "hidden": 1,
+   "label": "Periods Not Counted",
+   "read_only": 1,
+   "description": "The days the company stopped counting the hours, written by the page of the working hours."
   },
   {
    "fieldname": "column_break_template",
@@ -107,7 +116,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-30 20:00:00.000000",
+ "modified": "2026-12-30 22:30:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Labour Agreement",

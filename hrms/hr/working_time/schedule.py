@@ -16,13 +16,19 @@ takes from the accounts. All the work of a day nobody plans is over. The supplem
 Sunday, public holiday) is what is left above that range's own, which is paid beside it (`supplements.py`): of two supplements the
 highest counts, unless the company adds them up.
 
+A day that is over keeps the hours it was planned with: they are written in the week (`Plan.kept`), with the activity rate, and read back
+when the week is counted again. Whoever changes a schedule or a rate changes the days to come, not the balance of last month. What a
+rotation placed on the planning says is known by its date, and always read again.
+
 `count_day` and `count_week` are pure. What a site knows comes by hooks, so that this app depends on no other: `working_time_plans`,
-`f(employees, days) -> {employee: {date: {"periods", "early", "late", "own"}}}`, the days worked only; `working_time_clocks`,
+`f(employees, days) -> {employee: {date: {"periods", "early", "late", "own", "dated"}}}`, the days worked, and those a rotation (`dated`)
+leaves free, without periods; `working_time_clocks`,
 `f(employee, first, last) -> [(start, end)]`, the time a job's clock recorded (supplements.worked_intervals); `working_time_first_day`,
 `f(employee) -> date`, the first of those.
 """
 
 import datetime
+import json
 import math
 from dataclasses import dataclass
 
@@ -44,10 +50,23 @@ class Plan:
 	early: int = 0  # minutes one may begin before
 	late: int = 0  # minutes one may end after
 	own: bool = False  # it names the person: its hours are theirs, whatever their activity rate
+	dated: bool = False  # a rotation placed on that very day
+	rate: float | None = None  # the activity rate the day was counted with, None for the one of today
 
 	@property
 	def minutes(self) -> int:
 		return round(sum(end - start for start, end in self.periods) * 60)
+
+	def kept(self, rate) -> dict:
+		"""As it is written in the week, with the activity rate of the day."""
+		periods = [list(period) for period in self.periods]
+		return {
+			"periods": periods,
+			"early": self.early,
+			"late": self.late,
+			"own": self.own,
+			"rate": flt(rate),
+		}
 
 	@property
 	def band(self) -> tuple:
@@ -66,12 +85,16 @@ def count_day(rules, facts, day) -> dict:
 	plan = facts.plans.get(day)
 	seen = facts.attendance.get(day) or {}
 	first, last = facts.counted
-	counted = not ((first and day < first) or (last and day > last))
+	out = bool(first and day < first) or any(
+		begins <= day and (ends is None or day <= ends) for begins, ends in facts.pauses
+	)
+	counted = not (out or (last and day > last))
+	rate = facts.activity_rate if plan is None or plan.rate is None else plan.rate
 	due = float(plan.minutes) if plan else 0.0
 	if due and not plan.own and rules.get("pro_rata", True) is not False:
-		due = due * flt(facts.activity_rate) / 100
+		due = due * flt(rate) / 100
 	kind, credited, away = "work" if due else "weekly_off", 0.0, False
-	if first and day < first:
+	if out:
 		due = 0.0
 	leave = seen.get("leave")
 	absent = {"On Leave": 1.0, "Half Day": 0.5}.get(seen.get("status"), 0.0) if leave else 0.0
@@ -110,6 +133,9 @@ def count_day(rules, facts, day) -> dict:
 		"status": seen.get("status"),
 		"leave": leave,
 		"counted": counted,
+		"out": out,
+		"plan": plan.kept(rate) if plan else None,
+		"dated": day in facts.dated,
 		"flex": flt(flex / 60, 4),
 		"lost": flt(lost / 60, 4),
 		"over": flt(over / 60, 4),
@@ -194,17 +220,53 @@ def count_week(rules, facts, monday, indicative: bool = False) -> Week:
 # ------------------------------------------------------------------------------------------ the database
 
 
-def fill(facts, employee: str, monday):
-	"""Put into the facts of a week what a schedule is counted from."""
+def fill(facts, employee: str, monday, replan_from=None):
+	"""Put into the facts of a week what a schedule is counted from. From `replan_from` on, the hours planned are those of today."""
+	from hrms.hr.working_time.agreement import counting
 	from hrms.hr.working_time.supplements import unfinished_days, worked_intervals
 
 	days = [getdate(add_days(monday, offset)) for offset in range(7)]
-	facts.plans = plans_of(employee, days)
+	plans = plans_of(employee, days)
+	facts.dated = {day for day, plan in plans.items() if plan.dated}
+	for day, plan in plans_kept(employee, monday, replan_from).items():
+		if day not in facts.dated:
+			plans[day] = plan
+	facts.plans = {day: plan for day, plan in plans.items() if plan and plan.periods}
+	facts.pauses = counting(employee).pauses
 	facts.closed, facts.public = closing_days(employee, days[0], days[-1])
 	for start, end in worked_intervals(employee, days[0], days[-1]):
 		facts.intervals.setdefault(start.date(), []).append((start, end))
 	facts.unfinished = unfinished_days(employee, days[0], days[-1])
 	facts.counted = counted_days(employee)
+
+
+def plans_kept(employee: str, monday, replan_from=None) -> dict:
+	"""{date: Plan, None for a day off} of the days of a week that were over when it was last counted: what they were planned with. A day
+	a rotation was placed on is not among them, the rotation says it, and taken away it says nothing any more."""
+	row = frappe.db.get_value(
+		"Working Time Week", {"employee": employee, "monday": monday}, ["days", "computed_on"], as_dict=True
+	)
+	if not row or not row.computed_on:
+		return {}
+	until = getdate(row.computed_on)
+	if replan_from:
+		until = min(until, getdate(replan_from))
+	return {
+		getdate(day["date"]): _plan(day["plan"]) if day["plan"] else None
+		for day in json.loads(row.days or "[]")
+		if "plan" in day and not day.get("dated") and getdate(day["date"]) < until
+	}
+
+
+def _plan(one) -> Plan:
+	return Plan(
+		periods=tuple(tuple(period) for period in one.get("periods") or ()),
+		early=cint(one.get("early")),
+		late=cint(one.get("late")),
+		own=bool(one.get("own")),
+		dated=bool(one.get("dated")),
+		rate=one.get("rate"),
+	)
 
 
 def hourly_divisor(employee: str, on_date) -> float | None:
@@ -220,20 +282,12 @@ def hourly_divisor(employee: str, on_date) -> float | None:
 
 
 def plans_of(employee: str, days) -> dict:
-	"""{date: Plan} of the days a person works; {} where nothing on the site keeps schedules."""
+	"""{date: Plan} of the days a person works, and of those a rotation leaves free, without periods; {} where nothing on the site keeps
+	schedules."""
 	for path in frappe.get_hooks(PLANS):
 		found = frappe.get_attr(path)([employee], days).get(employee)
 		if found:
-			return {
-				getdate(day): Plan(
-					periods=tuple(tuple(period) for period in one["periods"]),
-					early=cint(one.get("early")),
-					late=cint(one.get("late")),
-					own=bool(one.get("own")),
-				)
-				for day, one in found.items()
-				if one.get("periods")
-			}
+			return {getdate(day): _plan(one) for day, one in found.items()}
 	return {}
 
 
@@ -265,9 +319,9 @@ def closing_days(employee: str, first, last) -> tuple:
 def counted_days(employee: str) -> tuple:
 	"""From the day the company chose, or the day the person first clocked when it is later, to yesterday: whoever never clocks owes
 	nothing, and a day is counted once it is over."""
-	from hrms.hr.working_time.agreement import counts_from
+	from hrms.hr.working_time.agreement import counting
 
-	since, clocked = counts_from(employee), first_clocked(employee)
+	since, clocked = counting(employee).since, first_clocked(employee)
 	yesterday = getdate(add_days(getdate(), -1))
 	left = frappe.db.get_value("Employee", employee, "relieving_date")
 	last = min(yesterday, getdate(left)) if left else yesterday

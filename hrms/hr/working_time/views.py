@@ -21,6 +21,7 @@ from hrms.hr.working_time.agreement import (
 	EMPLOYEE_FIELD,
 	NOT_FOUND,
 	TO_CONFIRM,
+	counting_of,
 )
 
 
@@ -423,12 +424,11 @@ def week_view(employee: str, day=None) -> dict:
 	"""An employee's week as its screen shows it: the days, the clock, the credits, the figures and the approval.
 
 	A week whose confirmed lines do not settle the hours due is shown indicative (the lines to confirm let in), and
-	says so: such a week feeds nothing."""
+	says so: such a week feeds nothing. Somebody who is not counted any more has the weeks that were kept, as they were."""
 	import datetime
 
 	from hrms.hr.working_time.agreement import rules_for
 	from hrms.hr.working_time.correction import CORRECTION_DOCTYPE, corrected_days
-	from hrms.hr.working_time.supplements import worked_intervals
 	from hrms.hr.working_time.week import compute_week, facts_for
 
 	_check_reader()
@@ -445,7 +445,7 @@ def week_view(employee: str, day=None) -> dict:
 	}
 	confirmed = rules_for(employee)
 	if confirmed is None:
-		return answer
+		return {**answer, **_week_kept(employee, monday)}
 	facts = facts_for(confirmed, employee, monday)
 	week = compute_week(confirmed, facts, monday)
 	indicative = week is None
@@ -454,9 +454,8 @@ def week_view(employee: str, day=None) -> dict:
 		facts = facts_for(every_line, employee, monday)
 		week = compute_week(every_line, facts, monday, indicative=True)
 		answer["unconfirmed"] = [_(catalogue.rule(key).label.msg) for key in every_line.unconfirmed]
-	clock = {}
-	for start, end in worked_intervals(employee, monday, sunday):
-		clock.setdefault(start.date(), []).append(f"{start:%H:%M} – {end:%H:%M}")
+	corrections = corrected_days(employee, monday, sunday)
+	clock = _clock(employee, monday, sunday, corrections)
 	leaves = {
 		getdate(row.attendance_date): row.leave_type
 		for row in frappe.get_all(
@@ -488,7 +487,6 @@ def week_view(employee: str, day=None) -> dict:
 		],
 		as_dict=True,
 	)
-	corrections = corrected_days(employee, monday, sunday)
 	order = confirmed.source("employer_order_required")
 	answer.update(
 		{
@@ -512,7 +510,7 @@ def week_view(employee: str, day=None) -> dict:
 			"days": [
 				{
 					**entry,
-					"clock": " · ".join(clock.get(getdate(entry["date"]), [])),
+					"clock": clock.get(getdate(entry["date"]), ""),
 					"leave_type": leaves.get(getdate(entry["date"])) or "",
 					"correction": _correction(corrections.get(getdate(entry["date"]))),
 				}
@@ -533,12 +531,71 @@ def week_view(employee: str, day=None) -> dict:
 	return answer
 
 
+def _clock(employee: str, monday, sunday, corrections) -> dict:
+	"""{day: what the clock says, in one line}, the arrival nobody clocked the departure of included."""
+	from hrms.hr.working_time.supplements import arrivals_left_open, worked_intervals
+
+	found = {}
+	for start, end in worked_intervals(employee, monday, sunday):
+		found.setdefault(start.date(), []).append(f"{start:%H:%M} – {end:%H:%M}")
+	for day, arrival in arrivals_left_open(employee, monday, sunday).items():
+		if day not in corrections:
+			found.setdefault(day, []).append(f"{arrival:%H:%M} – ?")
+	return {day: " · ".join(texts) for day, texts in found.items()}
+
+
+def _week_kept(employee: str, monday) -> dict:
+	"""A week of a person who follows no agreement any more, as it was kept: {} without one."""
+	import datetime
+	import json
+
+	from hrms.hr.working_time.correction import corrected_days
+
+	name = frappe.db.get_value("Working Time Week", {"employee": employee, "monday": monday})
+	if not name:
+		return {}
+	row = frappe.get_doc("Working Time Week", name)
+	days = json.loads(row.days or "[]")
+	figures = {
+		key: flt(row.get(key), 4)
+		for key in ("due", "done", "credited", "difference", "tolerance", "over", "short", "legal_excess")
+	}
+	rates = [flt(one["plan"]["rate"]) for one in days if one.get("plan")]
+	sunday = monday + datetime.timedelta(days=6)
+	corrections = corrected_days(employee, monday, sunday)
+	clock = _clock(employee, monday, sunday, corrections)
+	return {
+		"agreement": row.agreement,
+		"no_longer_counted": True,
+		"activity_rate": rates[-1] if rates else 100,
+		"indicative": False,
+		"figures": {
+			**figures,
+			"weekly_due": figures["due"],
+			"needs_approval": bool(row.needs_approval),
+			"flex": flt(row.flex, 4) if any("flex" in one for one in days) else None,
+		},
+		"days": [
+			{
+				**one,
+				"clock": clock.get(getdate(one["date"]), ""),
+				"leave_type": "",
+				"correction": _correction(corrections.get(getdate(one["date"]))),
+			}
+			for one in days
+		],
+		"kept": _week_row(row),
+		"can_approve": False,
+		"can_correct": False,
+	}
+
+
 @frappe.whitelist()
 def balance_view(employee: str, day=None) -> dict:
 	"""An employee's balance and rest on a day, the agreement's way, read from the weeks kept."""
 	import datetime
 
-	from hrms.hr.working_time.agreement import rules_for
+	from hrms.hr.working_time.agreement import last_agreement_counted, rules_for, rules_of
 	from hrms.hr.working_time.store import balance_of, rest_of
 
 	_check_reader()
@@ -549,12 +606,19 @@ def balance_view(employee: str, day=None) -> dict:
 	answer = {"employee": employee, "employee_name": person.employee_name, "on_date": on_date}
 	rules = rules_for(employee)
 	if rules is None:
-		return answer
-	balance = balance_of(employee, on_date)
-	rest = rest_of(employee, on_date)
+		before = last_agreement_counted(employee)
+		if not before:
+			return answer
+		rules = rules_of(before)
 	kind = rules.get("balance_kind")
 	if rules.get("target") == catalogue.WORK_SCHEDULE:
 		kind = catalogue.WORK_SCHEDULE
+		# its accounts go day by day: those of the week that runs are those of yesterday
+		today = getdate(nowdate())
+		on_date = answer["on_date"] = min(on_date, today)
+		answer["until"] = min(on_date, today - datetime.timedelta(days=1))
+	balance = balance_of(employee, on_date)
+	rest = rest_of(employee, on_date)
 	answer.update(
 		{
 			"kind": kind,
@@ -723,7 +787,7 @@ def month_view(month=None) -> dict:
 	employees = frappe.get_all(
 		"Employee",
 		filters={"status": "Active", EMPLOYEE_FIELD: ["is", "set"]},
-		fields=["name", "employee_name"],
+		fields=["name", "employee_name", EMPLOYEE_FIELD],
 		order_by="employee_name asc",
 	)
 	statements = {
@@ -734,6 +798,12 @@ def month_view(month=None) -> dict:
 			fields=["name", "employee", "status", "countersign_expected", "established_on"],
 		)
 	}
+	last = getdate(frappe.utils.get_last_day(first))
+	silent = {
+		name
+		for name in {person.get(EMPLOYEE_FIELD) for person in employees}
+		if (days := counting_of(name)).out(first) and days.out(last)
+	}
 	return {
 		"month": first,
 		"employees": [
@@ -743,6 +813,8 @@ def month_view(month=None) -> dict:
 				"statement": statements.get(person.name),
 			}
 			for person in employees
+			# a month the company counted nothing in has no statement to establish
+			if statements.get(person.name) or person.get(EMPLOYEE_FIELD) not in silent
 		],
 		"can_establish": frappe.has_permission("Working Time Statement", "write"),
 	}
@@ -795,6 +867,17 @@ def my_time_summary() -> dict:  # permission-check: ok the signed-in person's ow
 			{"employee": ["in", employees], "status": ESTABLISHED, "countersign_expected": 1},
 		),
 	}
+
+
+def my_accounts() -> list:  # permission-check: ok the signed-in person's own accounts only
+	"""The balances of the person signed in, for /my-time: the leeway, the hours over kept, those that wait, the last day counted."""
+	from hrms.hr.working_time.company import account_of
+
+	employees = frappe.get_all(
+		"Employee", filters={"user_id": frappe.session.user, "status": "Active"}, pluck="name"
+	)
+	accounts = [account_of(employee) for employee in employees if has_working_time(employee)]
+	return [account for account in accounts if account and account["until"]]
 
 
 @frappe.whitelist()
