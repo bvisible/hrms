@@ -13,11 +13,11 @@ on:
       - 'crowdin.yml'
       - '.mergify.yml'
       - '**.vue'
-  schedule:
-    # Run everday at midnight UTC / 5:30 IST
-    - cron: "0 0 * * *"
+  # //// Neoffice — upstream also plays this every night (cron "0 0 * * *"). Removed on version-16: « Tests on Frappe 16 »
+  # //// (tests-16.yml) plays the same test files on each push and at night, on the apps our instances run. The only thing this
+  # //// one adds is the app `lending`, which is on none of them.
   # //// Neoffice — added so that a run can be asked for on a given commit and read to its end (upstream runs it nightly and on
-  # //// pull requests only); a pushed commit is not tested by this workflow, its verdict is the one of "Tests".
+  # //// pull requests only); a pushed commit is not tested by this workflow, its verdict is the one of "Tests on Frappe 16".
   workflow_dispatch:
 env:
     HR_BRANCH: ${{ github.base_ref || github.ref_name }}
@@ -122,8 +122,14 @@ jobs:
           PAYMENTS_REPO: https://github.com/bvisible/payments
           PAYMENTS_BRANCH: version-16
 
+      # //// Neoffice — `allow_tests` added: our erpnext makes the test data (company, genders, fiscal years) only on a site that
+      # //// says it is made for tests (erpnext/tests/utils.py, make_test_data), so that no suite writes on a live instance.
+      # //// Upstream's test site does not say it: the night of 30.12.2026 played without a company, a gender nor a fiscal year.
       - name: Run Tests
-        run: cd ~/frappe-bench/ && bench --site test_site run-parallel-tests --app hrms --total-builds ${{ strategy.job-total }} --build-number ${{ matrix.container }} --lightmode
+        run: |
+          cd ~/frappe-bench/
+          bench --site test_site set-config allow_tests true --parse
+          bench --site test_site run-parallel-tests --app hrms --total-builds ${{ strategy.job-total }} --build-number ${{ matrix.container }} --lightmode
         env:
           TYPE: server
           CAPTURE_COVERAGE: ${{ github.event_name != 'pull_request' }}
