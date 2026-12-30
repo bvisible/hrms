@@ -86,14 +86,23 @@ class TestWhatIsWrongIsSaidAtOnce(SiteSafeTestCase):
 class TestTheAccountIsMadeWithTheRecord(SiteSafeTestCase):
 	"""Every employee has an account (asked on 30.12.2026). The account is the Neoffice theme's: nothing to prove without it."""
 
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		if "neoffice_theme" in frappe.get_installed_apps():
+			from neoffice_theme.tests.account_fixtures import the_access_templates_are_offered
+
+			# Here and not in setUp: a site only installed gets its columns from this, and setUp disarms the commits a
+			# change of the tables needs.
+			the_access_templates_are_offered()
+			frappe.db.commit()
+
 	def setUp(self):
 		super().setUp()
 		if "neoffice_theme" not in frappe.get_installed_apps():
 			self.skipTest("the account is given by neoffice_theme")
 		from neoffice_theme import employee_account
-		from neoffice_theme.tests.account_fixtures import the_access_templates_are_offered
 
-		the_access_templates_are_offered()
 		# The places of the subscription are the site's own: this is about the two being made together.
 		seats = patch.object(employee_account, "seat_state", lambda: None)
 		seats.start()
