@@ -31739,3 +31739,13 @@ msgstr "Jour de la semaine inconnu."
 msgctxt "Canton"
 msgid "Zug"
 msgstr "Zoug"
+
+#. Label of the ch_holiday_choices (Small Text) field in DocType 'Holiday List'
+#: hrms/regional/switzerland/setup.py
+msgid "Chosen public holidays"
+msgstr "Jours fériés choisis"
+
+#. Label of the ch_public_holiday (Check) field in DocType 'Holiday'
+#: hrms/regional/switzerland/setup.py
+msgid "Also a public holiday"
+msgstr "Aussi jour férié"
