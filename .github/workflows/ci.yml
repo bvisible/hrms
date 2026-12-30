@@ -128,7 +128,7 @@ jobs:
       - name: Run Tests
         run: |
           cd ~/frappe-bench/
-          bench --site test_site set-config allow_tests true --parse
+          bench --site test_site set-config allow_tests 1 --parse
           bench --site test_site run-parallel-tests --app hrms --total-builds ${{ strategy.job-total }} --build-number ${{ matrix.container }} --lightmode
         env:
           TYPE: server
