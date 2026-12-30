@@ -528,3 +528,10 @@ are read by whoever may write it. Marked in place, same lines as in version-15. 
 
 **Migration**: `hrms.patches.v16_0.restrict_employee_ctc`; `Salary Structure Assignment.employee_promotion` and the salary fields
 of Employee Promotion.
+
+## The French of the months, 2026-12-30
+
+`hrms/locale/fr.po` — upstream says « Mai » for both « Mar » and « May ». Two reports of ERPNext (Sales Analytics, Stock Analytics)
+use the translated month as the key of a column: March and May were added together and shown twice, and the total was too high. The
+twelve abbreviations are changed in place (janv., févr., mars, avr., mai, juin, juil., août, sept., oct., nov., déc.). They must
+stay different from one another: check them after each merge of upstream. Can go when upstream says « mars ».

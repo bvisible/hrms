@@ -1159,7 +1159,7 @@ msgstr "Approbateurs"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:39
 #: hrms/public/js/salary_slip_deductions_report_filters.js:22
 msgid "Apr"
-msgstr "avr"
+msgstr "avr."
 
 #: frontend/src/components/FileUploaderView.vue:53
 msgid "Are you sure you want to delete the attachment"
@@ -1451,7 +1451,7 @@ msgstr "Nombre de tritions"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:43
 #: hrms/public/js/salary_slip_deductions_report_filters.js:26
 msgid "Aug"
-msgstr "Août"
+msgstr "août"
 
 #. Label of the auto_attendance_settings_section (Section Break) field in
 #. DocType 'Shift Type'
@@ -2386,7 +2386,7 @@ msgstr "Numéro de débit du compte"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:47
 #: hrms/public/js/salary_slip_deductions_report_filters.js:30
 msgid "Dec"
-msgstr "déc"
+msgstr "déc."
 
 #: hrms/hr/report/employee_exits/employee_exits.py:193
 msgid "Decision Pending"
@@ -3986,7 +3986,7 @@ msgstr "Échec de l'allocation automatique des congés acquis"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:37
 #: hrms/public/js/salary_slip_deductions_report_filters.js:20
 msgid "Feb"
-msgstr "fév"
+msgstr "févr."
 
 #: hrms/hr/report/appraisal_overview/appraisal_overview.py:48
 msgid "Feedback Count"
@@ -5379,7 +5379,7 @@ msgstr "Est taxable"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:36
 #: hrms/public/js/salary_slip_deductions_report_filters.js:19
 msgid "Jan"
-msgstr "Janvier"
+msgstr "janv."
 
 #. Label of the job_applicant (Link) field in DocType 'Appointment Letter'
 #. Label of the job_applicant (Link) field in DocType 'Employee Onboarding'
@@ -5539,7 +5539,7 @@ msgstr "Date d'Inscription"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:42
 #: hrms/public/js/salary_slip_deductions_report_filters.js:25
 msgid "July"
-msgstr "juillet"
+msgstr "juil."
 
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:41
 #: hrms/public/js/salary_slip_deductions_report_filters.js:24
@@ -6223,7 +6223,7 @@ msgstr "Manuellement"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:38
 #: hrms/public/js/salary_slip_deductions_report_filters.js:21
 msgid "Mar"
-msgstr "Mai"
+msgstr "mars"
 
 #: hrms/hr/doctype/attendance/attendance_list.js:17
 #: hrms/hr/doctype/attendance/attendance_list.js:25
@@ -6418,7 +6418,7 @@ msgstr "La durée maximale autorisée pour le type de congé {0} est {1}"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:40
 #: hrms/public/js/salary_slip_deductions_report_filters.js:23
 msgid "May"
-msgstr "Mai"
+msgstr "mai"
 
 #. Label of the meal_preference (Select) field in DocType 'Travel Itinerary'
 #: hrms/hr/doctype/travel_itinerary/travel_itinerary.json
@@ -6896,7 +6896,7 @@ msgstr "Notifier les utilisateurs par email"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:46
 #: hrms/public/js/salary_slip_deductions_report_filters.js:29
 msgid "Nov"
-msgstr "nov"
+msgstr "nov."
 
 #. Label of the number_of_employees (Int) field in DocType 'Payroll Entry'
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.json
@@ -6948,7 +6948,7 @@ msgstr "Note Moyenne obtenue"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:45
 #: hrms/public/js/salary_slip_deductions_report_filters.js:28
 msgid "Oct"
-msgstr "oct"
+msgstr "oct."
 
 #. Label of the odometer_reading (Section Break) field in DocType 'Vehicle Log'
 #: hrms/hr/doctype/vehicle_log/vehicle_log.json
@@ -9147,7 +9147,7 @@ msgstr "Envoyé avec succès : {0}"
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:44
 #: hrms/public/js/salary_slip_deductions_report_filters.js:27
 msgid "Sep"
-msgstr "SEP"
+msgstr "sept."
 
 #. Label of the table_for_activity (Section Break) field in DocType 'Employee
 #. Separation'
