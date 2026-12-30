@@ -231,6 +231,22 @@ class TestTheHoursOfACompany(FrappeTestCase):
 			frappe.db.get_value("Working Time Week", week.name, "approved_by"), "the same hours stay accepted"
 		)
 
+	def test_a_week_counted_twice_at_the_same_moment_is_written_once(self):
+		employee = self.employee()
+		self.choose()
+		week = self.a_week(employee)
+		read, asked = frappe.db.get_value, {"employee": employee, "monday": self.monday}
+
+		def not_there_yet(doctype, filters=None, *args, **kwargs):
+			unseen = doctype == "Working Time Week" and filters == asked and not args and not kwargs
+			return None if unseen else read(doctype, filters, *args, **kwargs)
+
+		frappe.clear_messages()
+		with patch.object(frappe.db, "get_value", side_effect=not_there_yet):
+			self.assertEqual(record_week(employee, self.monday), week)
+		self.assertEqual(frappe.db.count("Working Time Week", asked), 1)
+		self.assertFalse(frappe.get_message_log(), "nobody is told that it « already exists »")
+
 	def test_paid_the_hours_over_reach_the_pay_with_their_rate(self):
 		employee = self.employee()
 		self.choose(overtime=rules.PAID, overtime_percent=30, approval=0)

@@ -49,7 +49,21 @@ def record_week(employee: str, day, replan_from=None) -> str | None:
 		return None
 	if not name and week.days and all(one.get("out") for one in week.days):
 		return None  # the company did not count these days: there is nothing to keep
-	doc = frappe.get_doc(WEEK_DOCTYPE, name) if name else frappe.new_doc(WEEK_DOCTYPE)
+	if name:
+		return _written(frappe.get_doc(WEEK_DOCTYPE, name), week, employee, monday).save().name
+	doc = _written(frappe.new_doc(WEEK_DOCTYPE), week, employee, monday)
+	try:
+		return doc.insert().name
+	except frappe.DuplicateEntryError:
+		# somebody counted this week at the same moment (the job of the whole company, another page): theirs is there, and
+		# the reading above could not see it; it takes these figures
+		frappe.clear_last_message()
+		held = frappe.get_doc(WEEK_DOCTYPE, doc.name, for_update=True)
+		return _written(held, week, employee, monday).save().name
+
+
+def _written(doc, week, employee: str, monday):
+	"""The document of a week with the figures just computed."""
 	# with a work schedule the week grows day by day: only other hours over withdraw an approval
 	watched = FIGURES if week.flex is None else ("over",)
 	changed = any(abs(flt(doc.get(field)) - flt(getattr(week, field))) > 0.004 for field in watched)
@@ -71,8 +85,7 @@ def record_week(employee: str, day, replan_from=None) -> str | None:
 	doc.compensatory_days = rest.compensatory
 	doc.computed_on = now_datetime()
 	doc.flags.ignore_permissions = True
-	doc.save() if name else doc.insert()
-	return doc.name
+	return doc
 
 
 @frappe.whitelist(methods=["POST"])
