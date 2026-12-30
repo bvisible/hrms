@@ -216,6 +216,10 @@ class TestTheCompanyList(HolidaysCase):
 		).insert(ignore_permissions=True)
 		frappe.db.set_value("Company", company, "default_holiday_list", previous.name)
 		frappe.db.set_value("Swiss Social Insurance Config", config, "holiday_list", None)
+		# A list the company already has keeps its years: the one this test reads starts from nothing
+		there = public_holidays.holiday_list_name(company, "VS")
+		if frappe.db.exists("Holiday List", there):
+			frappe.delete_doc("Holiday List", there, force=True)
 		followers = frappe.get_all("Employee", filters={"company": company, "status": "Active"}, pluck="name")
 		if len(followers) < 2:
 			self.skipTest("the company needs two active employees")

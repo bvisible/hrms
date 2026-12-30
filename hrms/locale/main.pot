@@ -24619,3 +24619,12 @@ msgstr ""
 #: hrms/regional/switzerland/public_holidays.py
 msgid "Tick « Do not add the next year by itself » to stop this."
 msgstr ""
+
+msgid "Public holidays — {0}"
+msgstr ""
+
+msgid "You may not change the public holidays of this employee."
+msgstr ""
+
+msgid "Add this canton to the company first, on the page of the public holidays."
+msgstr ""

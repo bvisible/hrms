@@ -25,7 +25,8 @@ the two were shared.
 
 Since 30.12.2026 the page « Working hours and public holidays » sets the same list without the payroll (company_holidays.py):
 the canton and the choice are then read on the list itself (its region, CHOICES), and a public holiday that falls on a weekly
-day off is marked (PUBLIC_MARK), for whoever works that day of the week.
+day off is marked (PUBLIC_MARK), for whoever works that day of the week. A company may follow several cantons: their days are put
+together in one list, a day two of them share written once; CHOICES names the cantons, the region of the list is the first.
 
 Any other list somebody is planned against (a company's default, an employee's) gets its next year
 too, from a daily job, six months before it ends: its days of the week and the legal holidays it
@@ -150,24 +151,45 @@ def local_holidays(canton, year, language=None, entries=None):
 
 
 def _choices(value):
+	"""What was chosen: the legal days worked, the local ones closed, by name; the cantons when there are several; and, for the
+	list of the people of some of them only, the company's list it is made from (``of``)."""
 	if isinstance(value, str):
 		value = json.loads(value or "{}")
 	value = value or {}
-	return {"legal_off": list(value.get("legal_off") or []), "local_on": list(value.get("local_on") or [])}
+	out = {"legal_off": list(value.get("legal_off") or []), "local_on": list(value.get("local_on") or [])}
+	for key in ("cantons", "of"):
+		if value.get(key):
+			out[key] = value[key]
+	return out
 
 
-def chosen_holidays(canton, year, choices=None, language=None):
+def cantons_followed(doc):
+	"""The cantons a list was written for, the first being its region; none for a list of another country or typed by hand."""
+	if not doc or doc.get("country") != "CH":
+		return []
+	return _choices(doc.get(CHOICES)).get("cantons") or ([doc.subdivision] if doc.get("subdivision") else [])
+
+
+def _cantons(value):
+	return [value] if isinstance(value, str) else list(dict.fromkeys(value))
+
+
+def chosen_holidays(canton, year, choices=None, language=None, entries=None):
 	"""{date: name} of the public holidays the company closes, and whether the provider was read.
 
 	The legal ones unless unticked (``legal_off``), the local ones only when ticked (``local_on``),
-	both by name.
+	both by name. Several cantons: the days of each, one they share only once.
 	"""
 	choices = _choices(choices)
-	legal = legal_holidays(canton, year, language)
-	local = local_holidays(canton, year, language)
-	days = {day: name for day, name in legal.items() if name not in choices["legal_off"]}
-	days.update({day: name for day, name in (local or {}).items() if name in choices["local_on"]})
-	return days, local is not None
+	days, read = {}, True
+	for one in _cantons(canton):
+		legal = legal_holidays(one, year, language)
+		local = local_holidays(one, year, language, entries)
+		read = read and local is not None
+		found = {day: name for day, name in legal.items() if name not in choices["legal_off"]}
+		found.update({day: name for day, name in (local or {}).items() if name in choices["local_on"]})
+		days = {**found, **days}
+	return days, read
 
 
 @frappe.whitelist()
@@ -206,7 +228,7 @@ def holiday_list_name(company, canton):
 	return _("Public holidays {0} — {1}").format(canton, company)
 
 
-def sync_holiday_list(list_name, canton, years, choices=None, weekly=None):
+def sync_holiday_list(list_name, canton, years, choices=None, weekly=None, answers=None):
 	"""Write the weekly days off and the chosen public holidays of ``years`` into the Holiday List.
 
 	The list is created when missing and widened to the years. Within the years, a row this
@@ -214,8 +236,11 @@ def sync_holiday_list(list_name, canton, years, choices=None, weekly=None):
 	holiday unticked since goes away, and so do those of the canton the list followed before. Any
 	other row was typed by hand and stays. A year whose provider could not be read keeps its
 	non-legal rows as they were. ``weekly``: the days of the week the list closes (Monday is 0);
-	without it, those of a list this function wrote before, else Saturday and Sunday.
+	without it, those of a list this function wrote before, else Saturday and Sunday. ``canton``:
+	one, or several. ``answers``: {year: the provider's answer, None when it was silent}, when the
+	caller read it already; each year is asked once.
 	"""
+	cantons = _cantons(canton)
 	years = sorted({int(year) for year in years})
 	first, last = datetime.date(years[0], 1, 1), datetime.date(years[-1], 12, 31)
 	if frappe.db.exists("Holiday List", list_name):
@@ -225,33 +250,36 @@ def sync_holiday_list(list_name, canton, years, choices=None, weekly=None):
 		doc.holiday_list_name = list_name
 	if weekly is None:
 		weekly = (weekly_days(doc) if doc.get(CHOICES) else None) or {weekday for weekday, _label in WEEKEND}
-	before = doc.get("subdivision") if doc.get("country") == "CH" else None
-	doc.country, doc.subdivision = "CH", canton
+	before = set(cantons_followed(doc)) - set(cantons)
+	doc.country, doc.subdivision = "CH", cantons[0]
+	choices = {**_choices(choices), "cantons": cantons}
+	if len(cantons) == 1:
+		del choices["cantons"]
 	if doc.meta.has_field(CHOICES):
-		doc.set(CHOICES, json.dumps(_choices(choices)))
+		doc.set(CHOICES, json.dumps(choices))
 	doc.from_date = min(getdate(doc.from_date), first) if doc.get("from_date") else first
 	doc.to_date = max(getdate(doc.to_date), last) if doc.get("to_date") else last
 	doc.weekly_off = "Sunday"
 
 	language = _language()
 	written, owned, unread = {}, set(), set()
+	answers = {} if answers is None else answers
 	for year in years:
-		chosen, provider_read = chosen_holidays(canton, year, choices)
-		legal = legal_holidays(canton, year)
-		owned.update(legal)
-		if before and before != canton:
-			owned.update(legal_holidays(before, year))
-			owned.update(local_holidays(before, year) or {})
-		if provider_read:
-			owned.update(local_holidays(canton, year) or {})
-		else:
+		if year not in answers:
+			answers[year] = _provider_entries(year, language.upper())
+		if answers[year] is None:
 			unread.add(year)
+		# A silent provider is not asked again for each canton: no local day is known for sure
+		entries = answers[year] or []
+		chosen, _read = chosen_holidays(cantons, year, choices, entries=entries)
+		for one in [*cantons, *before]:
+			owned.update(legal_holidays(one, year))
+			owned.update(local_holidays(one, year, entries=entries))
 		written.update({day: (name, 0, 0) for day, name in chosen.items()})
-		public = {
-			day: name
-			for day, name in {**every_legal_holiday(canton, year), **chosen}.items()
-			if name not in _choices(choices)["legal_off"]
+		legal = {
+			day: name for one in reversed(cantons) for day, name in every_legal_holiday(one, year).items()
 		}
+		public = {day: name for day, name in {**legal, **chosen}.items() if name not in choices["legal_off"]}
 		day = datetime.date(year, 1, 1)
 		while day.year == year:
 			if day.weekday() in weekly:
@@ -354,7 +382,8 @@ def apply_company_holidays(company, config, canton, choices, assign=True):
 	year = getdate(nowdate()).year
 	current = frappe.db.get_value("Swiss Social Insurance Config", config, "holiday_list")
 	name = current or holiday_list_name(company, canton)
-	result = sync_holiday_list(name, canton, [year, year + 1], choices)
+	cantons, choices = _with_the_other_cantons(name, canton, choices, year)
+	result = sync_holiday_list(name, cantons, [year, year + 1], choices)
 	frappe.db.set_value(
 		"Swiss Social Insurance Config",
 		config,
@@ -365,6 +394,21 @@ def apply_company_holidays(company, config, canton, choices, assign=True):
 		previous = frappe.db.get_value("Company", company, "default_holiday_list")
 		result["employees"] = follow_as_a_company(company, result["holiday_list"], previous)
 	return result
+
+
+def _with_the_other_cantons(name, canton, choices, year):
+	"""The payroll's setup shows one canton. Where the company's list follows others too (company_holidays.py), they stay, with what
+	was chosen for the days the setup did not show."""
+	choices = _choices(choices)
+	doc = frappe.get_doc("Holiday List", name) if frappe.db.exists("Holiday List", name) else None
+	followed = cantons_followed(doc)
+	if len(followed) < 2 or canton not in followed:
+		return [canton], choices
+	shown = {*every_legal_holiday(canton, year).values(), *(local_holidays(canton, year) or {}).values()}
+	before = _choices(doc.get(CHOICES))
+	for key in ("legal_off", "local_on"):
+		choices[key] += [one for one in before[key] if one not in shown and one not in choices[key]]
+	return followed, choices
 
 
 def follow_as_a_company(company, name, previous=None):
@@ -415,7 +459,9 @@ def _lists_with_their_choice():
 	if frappe.db.has_column("Holiday List", OPT_OUT):
 		filters[OPT_OUT] = 0
 	rows = frappe.get_all("Holiday List", filters=filters, fields=["name", "subdivision", CHOICES])
-	return {row.name: (row.subdivision, row[CHOICES]) for row in rows}
+	return {
+		row.name: (_choices(row[CHOICES]).get("cantons") or row.subdivision, row[CHOICES]) for row in rows
+	}
 
 
 # //// Neoffice — added (05.12.2026): every list somebody is planned against reaches ahead, not only the
