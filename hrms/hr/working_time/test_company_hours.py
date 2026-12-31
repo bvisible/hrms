@@ -323,6 +323,14 @@ class TestTheHoursOfACompany(FrappeTestCase):
 		self.assertEqual((account["stopped"], account["account"]["over"]), (said["stopped"], 1.5))
 		self.assertFalse(account["company_counts"])
 
+	def test_stopped_before_its_first_day_nothing_was_counted(self):
+		self.choose(since=str(add_days(getdate(), 5)))
+		with as_role(self.hr):
+			said = house.save(COMPANY, {"on": 0})
+			self.assertEqual((said["on"], said["stopped"]), (0, None), "no « counted until yesterday »")
+			again = house.save(COMPANY, {**said, "on": 1, "since": str(add_days(getdate(), 9))})
+		self.assertEqual((again["on"], again["since"]), (1, str(add_days(getdate(), 9))))
+
 	def test_begun_again_the_days_between_owe_nothing_and_the_choices_are_those_left(self):
 		employee = self.employee()
 		self.choose(overtime_percent=30, approval=0)

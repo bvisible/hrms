@@ -118,8 +118,10 @@ def _article(one) -> str:
 
 
 def _last_day_counted(days: Counting) -> str | None:
-	"""The last day a company that stopped counted, None for one that counts."""
-	return str(add_days(days.stopped, -1)) if days.stopped else None
+	"""The last day a company that stopped counted, None for one that counts and for one that stopped before its first day."""
+	if not days.stopped or (days.since and days.stopped <= days.since):
+		return None
+	return str(add_days(days.stopped, -1))
 
 
 def _choices(name: str) -> dict:
