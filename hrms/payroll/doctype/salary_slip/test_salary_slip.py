@@ -910,7 +910,8 @@ class TestSalarySlip(HRMSTestSuite):
 			status="Active",
 			company="_Test Company",
 		)
-		year_start, year_end = get_year_start(getdate()), get_year_ending(getdate())
+		# //// Neoffice — from last month's year: on 1 January, upstream's two assignments start the same day and are refused
+		year_start, year_end = get_year_start(add_months(getdate(), -1)), get_year_ending(getdate())
 		sunday_off_list = make_holiday_list("Test Slip Period Sunday Off", year_start, year_end)
 		no_off_list = make_holiday_list(
 			"Test Slip Period No Off", year_start, year_end, add_weekly_offs=False

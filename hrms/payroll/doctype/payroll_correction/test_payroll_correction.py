@@ -81,11 +81,15 @@ class TestPayrollCorrection(HRMSTestSuite):
 		earning_arrears = {row.salary_component: row.amount for row in payroll_correction_doc.earning_arrears}
 		accrual_arrears = {row.salary_component: row.amount for row in payroll_correction_doc.accrual_arrears}
 
-		basic_salary_arrear = flt((65000 / 27) * 1, 2)
+		# //// Neoffice — the days of that month but its Sundays. Upstream writes 27, the figure of January 2026; 2027 has 26.
+		first_day = payroll_period.start_date
+		days_in_month = calendar.monthrange(first_day.year, first_day.month)[1]
+		working_days = sum(add_days(first_day, day).weekday() != 6 for day in range(days_in_month))
+		basic_salary_arrear = flt((65000 / working_days) * 1, 2)
 		self.assertIn("Basic Salary", earning_arrears)
 		self.assertEqual(earning_arrears["Basic Salary"], basic_salary_arrear)
 
-		mediclaim_allowance_arrear = flt((24000 / 12 / 27) * 1, 2)
+		mediclaim_allowance_arrear = flt((24000 / 12 / working_days) * 1, 2)  # //// Neoffice — 27 there too
 		self.assertIn("Mediclaim Allowance", accrual_arrears)
 		self.assertEqual(accrual_arrears["Mediclaim Allowance"], mediclaim_allowance_arrear)
 

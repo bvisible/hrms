@@ -455,8 +455,10 @@ def create_payroll_period(**args):
 			doctype="Payroll Period",
 			name=name,
 			company=args.company or "_Test Company",
-			start_date=args.start_date or date(date.today().year, 1, 1),
-			end_date=args.end_date or date(date.today().year, 12, 31),
+			# //// Neoffice — the site's year, as in every test that asks for this period. Upstream reads the server's
+			# //// (`date.today()`): on 31 December, a site ahead of its server is in the new year and the period is last year's.
+			start_date=args.start_date or date(getdate().year, 1, 1),
+			end_date=args.end_date or date(getdate().year, 12, 31),
 		).insert()
 		return payroll_period
 	else:

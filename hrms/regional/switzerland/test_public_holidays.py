@@ -426,14 +426,15 @@ class TestTheListChosenOnTheFile(FrappeTestCase):
 
 	def setUp(self):
 		self.addCleanup(frappe.db.rollback)
-		year = getdate().year
+		# Of last year on: a list that starts in February is not read yet in January
+		year = getdate().year - 1
 		self.lists = [
 			frappe.get_doc(
 				{
 					"doctype": "Holiday List",
 					"holiday_list_name": f"_Test Chosen {letter}",
 					"from_date": f"{year}-{month}-01",
-					"to_date": f"{year + 1}-12-31",
+					"to_date": f"{year + 2}-12-31",
 				}
 			)
 			.insert(ignore_permissions=True)

@@ -30,13 +30,18 @@ from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import
 	assign_holiday_list,
 	create_holiday_list_assignment,
 )
+from hrms.payroll.doctype.salary_slip.test_salary_slip import make_holiday_list  # //// Neoffice — for setUp
 from hrms.tests.test_utils import get_first_sunday
 from hrms.tests.utils import HRMSTestSuite, make_company_restricted_user, make_user
 
 
 class TestAttendance(HRMSTestSuite):
 	def setUp(self):
-		self.holiday_list = "Salary Slip Test Holiday List"
+		# //// Neoffice — the list reaches last month, whose first Sunday these tests read: the suite's list holds this year alone,
+		# //// so in January there was no Sunday to find.
+		self.holiday_list = make_holiday_list(
+			from_date=get_year_start(add_months(getdate(), -1)), to_date=get_year_ending(getdate())
+		)
 
 	def test_duplicate_attendance(self):
 		employee = make_employee("test_duplicate_attendance@example.com", company="_Test Company")
