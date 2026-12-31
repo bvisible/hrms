@@ -23,7 +23,19 @@
 			</div>
 		</router-link>
 	</div>
-	<EmptyState :message="__('You have no advances')" v-else />
+	<!-- //// Neoffice — upstream offers « Request an Advance » under a list that holds one already: whoever has none, the person who needs it, read
+	     « You have no advances » and found no way to ask. The same button stands here. -->
+	<div v-else class="flex flex-col items-center">
+		<EmptyState :message="__('You have no advances')" />
+		<router-link
+			:to="{ name: 'EmployeeAdvanceFormView' }"
+			v-slot="{ navigate }"
+		>
+			<Button @click="navigate" variant="subtle" class="w-full py-5 text-base">
+				{{ __("Request an Advance") }}
+			</Button>
+		</router-link>
+	</div>
 </template>
 
 <script setup>
