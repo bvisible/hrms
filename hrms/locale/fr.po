@@ -31887,3 +31887,7 @@ msgstr "Semaine recomptée"
 
 msgid "counted until {0}"
 msgstr "compté jusqu'au {0}"
+
+#: hrms/hr/page/working_time/working_time.js
+msgid "Open the labour agreements"
+msgstr "Ouvrir les conventions"

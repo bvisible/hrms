@@ -80,7 +80,22 @@ class WorkingTimeScreen {
 		</div>`;
 	}
 
+	// //// Neoffice — nobody is tied to an agreement: whoever keeps the agreements opens them from here (the people are tied on their screen)
+	nobody_tied() {
+		const door = frappe.model.can_write("Labour Agreement")
+			? `<div class="mt-3"><button type="button" class="btn btn-default btn-sm" data-ltw-agreements>${__(
+					"Open the labour agreements",
+			  )}</button></div>`
+			: "";
+		return `<div class="ltw-empty">${__(
+			"No active employee is tied to a labour agreement: tie them on the agreement's screen.",
+		)}${door}</div>`;
+	}
+
 	bind_team_tabs() {
+		this.$body
+			.find("[data-ltw-agreements]")
+			.on("click", () => frappe.set_route("List", "Labour Agreement"));
 		this.$body.find("[data-ltw-team]").on("click", (event) => {
 			const tab = $(event.currentTarget).attr("data-ltw-team");
 			frappe.set_route(
@@ -209,9 +224,7 @@ class WorkingTimeScreen {
 				</a>`;
 			})
 			.join("");
-		const empty = `<div class="ltw-empty">${__(
-			"No active employee is tied to a labour agreement: tie them on the agreement's screen.",
-		)}</div>`;
+		const empty = this.nobody_tied();
 		this.$body.html(`
 			${this.team_tabs()}
 			${this.waiting_html(view.waiting || [])}
@@ -333,12 +346,7 @@ class WorkingTimeScreen {
 			</div></div>
 			${this.minimum_html(minimum)}
 			<div class="ltw-split">
-				<div class="ltw-people">${
-					rows ||
-					`<div class="ltw-empty">${__(
-						"No active employee is tied to a labour agreement: tie them on the agreement's screen.",
-					)}</div>`
-				}</div>
+				<div class="ltw-people">${rows || this.nobody_tied()}</div>
 				<div class="ltw-paper">${
 					selected
 						? await this.statement_html(selected)

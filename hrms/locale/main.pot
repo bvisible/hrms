@@ -24938,3 +24938,7 @@ msgstr ""
 
 msgid "counted until {0}"
 msgstr ""
+
+#: hrms/hr/page/working_time/working_time.js
+msgid "Open the labour agreements"
+msgstr ""
