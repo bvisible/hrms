@@ -453,7 +453,7 @@ msgstr "Le montant cumulé {0} est inférieur au montant versé {1} pour l'avant
 
 #: hrms/hr/doctype/attendance_request/attendance_warnings.html:8
 msgid "Action on Submission"
-msgstr "Action lors de la soumission"
+msgstr "Action lors de la validation"
 
 #. Label of the activity_name (Data) field in DocType 'Employee Boarding
 #. Activity'
@@ -600,7 +600,7 @@ msgstr "Avance"
 
 #: hrms/hr/doctype/employee_advance/employee_advance.py:44
 msgid "Advance Account is mandatory. Please set the <a href=\"/app/company/{0}#default_employee_advance_account\" target=\"_blank\">Default Employee Advance Account</a> in the Company record {0} and submit this document."
-msgstr "Le compte d'avance est obligatoire. Veuillez définir le <a href=\"/app/company/{0}#default_employee_advance_account\" target=\"_blank\">Compte d'avance employé par défaut</a> dans la fiche société {0} et soumettre ce document."
+msgstr "Le compte d'avance est obligatoire. Veuillez définir le <a href=\"/app/company/{0}#default_employee_advance_account\" target=\"_blank\">Compte d'avance employé par défaut</a> dans la fiche société {0} et valider ce document."
 
 #: hrms/hr/doctype/employee_advance/employee_advance.py:79
 msgid "Advance Account {} currency should be same as Salary Currency of Employee {}. Please select same currency Advance Account"
@@ -638,7 +638,7 @@ msgstr "Tous les emplois"
 
 #: hrms/hr/doctype/full_and_final_statement/full_and_final_statement.py:70
 msgid "All allocated assets should be returned before submission"
-msgstr "Tous les actifs alloués doivent être retournés avant leur soumission"
+msgstr "Tous les actifs alloués doivent être retournés avant leur validation"
 
 #: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:48
 msgid "All the mandatory tasks for employee creation are not completed yet."
@@ -1402,7 +1402,7 @@ msgstr "La présence de l'employé {0} est déjà marquée pour les dates suivan
 
 #: hrms/hr/doctype/attendance_request/attendance_warnings.html:2
 msgid "Attendance for the following dates will be skipped/overwritten on submission"
-msgstr "La présence pour les dates suivantes sera ignorée/écrasée lors de la soumission"
+msgstr "La présence pour les dates suivantes sera ignorée/écrasée lors de la validation"
 
 #: hrms/hr/doctype/attendance/attendance_list.js:102
 msgid "Attendance from {0} to {1} has already been marked for the Employee {2}"
@@ -1422,11 +1422,11 @@ msgstr "Présence marquée avec succès"
 
 #: hrms/hr/doctype/attendance_request/attendance_request.py:140
 msgid "Attendance not submitted for {0} as it is a Holiday."
-msgstr "Présence de {0} non soumise car il s'agit d'un jour férié."
+msgstr "Présence de {0} non validée car il s'agit d'un jour férié."
 
 #: hrms/hr/doctype/attendance_request/attendance_request.py:149
 msgid "Attendance not submitted for {0} as {1} is on leave."
-msgstr "Participation non soumise pour {0} car {1} est en congé."
+msgstr "Participation non validée pour {0} car {1} est en congé."
 
 #. Description of the 'Process Attendance After' (Date) field in DocType 'Shift
 #. Type'
@@ -1798,11 +1798,11 @@ msgstr "Impossible de marquer la présence d'un employé inactif {0}"
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:72
 msgid "Cannot submit. Attendance is not marked for some employees."
-msgstr "Impossible de soumettre. La présence n'est pas marquée pour certains employés."
+msgstr "Impossible de valider. La présence n'est pas marquée pour certains employés."
 
 #: hrms/hr/doctype/leave_allocation/leave_allocation.py:140
 msgid "Cannot update allocation for {0} after submission"
-msgstr "Impossible de mettre à jour l'allocation pour {0} après la soumission"
+msgstr "Impossible de mettre à jour l'allocation pour {0} après la validation"
 
 #: hrms/hr/doctype/goal/goal_list.js:101
 msgid "Cannot update status of Goal groups"
@@ -2092,7 +2092,7 @@ msgstr "Copie de l'invitation / annonce"
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1600
 msgid "Could not submit some Salary Slips: {}"
-msgstr "Impossible de soumettre quelques fiches de salaire : {}"
+msgstr "Impossible de valider certaines fiches de salaire : {}"
 
 #: hrms/hr/doctype/goal/goal_tree.js:292
 msgid "Could not update Goal"
@@ -3109,7 +3109,7 @@ msgstr "Détails de la promotion des employés"
 
 #: hrms/hr/doctype/employee_promotion/employee_promotion.py:20
 msgid "Employee Promotion cannot be submitted before Promotion Date"
-msgstr "La promotion des employés ne peut pas être soumise avant la date de la promotion"
+msgstr "La promotion des employés ne peut pas être validée avant la date de la promotion"
 
 #. Name of a DocType
 #: hrms/hr/doctype/employee_property_history/employee_property_history.json
@@ -3262,7 +3262,7 @@ msgstr "Détails de transfert des employés"
 
 #: hrms/hr/doctype/employee_transfer/employee_transfer.py:17
 msgid "Employee Transfer cannot be submitted before Transfer Date"
-msgstr "Le transfert des employés ne peut pas être soumis avant la date de transfert"
+msgstr "Le transfert des employés ne peut pas être validé avant la date de transfert"
 
 #: hrms/hr/doctype/employee_advance/employee_advance.py:69
 #: hrms/hr/doctype/employee_advance/employee_advance.py:139
@@ -3937,7 +3937,7 @@ msgstr "Exportation en cours..."
 
 #: hrms/hr/utils.py:932
 msgid "Failed to create/submit {0} for employees:"
-msgstr "Impossible de créer/soumettre {0} pour les employés:"
+msgstr "Impossible de créer/valider {0} pour les employés:"
 
 #: hrms/overrides/company.py:36
 msgid "Failed to delete defaults for country {0}."
@@ -3957,7 +3957,7 @@ msgstr "Échec de la configuration des valeurs par défaut pour le pays {0}."
 
 #: hrms/hr/doctype/leave_policy_assignment/leave_policy_assignment.py:464
 msgid "Failed to submit some leave policy assignments:"
-msgstr "Impossible de soumettre des affectations de politique de congés :"
+msgstr "Impossible de valider des affectations de politique de congés :"
 
 #: hrms/hr/doctype/interview/interview.py:208
 msgid "Failed to update the Job Applicant status"
@@ -6803,7 +6803,7 @@ msgstr "Pas de réponse de"
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1586
 msgid "No salary slip found to submit for the above selected criteria OR salary slip already submitted"
-msgstr "Aucune fiche de paie ne peut être soumise pour les critères sélectionnés ci-dessus OU la fiche de paie est déjà soumise"
+msgstr "Aucune fiche de salaire à valider pour les critères sélectionnés ci-dessus OU la fiche de salaire est déjà validée"
 
 #: frontend/src/views/salary_slip/Dashboard.vue:50
 msgid "No salary slips found"
@@ -7019,11 +7019,11 @@ msgstr "Seuls les approbateurs peuvent approuver cette demande."
 
 #: hrms/hr/doctype/exit_interview/exit_interview.py:45
 msgid "Only Completed documents can be submitted"
-msgstr "Seuls les documents complétés peuvent être soumis"
+msgstr "Seuls les documents complétés peuvent être validés"
 
 #: hrms/hr/doctype/employee_grievance/employee_grievance.py:13
 msgid "Only Employee Grievance with status {0} or {1} can be submitted"
-msgstr "Seul le grief de l'employé avec le statut {0} ou {1} peut être soumis"
+msgstr "Seul le grief de l'employé avec le statut {0} ou {1} peut être validé"
 
 #: hrms/hr/doctype/interview/interview.py:325
 msgid "Only Interviewer Are allowed to submit Interview Feedback"
@@ -7036,11 +7036,11 @@ msgstr "Seules les entrevues avec statut effacé ou rejeté peuvent être envoy�
 # //// Neoffice — upstream writes « Appouvée »; a manager reads this sentence when a request still open is submitted
 #: hrms/hr/doctype/leave_application/leave_application.py:104
 msgid "Only Leave Applications with status 'Approved' and 'Rejected' can be submitted"
-msgstr "Seules les Demandes de Congés avec le statut 'Approuvée' ou 'Rejetée' peuvent être soumises"
+msgstr "Seules les Demandes de Congés avec le statut 'Approuvée' ou 'Rejetée' peuvent être validées"
 
 #: hrms/hr/doctype/shift_request/shift_request.py:46
 msgid "Only Shift Request with status 'Approved' and 'Rejected' can be submitted"
-msgstr "Seules les demandes de quart avec le statut «Approuvé» et «Rejeté» peuvent être soumises"
+msgstr "Seules les demandes de quart avec le statut «Approuvé» et «Rejeté» peuvent être validées"
 
 #: hrms/hr/doctype/leave_ledger_entry/leave_ledger_entry.py:33
 msgid "Only expired allocation can be cancelled"
@@ -7194,15 +7194,15 @@ msgstr "Étape du bulletin d'heures supplémentaires"
 
 #: hrms/hr/doctype/overtime_slip/overtime_slip.py:491
 msgid "Overtime Slip Submission Error for {0}"
-msgstr "Erreur de soumission du bulletin d'heures supplémentaires pour {0}"
+msgstr "Erreur de validation du bulletin d'heures supplémentaires pour {0}"
 
 #: hrms/hr/doctype/overtime_slip/overtime_slip.py:502
 msgid "Overtime Slip Submission Failed"
-msgstr "Échec de la soumission du bulletin d'heures supplémentaires"
+msgstr "Échec de la validation du bulletin d'heures supplémentaires"
 
 #: hrms/hr/doctype/overtime_slip/overtime_slip.py:497
 msgid "Overtime Slip Submitted"
-msgstr "Bulletin d'heures supplémentaires soumis"
+msgstr "Bulletin d'heures supplémentaires validé"
 
 #: hrms/hr/doctype/overtime_slip/overtime_slip.py:461
 msgid "Overtime Slip created for {0} employee(s)"
@@ -7214,7 +7214,7 @@ msgstr "La création du bulletin d'heures supplémentaires est en file d'attente
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1271
 msgid "Overtime Slip submission is queued. It may take a few minutes"
-msgstr "La soumission du bulletin d'heures supplémentaires est en file d'attente. Cela peut prendre quelques minutes"
+msgstr "La validation du bulletin d'heures supplémentaires est en file d'attente. Cela peut prendre quelques minutes"
 
 #: hrms/hr/doctype/overtime_slip/overtime_slip.py:48
 msgid "Overtime Slip:{0} has been created between {1} and {2}"
@@ -7226,7 +7226,7 @@ msgstr "Bulletins d'heures supplémentaires créés"
 
 #: hrms/hr/doctype/overtime_slip/overtime_slip.py:495
 msgid "Overtime Slips submitted for {0} employee(s)"
-msgstr "Bulletins d'heures supplémentaires soumis pour {0} employé(s)"
+msgstr "Bulletins d'heures supplémentaires validés pour {0} employé(s)"
 
 #. Label of the overtime_type (Link) field in DocType 'Attendance'
 #. Label of the overtime_type (Link) field in DocType 'Employee Checkin'
@@ -7338,7 +7338,7 @@ msgstr "Payer via le bulletin de salaire"
 
 #: hrms/hr/doctype/expense_claim/expense_claim.py:137
 msgid "Payable Account is mandatory to submit an Expense Claim"
-msgstr "Compte Payable est obligatoire pour soumettre une demande de remboursement"
+msgstr "Compte Payable est obligatoire pour valider une demande de remboursement"
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.js:461
 msgid "Payment Account is mandatory"
@@ -7597,7 +7597,7 @@ msgstr "Annuler définitivement {0}"
 
 #: frontend/src/components/FormView.vue:260
 msgid "Permanently submit {0}"
-msgstr "Soumettre définitivement {0}"
+msgstr "Valider définitivement {0}"
 
 #: hrms/setup.py:394
 msgid "Piecework"
@@ -7860,7 +7860,7 @@ msgstr "Veuillez spécifier {0} et {1} (le cas échéant), pour le calcul correc
 
 #: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.py:157
 msgid "Please submit the {0} before marking the cycle as Completed"
-msgstr "Veuillez soumettre l' {0} avant de marquer le cycle comme terminé"
+msgstr "Veuillez valider l' {0} avant de marquer le cycle comme terminé"
 
 #: hrms/templates/emails/training_event.html:13
 msgid "Please update your status for this training event"
@@ -8788,7 +8788,7 @@ msgstr "Fiche de Paie de l'employé {0} déjà créée pour la feuille de temps 
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:335
 msgid "Salary Slip submission is queued. It may take a few minutes"
-msgstr "La soumission du bulletin de salaire est en file d'attente. Cela peut prendre quelques minutes"
+msgstr "La validation de la fiche de salaire est en file d'attente. Cela peut prendre quelques minutes"
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1525
 msgid "Salary Slip {0} failed for Payroll Entry {1}"
@@ -8811,7 +8811,7 @@ msgstr "Bon de salaire créé"
 #. Label of the salary_slips_submitted (Check) field in DocType 'Payroll Entry'
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.json
 msgid "Salary Slips Submitted"
-msgstr "Slips Slips Soumis"
+msgstr "Fiches de salaire validées"
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1567
 msgid "Salary Slips already exist for employees {}, and will not be processed by this payroll."
@@ -8819,7 +8819,7 @@ msgstr "Les bordereaux de salaire existent déjà pour les employés {}, et ne s
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1592
 msgid "Salary Slips submitted for period from {0} to {1}"
-msgstr "Billets de salaire soumis pour la période de {0} à {1}"
+msgstr "Fiches de salaire validées pour la période de {0} à {1}"
 
 #. Label of the salary_structure (Link) field in DocType 'Arrear'
 #. Label of the salary_structure (Link) field in DocType 'Bulk Salary Structure
@@ -8865,7 +8865,7 @@ msgstr "Grille des Salaires Manquante"
 
 #: hrms/regional/india/utils.py:29
 msgid "Salary Structure must be submitted before submission of {0}"
-msgstr "La structure salariale doit être soumise avant la soumission de {0}"
+msgstr "La structure salariale doit être validée avant la validation de {0}"
 
 #: hrms/hr/doctype/overtime_slip/overtime_slip.py:92
 msgid "Salary Structure not assigned for employee {0} for date {1}"
@@ -9223,7 +9223,7 @@ msgstr "Définir la fréquence des rappels de vacances"
 #. DocType 'Employee Promotion'
 #: hrms/hr/doctype/employee_promotion/employee_promotion.json
 msgid "Set the properties that should be updated in the Employee master on promotion submission"
-msgstr "Définir les propriétés qui doivent être mises à jour dans le maître d'employé lors de la soumission de la promotion"
+msgstr "Définir les propriétés qui doivent être mises à jour dans le maître d'employé lors de la validation de la promotion"
 
 #: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.py:205
 msgid "Set the status to {0} if required."
@@ -9247,7 +9247,7 @@ msgstr "Régler tous les Payables et Recevables avant l'envoi"
 
 #: hrms/hr/utils.py:773
 msgid "Shared document with the user {0} with 'Submit' permission"
-msgstr "Document partagé avec l'utilisateur {0} avec la permission « Soumettre »"
+msgstr "Document partagé avec l'utilisateur {0} avec la permission « Valider »"
 
 #. Name of a Workspace
 #: hrms/hr/workspace/shift_&_attendance/shift_&_attendance.json
@@ -9660,7 +9660,7 @@ msgstr "Les structures ont été assignées avec succès"
 #. Proof Submission'
 #: hrms/payroll/doctype/employee_tax_exemption_proof_submission/employee_tax_exemption_proof_submission.json
 msgid "Submission Date"
-msgstr "Date de soumission"
+msgstr "Date de validation"
 
 #: hrms/hr/doctype/leave_policy_assignment/leave_policy_assignment.py:475
 msgid "Submission Failed"
@@ -9668,7 +9668,7 @@ msgstr "L'envoi a échoué"
 
 #: hrms/hr/doctype/interview_feedback/interview_feedback.py:39
 msgid "Submission of {0} before {1} is not allowed"
-msgstr "La soumission de {0} avant {1} n'est pas autorisée"
+msgstr "La validation de {0} avant {1} n'est pas autorisée"
 
 #: hrms/hr/doctype/interview/interview.js:57
 #: hrms/hr/doctype/interview/interview.js:61
@@ -9678,11 +9678,11 @@ msgstr "Soumettre un commentaire"
 
 #: hrms/hr/doctype/exit_interview/exit_questionnaire_notification_template.html:14
 msgid "Submit Now"
-msgstr "Soumettre maintenant"
+msgstr "Valider maintenant"
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.js:90
 msgid "Submit Overtime Slips"
-msgstr "Soumettre les bulletins d'heures supplémentaires"
+msgstr "Valider les bulletins d'heures supplémentaires"
 
 #: hrms/payroll/doctype/employee_tax_exemption_declaration/employee_tax_exemption_declaration.js:43
 msgid "Submit Proof"
@@ -9694,7 +9694,7 @@ msgstr "Valider la Fiche de Paie"
 
 #: hrms/hr/doctype/leave_application/leave_application.js:108
 msgid "Submit this Leave Application to confirm."
-msgstr "Soumettez cette demande de congé pour confirmer."
+msgstr "Validez cette demande de congé pour confirmer."
 
 #: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:39
 msgid "Submit this to create the Employee record"
@@ -9704,7 +9704,7 @@ msgstr "Valider pour créer la fiche employé"
 #. Slip'
 #: hrms/hr/doctype/overtime_slip/overtime_slip.json
 msgid "Submitted via Payroll Entry"
-msgstr "Soumis via une écriture de paie"
+msgstr "Validé via une écriture de paie"
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.js:430
 msgid "Submitting Salary Slips and creating Journal Entry..."
@@ -10724,7 +10724,7 @@ msgstr "Transactions non réglées"
 
 #: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.py:158
 msgid "Unsubmitted Appraisals"
-msgstr "Évaluations non soumises"
+msgstr "Évaluations non validées"
 
 #: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:251
 msgid "Untracked Hours"
@@ -10986,7 +10986,7 @@ msgstr "Lorsque défini sur « Inactif », les employés avec des équipes activ
 
 #: hrms/hr/doctype/leave_type/leave_type.py:36
 msgid "Whereas allocation for Compensatory Leaves is automatically created or updated on submission of Compensatory Leave Request."
-msgstr "Alors que la répartition des congés compensatoires est automatiquement créée ou mise à jour à la suite de la soumission de la demande de congés compensatoires."
+msgstr "Alors que la répartition des congés compensatoires est automatiquement créée ou mise à jour à la suite de la validation de la demande de congés compensatoires."
 
 #. Label of the qualification_reason (Text Editor) field in DocType 'Employee
 #. Referral'
@@ -11197,7 +11197,7 @@ msgstr "Vous n'avez aucune équipe à venir"
 
 #: hrms/overrides/employee_master.py:83
 msgid "You may add additional details, if any, and submit the offer."
-msgstr "Vous pouvez ajouter des détails supplémentaires, le cas échéant, et soumettre l'offre."
+msgstr "Vous pouvez ajouter des détails supplémentaires, le cas échéant, et valider l'offre."
 
 #: hrms/hr/doctype/employee_checkin/employee_checkin.py:125
 msgid "You must be within {0} meters of your shift location to check in."
@@ -11233,7 +11233,7 @@ msgstr "annulé"
 
 #: hrms/public/js/utils/index.js:131
 msgid "create/submit"
-msgstr "créer/soumettre"
+msgstr "créer/valider"
 
 #: hrms/public/js/utils/index.js:132
 msgid "created"
@@ -11312,7 +11312,7 @@ msgstr "{0} <br> Cette erreur peut être due à un champ manquant ou supprimé."
 
 #: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.py:155
 msgid "{0} Appraisal(s) are not submitted yet"
-msgstr "{0} évaluateur(s) ne sont pas encore soumis"
+msgstr "{0} évaluation(s) ne sont pas encore validées"
 
 #: hrms/public/js/utils/index.js:231
 msgid "{0} Field"
@@ -11411,7 +11411,7 @@ msgstr "{0} congés ont été attribués manuellement par {1} le {2}"
 #: hrms/hr/doctype/training_feedback/training_feedback.py:14
 #: hrms/hr/doctype/training_result/training_result.py:16
 msgid "{0} must be submitted"
-msgstr "{0} doit être soumis"
+msgstr "{0} doit être validé"
 
 #: hrms/hr/doctype/goal/goal.py:194
 msgid "{0} of {1} Completed"
@@ -12065,7 +12065,10 @@ msgid ""
 "<h3>Salary Structure Assignment</h3>\n"
 "\n"
 "Link each employee to the salary structure with their base salary and start date. The monthly cycle only generates slips for employees with a submitted assignment."
-msgstr "<h3>Attribution de la structure salariale</h3>\n\nReliez chaque employé à la grille avec son salaire de base et sa date d'effet. Le cycle mensuel ne génère de fiche que pour les employés dont l'attribution est soumise."
+msgstr ""
+"<h3>Attribution de la structure salariale</h3>\n"
+"\n"
+"Reliez chaque employé à la grille avec son salaire de base et sa date d'effet. Le cycle mensuel ne génère de fiche que pour les employés dont l'attribution est validée."
 
 #. Description of the Onboarding Step 'Create a salary structure with the Swiss
 #. components'
@@ -13478,7 +13481,7 @@ msgstr "Méthode de comptabilisation"
 
 #: hrms/payroll/report/swiss_social_insurance_reconciliation/swiss_social_insurance_reconciliation.py:47
 msgid "Booking method: {0}. {1} submitted slip(s) in the year, {2} not booked yet."
-msgstr "Méthode de comptabilisation : {0}. {1} fiche(s) soumise(s) sur l'exercice, {2} pas encore comptabilisée(s)."
+msgstr "Méthode de comptabilisation : {0}. {1} fiche(s) validée(s) sur l'exercice, {2} pas encore comptabilisée(s)."
 
 #. Description of the '11. Net Salary' (Currency) field in DocType 'Swiss
 #. Salary Certificate'
@@ -18824,7 +18827,7 @@ msgstr "Pas d'adresse e-mail : {0}"
 
 #: hrms/payroll/doctype/swissdec_declaration/swissdec_declaration.py:106
 msgid "No employees with submitted salary slips found."
-msgstr "Aucun employé avec des fiches de paie soumises trouvé."
+msgstr "Aucun employé avec des fiches de salaire validées trouvé."
 
 #: hrms/regional/switzerland/payment_file.py:185
 msgid "No employer IBAN for salary payments. Set 'Payment IBAN' in the Swiss Social Insurance Config for {0}."
@@ -18901,19 +18904,19 @@ msgstr "Aucune structure salariale suisse validée trouvée. Veuillez d'abord en
 
 #: hrms/regional/switzerland/monthly_cycle.py:439
 msgid "No submitted salary slip for this period."
-msgstr "Aucune fiche de salaire soumise pour cette période."
+msgstr "Aucune fiche de salaire validée pour cette période."
 
 #: hrms/regional/switzerland/payment_file.py:438
 msgid "No submitted salary slip found for {0}-{1}."
-msgstr "Aucune fiche de salaire soumise trouvée pour {0}-{1}."
+msgstr "Aucune fiche de salaire validée trouvée pour {0}-{1}."
 
 #: hrms/regional/switzerland/accounting.py:530
 msgid "No submitted salary slip left to book for this period."
-msgstr "Il ne reste aucune fiche de salaire soumise à comptabiliser pour cette période."
+msgstr "Il ne reste aucune fiche de salaire validée à comptabiliser pour cette période."
 
 #: hrms/payroll/doctype/swiss_salary_certificate/swiss_salary_certificate.py:121
 msgid "No submitted salary slips found for {0} in {1}."
-msgstr "Aucune fiche de paie soumise trouvée pour {0} en {1}."
+msgstr "Aucune fiche de salaire validée trouvée pour {0} en {1}."
 
 #: hrms/payroll/page/swiss_employee_wizard/swiss_employee_wizard.js:520
 msgid "No terminal on this instance."
@@ -24316,7 +24319,7 @@ msgstr "{0} : aucun compte de charges sociales pour cette société"
 
 #: hrms/regional/switzerland/monthly_cycle.py:152
 msgid "{0}: no submitted Salary Structure Assignment"
-msgstr "{0} : aucune affectation de structure salariale soumise"
+msgstr "{0} : aucune affectation de structure salariale validée"
 
 #: hrms/regional/switzerland/year_end.py:149
 msgid "{0}: no submitted slip for month(s) {1}"
@@ -24986,7 +24989,7 @@ msgstr "{0} quitte l'entreprise avant la fin de la période : versez-le avec la 
 
 #: hrms/regional/switzerland/variable_pay.py:223
 msgid "{0} has no submitted salary structure assignment."
-msgstr "{0} n'a aucune affectation de structure salariale soumise."
+msgstr "{0} n'a aucune affectation de structure salariale validée."
 
 #: hrms/regional/switzerland/variable_pay.py:249
 msgid "{0} already holds this key with another amount or employee: cancel and amend it, it is not changed here."
@@ -24994,11 +24997,11 @@ msgstr "{0} a déjà cette clé avec un autre montant ou un autre collaborateur 
 
 #: hrms/regional/switzerland/variable_pay.py:257
 msgid "{0} is a draft left by an interrupted import: delete it or submit it by hand."
-msgstr "{0} est un brouillon laissé par un import interrompu : supprimez-le ou soumettez-le manuellement."
+msgstr "{0} est un brouillon laissé par un import interrompu : supprimez-le ou validez-le manuellement."
 
 #: hrms/regional/switzerland/variable_pay.py:271
 msgid "The slip {0} of the month is submitted: cancel and amend it, then run the import again."
-msgstr "La fiche de paie du mois {0} est soumise : annulez-la et amendez-la, puis relancez l'import."
+msgstr "La fiche de salaire du mois {0} est validée : annulez-la et amendez-la, puis relancez l'import."
 
 #: hrms/regional/switzerland/variable_pay.py:438
 msgid "{0} does not hold what the line says."
@@ -25026,7 +25029,7 @@ msgstr "{0} ligne(s) de salaire variable, CHF {1}, sont annoncées pour le mois 
 
 #: hrms/regional/switzerland/variable_pay.py:532
 msgid "{0} variable pay line(s) cannot be added: a slip of the month is submitted, or an amount differs."
-msgstr "{0} ligne(s) de salaire variable ne peuvent pas être ajoutées : une fiche de paie du mois est soumise, ou un montant diffère."
+msgstr "{0} ligne(s) de salaire variable ne peuvent pas être ajoutées : une fiche de salaire du mois est validée, ou un montant diffère."
 
 msgid "Swiss Payroll Cycle"
 msgstr "Cycle de paie suisse"
@@ -25041,7 +25044,7 @@ msgid "Generate {0} slip(s)"
 msgstr "Générer {0} fiche(s)"
 
 msgid "Submit {0} draft(s)"
-msgstr "Soumettre {0} brouillon(s)"
+msgstr "Valider {0} brouillon(s)"
 
 msgid "{0} slip(s) created, {1} skipped"
 msgstr "{0} fiche(s) créée(s), {1} ignorée(s)"
@@ -25050,10 +25053,10 @@ msgid "Generation"
 msgstr "Génération"
 
 msgid "Submission"
-msgstr "Soumission"
+msgstr "Validation"
 
 msgid "Submit {0} draft salary slip(s) for this period? This finalizes the payroll."
-msgstr "Soumettre {0} fiche(s) de salaire en brouillon pour cette période ? Ceci finalise la paie."
+msgstr "Valider {0} fiche(s) de salaire en brouillon pour cette période ? Ceci finalise la paie."
 
 msgid "Source tax: {0} {1} ({2} model)"
 msgstr "Impôt à la source : {0} {1} (modèle {2})"
@@ -25062,7 +25065,7 @@ msgid "{0}: certificate position 1 ({1}) differs from cumulated slips ({2})"
 msgstr "{0} : le chiffre 1 du certificat ({1}) diffère du cumul des fiches ({2})"
 
 msgid "Cycle submission"
-msgstr "Soumission du cycle"
+msgstr "Validation du cycle"
 
 msgid "Cycle generation"
 msgstr "Génération du cycle"
@@ -25173,7 +25176,10 @@ msgid "<h3>Source Tax Tariffs (ESTV)</h3>\n\nThe setup assistant downloads the o
 msgstr "<h3>Barèmes de l'impôt à la source (AFC)</h3>\n\nL'assistant de configuration télécharge les fichiers officiels fédéraux et importe les tranches pour les cantons où vos employés sont imposés à la source. Importez au moins vos cantons — le cycle de paie vérifie leur présence."
 
 msgid "<h3>Monthly Payroll Cycle</h3>\n\nAnalyse the month (the preflight lists anything missing), generate the slips, submit them, then download the pain.001 bank file for your e-banking."
-msgstr "<h3>Cycle de paie mensuel</h3>\n\nAnalysez le mois (les contrôles listent ce qui manque), générez les fiches, soumettez-les, puis téléchargez le fichier bancaire pain.001 pour votre e-banking."
+msgstr ""
+"<h3>Cycle de paie mensuel</h3>\n"
+"\n"
+"Analysez le mois (les contrôles listent ce qui manque), générez les fiches, validez-les, puis téléchargez le fichier bancaire pain.001 pour votre e-banking."
 
 #: hrms/hr/working_time/setup.py
 msgid "Agreed in writing with this person: the agreement's longer time to compensate the hours over applies."
@@ -25798,11 +25804,11 @@ msgstr "La convention ne contient aucun diviseur confirmé pour une heure : une 
 
 #: hrms/regional/switzerland/working_time_pay.py:135
 msgid "The employee has no submitted salary structure assignment."
-msgstr "L'employé n'a pas d'affectation de structure salariale soumise."
+msgstr "L'employé n'a pas d'affectation de structure salariale validée."
 
 #: hrms/regional/switzerland/working_time_pay.py:390
 msgid "The last slip is submitted without this line: it is due at the latest with the last salary."
-msgstr "La dernière fiche est soumise sans cette ligne : elle est due au plus tard avec le dernier salaire."
+msgstr "La dernière fiche est validée sans cette ligne : elle est due au plus tard avec le dernier salaire."
 
 #. Description of the 'Time Range' (Data) field in DocType 'Swiss Working Time
 #. Wage Type'

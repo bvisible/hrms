@@ -415,6 +415,16 @@ compute (vault, HRMS-Suisse notes 51 and 52). What could not carry a comment:
   `hourly_vacation_pay_mode` (art. 31) and `daily_allowances` (art. 55), each with its article.
 - `hrms/locale/fr.po` — the French of the new strings, added at the end of the file.
 
+## A document is « validé », never « soumis » (2027-01-01)
+
+The button that makes a document final says « Valider » and its state « Validé »; upstream's French of the messages around them says
+« soumettre », « soumis », « soumission ». No comment fits in a catalogue entry, so the change is written here.
+
+- `hrms/locale/fr.po` — 63 entries say « valider », and name a salary slip « fiche de salaire » (one read « Slips Slips Soumis »). An
+  interviewer's feedback and a tax exemption proof keep their words: they are sent, not made final.
+
+At an upstream merge, keep ours when upstream changes the French of one of them.
+
 ## No certification trademark in what a user reads (2026-12-03, neoffice-maintenance#3755)
 
 Swissdec is a registered name that only a certified vendor may use in what it shows. Labels, help texts,
