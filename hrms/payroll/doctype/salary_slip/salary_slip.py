@@ -1723,7 +1723,13 @@ class SalarySlip(TransactionBase):
 				d.salary_component for d in self.get("deductions") if d.variable_based_on_taxable_salary
 			]
 
-		if self.is_new() and not tax_components:
+		# //// Neoffice — a Swiss slip takes no « tax component » from the Salary Component master. Upstream adds, to each
+		# //// new slip whose structure names none, every component « variable based on taxable salary » of the site, to
+		# //// compute an income tax by slabs. In Switzerland the tax at source is ours (regional/switzerland/source_tax.py)
+		# //// and no slab exists: three old components of our base (LAA, LPP, LPP2, 2024) were thus asked of every slip.
+		# //// Without a Payroll Period the person met three messages « cannot calculate LAA… »; with one, the slip was
+		# //// refused, « Missing Tax Slab ». A tax component the structure itself names is still computed, as upstream.
+		if self.is_new() and not tax_components and not self._is_of_a_swiss_company():
 			tax_components = self.get_tax_components()
 			frappe.msgprint(
 				_(
@@ -2313,6 +2319,10 @@ class SalarySlip(TransactionBase):
 
 	# //// Neoffice — see get_amount_based_on_payment_days: a Swiss company's prorated amounts.
 	def _rounds_to_5_centimes(self):
+		return self._is_of_a_swiss_company()
+
+	# //// Neoffice — see add_tax_components and _rounds_to_5_centimes.
+	def _is_of_a_swiss_company(self):
 		return frappe.get_cached_value("Company", self.company, "country") == "Switzerland"
 
 	def get_component_totals(self, component_type, depends_on_payment_days=0):

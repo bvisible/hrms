@@ -14,6 +14,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import flt, getdate, money_in_words, nowdate
 
 # //// Neoffice — tests of an added file (no upstream equivalent).
+from hrms.payroll.doctype.salary_slip.salary_slip import TAX_COMPONENTS_BY_COMPANY
 from hrms.regional.switzerland.payroll_hooks import (
 	_resolve_component_by_wage_type,
 	update_swiss_social_contributions,
@@ -880,6 +881,52 @@ class TestFiveCentimesAndWhatThePayslipStates(SwissPayrollHookCase):
 		# Outside Switzerland upstream is untouched.
 		slip._rounds_to_5_centimes = lambda: False
 		self.assertEqual(slip.get_amount_based_on_payment_days(row)[0], 2833.33)
+
+
+# //// Neoffice — upstream's income tax by slabs is not the Swiss tax at source.
+class TestASwissSlipTakesNoTaxComponentFromTheMaster(SwissPayrollHookCase):
+	OLD_TAX = "_Test CH Old Tax"
+
+	def setUp(self):
+		super().setUp()
+		_ensure_component(self.OLD_TAX, "Deduction")
+		frappe.db.set_value("Salary Component", self.OLD_TAX, "variable_based_on_taxable_salary", 1)
+		frappe.cache().delete_value(TAX_COMPONENTS_BY_COMPANY)
+		self.addCleanup(frappe.cache().delete_value, TAX_COMPONENTS_BY_COMPANY)
+
+	def _slip(self, payroll_period=None):
+		slip = self._make_slip([(MONTHLY_COMPONENT, 5000)])
+		slip.salary_structure = "_Test CH structure (never saved)"
+		# a property upstream reads from the site's own periods
+		period = patch.object(type(slip), "payroll_period", payroll_period)
+		period.start()
+		self.addCleanup(period.stop)
+		slip._evaluated_components = {"earnings": [], "deductions": []}
+		slip._salary_structure_assignment = frappe._dict(name="_Test CH assignment", income_tax_slab=None)
+		return slip
+
+	def test_without_a_payroll_period_nothing_is_said(self):
+		slip = self._slip()
+		with patch("frappe.msgprint") as said:
+			slip.add_tax_components()
+		self.assertFalse(said.called, said.call_args)
+		self.assertEqual(slip._component_based_variable_tax, {})
+
+	def test_with_a_payroll_period_the_slip_is_not_refused(self):
+		year = frappe._dict(name="_Test CH 2026", start_date="2026-01-01", end_date="2026-12-31")
+		slip = self._slip(year)
+		slip.add_tax_components()  # « Missing Tax Slab » before
+		self.assertEqual(slip._component_based_variable_tax, {})
+
+	def test_elsewhere_upstream_is_untouched(self):
+		slip = self._slip()
+		slip._is_of_a_swiss_company = lambda: False
+		with patch("frappe.msgprint") as said:
+			slip.add_tax_components()
+		self.assertTrue(said.called)
+		# ours, or the site's own when those carry an account of the company
+		self.assertTrue(slip.get_tax_components())
+		self.assertEqual(set(slip._component_based_variable_tax), set(slip.get_tax_components()))
 
 
 def _catalogue_component(name, code):
