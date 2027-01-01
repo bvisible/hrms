@@ -201,6 +201,10 @@ class SwissPayrollHookCase(FrappeTestCase):
 		doc.insert(ignore_permissions=True)
 		return doc.name
 
+	# The year of the salary; None: this year. A test that expects an LPP amount in francs names its year, the
+	# limits follow the AVS pension (neoffice-maintenance#4377).
+	slip_year = None
+
 	def _make_slip(self, earnings, payment_days=None, total_working_days=20, deduction_rows=True):
 		"""A Salary Slip document that never reaches the database: the hook runs on validate,
 		before the insert, so a document object is the real subject under test.
@@ -215,7 +219,7 @@ class SwissPayrollHookCase(FrappeTestCase):
 		slip.currency = "CHF"
 		slip.exchange_rate = 1
 		slip.payroll_frequency = "Monthly"
-		year = getdate(nowdate()).year
+		year = self.slip_year or getdate(nowdate()).year
 		slip.start_date = f"{year}-03-01"
 		slip.end_date = f"{year}-03-31"
 		slip.posting_date = f"{year}-03-31"
@@ -1174,6 +1178,8 @@ def _male_gender():
 
 # //// Neoffice — the ages follow the calendar year and the AVS 21 reference age (2026-09-23).
 class TestAgesOnTheSlip(SwissPayrollHookCase):
+	slip_year = 2026
+
 	def _employee_born(self, date_of_birth, avs_status="", **extra):
 		values = {
 			"date_of_birth": date_of_birth,
@@ -1192,7 +1198,7 @@ class TestAgesOnTheSlip(SwissPayrollHookCase):
 
 	def test_an_apprentice_born_in_november_pays_avs_from_january(self):
 		"""17 to the day in March, but liable since 1 January of the year he turns 18."""
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 18}-11-15")
 		slip = self._slip()
 		self.assertEqual(self._amount(slip, "AVS/AI/APG Employee"), 318.00)  # was 0
@@ -1200,14 +1206,14 @@ class TestAgesOnTheSlip(SwissPayrollHookCase):
 
 	def test_a_man_past_the_reference_age_is_a_pensioner_without_declaring_it(self):
 		"""Guidelines 8.1.1: the birth date and the sex decide — AVS above 1'400, no AC."""
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 66}-01-15")
 		slip = self._slip()
 		self.assertEqual(self._amount(slip, "AVS/AI/APG Employee"), 243.80)  # (6'000 - 1'400) x 5.3 %
 		self.assertEqual(self._amount(slip, "AC/ALV Employee"), 0)
 
 	def test_a_declared_waiver_keeps_the_full_avs(self):
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 66}-01-15", avs_status="retired_waive_exemption")
 		slip = self._slip()
 		self.assertEqual(self._amount(slip, "AVS/AI/APG Employee"), 318.00)
@@ -1215,20 +1221,35 @@ class TestAgesOnTheSlip(SwissPayrollHookCase):
 
 	def test_the_lpp_credit_follows_the_calendar_year(self):
 		"""LPP age 35 from January: 10 % of 45'540, half of it a month — not 7 % until the birthday."""
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 35}-11-20")
 		slip = self._slip()
 		self.assertEqual(self._amount(slip, "LPP/BVG Employee"), 189.75)  # 4'554 / 2 / 12
 
+	def test_a_salary_of_2027_takes_the_limits_of_2027(self):
+		"""The configuration of the company still holds the limits of 2026, as every one created before 2027:
+		72'000 - 26'880 = 45'120, 10 %, half of it a month."""
+		self.slip_year = 2027
+		frappe.db.set_value(
+			"Swiss Social Insurance Config",
+			self.config,
+			{"lpp_entry_threshold": 22_680, "lpp_coordination_deduction": 26_460},
+			update_modified=False,
+		)
+		self._employee_born("1992-11-20")
+		slip = self._slip()
+		self.assertEqual(self._amount(slip, "LPP/BVG Employee"), 188.00)  # 4'512 / 2 / 12
+		self.assertEqual(self._amount(slip, "LPP/BVG Employer"), 188.00)
+
 	def test_no_lpp_credit_once_past_the_reference_age(self):
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 66}-01-15")
 		slip = self._slip()
 		self.assertFalse(self._amount(slip, "LPP/BVG Employee"))
 
 	def test_lpp_continued_after_the_reference_age(self):
 		"""LPP art. 33b: the employee who keeps working may stay insured, at the last bracket."""
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 66}-01-15", ch_lpp_after_reference_age=1)
 		slip = self._slip()
 		self.assertEqual(self._amount(slip, "LPP/BVG Employee"), 341.55)  # 18 % of 45'540 / 2 / 12
@@ -1236,21 +1257,21 @@ class TestAgesOnTheSlip(SwissPayrollHookCase):
 		self.assertEqual(self._amount(slip, "AC/ALV Employee"), 0)
 
 	def test_lpp_continuation_ends_at_70(self):
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 71}-01-15", ch_lpp_after_reference_age=1)
 		slip = self._slip()
 		self.assertFalse(self._amount(slip, "LPP/BVG Employee"))
 
 	def test_lpp_maintained_salary_from_58(self):
 		"""LPP art. 33a: insured on 120'000 after a cut to 72'000, the difference on the employee."""
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 60}-01-15", ch_lpp_maintained_salary=120000)
 		slip = self._slip()
 		self.assertEqual(self._amount(slip, "LPP/BVG Employee"), 622.35)
 		self.assertEqual(self._amount(slip, "LPP/BVG Employer"), 341.55)
 
 	def test_no_maintained_salary_before_58(self):
-		year = getdate(nowdate()).year
+		year = self.slip_year
 		self._employee_born(f"{year - 50}-01-15", ch_lpp_maintained_salary=120000)
 		slip = self._slip()
 		self.assertEqual(self._amount(slip, "LPP/BVG Employee"), 284.65)  # 15 % of 45'540 / 2 / 12

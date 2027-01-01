@@ -566,16 +566,134 @@ class TestYearlyConstants(unittest.TestCase):
 
 		from hrms.regional.switzerland import constants
 
+		latest = max(constants.YEARLY_CONSTANTS)
 		with patch("frappe.log_error") as logged:
-			yearly = constants.get_yearly_constants(2027)
-		self.assertEqual(yearly, constants.YEARLY_CONSTANTS[2026])
+			yearly = constants.get_yearly_constants(latest + 1)
+		self.assertEqual(yearly, constants.YEARLY_CONSTANTS[latest])
 		logged.assert_called_once()
+
+	def test_the_limits_of_2027(self):
+		"""OFAS, amounts valid from 1 January 2027: the LPP limits rise, the AC ceiling does not."""
+		from hrms.regional.switzerland.constants import get_yearly_constants
+
+		yearly = get_yearly_constants(2027)
+		self.assertEqual(
+			(
+				yearly["lpp_entry_threshold"],
+				yearly["lpp_coordination_deduction"],
+				yearly["lpp_minimum_insured_salary"],
+				yearly["lpp_maximum_coordinated_salary"],
+				yearly["lpp_maximum_insurable_salary"],
+				yearly["ac_annual_ceiling"],
+			),
+			(23_040, 26_880, 3_840, 65_280, 92_160, 148_200),
+		)
+
+	def test_every_year_follows_the_avs_pension(self):
+		"""LPP art. 2, 7, 8: 3/4, 7/8, 1/8, 17/8 and 3 times the highest yearly AVS pension. A mistyped
+		limit of a new year breaks the proportion."""
+		from hrms.regional.switzerland.constants import YEARLY_CONSTANTS
+
+		for year, yearly in YEARLY_CONSTANTS.items():
+			pension = yearly["lpp_maximum_insurable_salary"] / 3
+			with self.subTest(year=year):
+				self.assertEqual(yearly["lpp_entry_threshold"], pension * 3 / 4)
+				self.assertEqual(yearly["lpp_coordination_deduction"], pension * 7 / 8)
+				self.assertEqual(yearly["lpp_minimum_insured_salary"], pension / 8)
+				self.assertEqual(yearly["lpp_maximum_coordinated_salary"], pension * 17 / 8)
+
+	def test_the_coming_year_is_entered_before_it_starts(self):
+		"""Red from 1 December while the next year has no values: on 1 January 2027 nobody had entered
+		them, and the payroll went on with those of 2026 without a word on the screen."""
+		from hrms.regional.switzerland.constants import YEARLY_CONSTANTS
+
+		today = frappe.utils.getdate()
+		needed = today.year + (today.month == 12)
+		self.assertIn(
+			needed,
+			YEARLY_CONSTANTS,
+			f"Enter the OFAS amounts of {needed} in hrms/regional/switzerland/constants.py "
+			"(decided by the Federal Council in October)",
+		)
 
 	def test_year_flows_into_lpp(self):
 		from hrms.regional.switzerland.utils import calculate_lpp_coordinated_salary
 
 		# 90'000 gross, 2026 vintage: min(90'000, cap logic) - 26'460
 		self.assertEqual(calculate_lpp_coordinated_salary(90_000, year=2026), 63_540)
+		self.assertEqual(calculate_lpp_coordinated_salary(90_000, year=2027), 63_120)
+
+
+LIMITS_OF_2026 = {
+	"lpp_entry_threshold": 22_680.0,
+	"lpp_coordination_deduction": 26_460.0,
+	"lpp_minimum_insured_salary": 3_780.0,
+	"lpp_maximum_coordinated_salary": 64_260.0,
+	"ac_annual_ceiling": 148_200.0,
+}
+LIMITS_OF_2027 = {
+	"lpp_entry_threshold": 23_040.0,
+	"lpp_coordination_deduction": 26_880.0,
+	"lpp_minimum_insured_salary": 3_840.0,
+	"lpp_maximum_coordinated_salary": 65_280.0,
+}
+
+
+# //// Neoffice — tests of an added file (no upstream equivalent): which limit a payroll applies when the
+# //// company's configuration still holds the legal ones of another year (neoffice-maintenance#4377).
+class TestLimitsOfTheYear(unittest.TestCase):
+	"""The form writes the legal limits of the year into every new configuration. They are the law's, not the
+	company's: a salary of 2027 is not computed on the limits of 2026, nor the other way round."""
+
+	def test_a_salary_of_2027_with_the_limits_of_2026_in_the_configuration(self):
+		self.assertEqual(calculate_lpp_coordinated_salary(60_000, LIMITS_OF_2026, year=2027), 33_120)
+		self.assertEqual(calculate_lpp_coordinated_salary(150_000, LIMITS_OF_2026, year=2027), 65_280)
+		self.assertEqual(calculate_lpp_coordinated_salary(25_000, LIMITS_OF_2026, year=2027), 3_840)
+		# insured in 2026, below the entry threshold in 2027
+		self.assertEqual(calculate_lpp_coordinated_salary(22_800, LIMITS_OF_2026, year=2027), 0)
+
+	def test_a_late_salary_of_2026_with_the_limits_of_2027_in_the_configuration(self):
+		self.assertEqual(calculate_lpp_coordinated_salary(60_000, LIMITS_OF_2027, year=2026), 33_540)
+		self.assertEqual(calculate_lpp_coordinated_salary(22_800, LIMITS_OF_2027, year=2026), 3_780)
+
+	def test_the_companys_own_amount_stays(self):
+		"""A pension plan that insures the whole salary from the first franc, and more than the law."""
+		own = {
+			**LIMITS_OF_2026,
+			"lpp_coordination_deduction": 13_230.0,
+			"lpp_maximum_coordinated_salary": 120_000.0,
+		}
+		for year in (2026, 2027):
+			self.assertEqual(calculate_lpp_coordinated_salary(100_000, own, year=year), 86_770)
+
+	def test_without_a_year_the_configuration_is_read_as_it_is(self):
+		self.assertEqual(calculate_lpp_coordinated_salary(60_000, LIMITS_OF_2027), 33_120)
+
+	def test_the_monthly_contribution_follows(self):
+		# 60'000 - 26'880 = 33'120, 10 % at 35-44, half each: 1'656 a year, 138.00 a month
+		result = calculate_lpp_contribution(60_000, 40, LIMITS_OF_2026, year=2027)
+		self.assertEqual((result["employee_monthly"], result["employer_monthly"]), (138.0, 138.0))
+		# 2026: 33'540 -> 139.75
+		result = calculate_lpp_contribution(60_000, 40, LIMITS_OF_2026, year=2026)
+		self.assertEqual(result["employee_monthly"], 139.75)
+
+	def test_the_projection_for_the_pension_fund_says_its_year(self):
+		from hrms.regional.switzerland import swissdec_data
+
+		month = {"months_worked": 1, "total_gross": 5_000.0}
+		employee = frappe._dict(date_of_birth="1985-03-10")
+		with (
+			patch.object(swissdec_data, "get_monthly_salary_summary", return_value=month),
+			patch.object(swissdec_data.frappe, "get_cached_doc", return_value=employee),
+			patch.object(swissdec_data, "get_employee_age", return_value=41),
+		):
+			of = {
+				year: swissdec_data.get_bvg_projection_data("E", "C", year, config=LIMITS_OF_2026)[
+					"lpp_coordinated"
+				]
+				for year in (2026, 2027)
+			}
+		self.assertEqual(of, {2026: 33_540, 2027: 33_120})
 
 
 BORN_1985 = {"date_of_birth": "1985-03-10"}

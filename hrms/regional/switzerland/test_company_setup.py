@@ -3,6 +3,7 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # License: GNU General Public License v3. See license.txt
 
+import datetime
 from unittest.mock import patch
 
 import frappe
@@ -122,6 +123,26 @@ class TestCompanyPayrollSetup(SiteSafeTestCase):
 		second = self.config("GE", is_default=1)
 		self.assertEqual(second.is_default, 1)
 		self.assertEqual(frappe.db.get_value("Swiss Social Insurance Config", first.name, "is_default"), 0)
+
+	def test_the_form_shows_the_legal_limits_of_the_year(self):
+		"""The limits of an older year give way to the ones of this year; the company's own amount stays."""
+		from hrms.patches.v15_0.switzerland_lpp_limits_of_the_year import execute
+		from hrms.regional.switzerland.constants import get_yearly_constants
+
+		config = self.config(
+			"VD",
+			lpp_entry_threshold=22_680,
+			lpp_coordination_deduction=13_230,
+			lpp_minimum_insured_salary=3_780,
+		)
+		with patch("hrms.patches.v15_0.switzerland_lpp_limits_of_the_year.getdate") as today:
+			today.return_value = datetime.date(2027, 1, 4)
+			execute()
+		config.reload()
+		of_2027 = get_yearly_constants(2027)
+		self.assertEqual(config.lpp_entry_threshold, of_2027["lpp_entry_threshold"])
+		self.assertEqual(config.lpp_minimum_insured_salary, of_2027["lpp_minimum_insured_salary"])
+		self.assertEqual(config.lpp_coordination_deduction, 13_230)
 
 	def test_the_wizard_proposes_the_defaults(self):
 		values = get_company_setup(self.company)

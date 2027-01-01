@@ -253,8 +253,16 @@ ITALIAN_TARIFF_LETTERS = ["R", "S", "T", "U", "V"]
 # --- Yearly vintages ------------------------------------------------- #
 # Social insurance parameters are published per year (OFAS bulletins,
 # LPP ordinance). 2025 values were carried over unchanged to 2026
-# (OFAS Bulletin 167). The module-level constants above stay as the
-# current defaults; year-aware code goes through get_yearly_constants().
+# (OFAS Bulletin 167). The module-level constants above are the ones of
+# 2025 and 2026, for a caller that gives no year; year-aware code goes
+# through get_yearly_constants(). The Federal Council decides the next
+# year's amounts in October.
+# 2027: the AVS pension rises to 1'280 a month, and the LPP limits are
+# fractions of it. Sources: OFAS, "Montants valables a partir du 1er
+# janvier 2027" (2026-10-02) and "Chiffres reperes dans la prevoyance
+# professionnelle" 2026-2027 (LPP limits); contribution rates, AC and LAA
+# ceiling and exemption of working pensioners unchanged (AVS fund of
+# Valais, rates of 2027).
 YEARLY_CONSTANTS = {
 	2025: {
 		"avs_rate_employee": 0.053,
@@ -288,6 +296,22 @@ YEARLY_CONSTANTS = {
 		"lpp_maximum_coordinated_salary": 64_260,
 		"lpp_maximum_insurable_salary": 90_720,
 	},
+	2027: {
+		"avs_rate_employee": 0.053,
+		"avs_retirement_exemption_monthly": 1_400,
+		"avs_retirement_exemption_annual": 16_800,
+		"avs_contribution_start_age": 18,
+		"avs_rate_employer": 0.053,
+		"ac_rate_employee": 0.011,
+		"ac_rate_employer": 0.011,
+		"ac_annual_ceiling": 148_200,
+		"laa_insurable_salary_cap": 148_200,
+		"lpp_entry_threshold": 23_040,
+		"lpp_coordination_deduction": 26_880,
+		"lpp_minimum_insured_salary": 3_840,
+		"lpp_maximum_coordinated_salary": 65_280,
+		"lpp_maximum_insurable_salary": 92_160,
+	},
 }
 
 
@@ -314,3 +338,12 @@ def get_yearly_constants(year):
 		return YEARLY_CONSTANTS[latest]
 	return YEARLY_CONSTANTS[min(YEARLY_CONSTANTS)]
 
+
+def is_a_published_limit(field, amount):
+	"""Whether ``amount`` is the legal value of ``field`` in one of the years known here.
+
+	A company's configuration is born with the legal limits of its year. Left alone, they are not a choice
+	of the company: the payroll applies the limits of the year of the salary. Any other amount is the
+	company's own (a pension plan that insures more than the law asks) and stays.
+	"""
+	return round(float(amount), 2) in {yearly.get(field) for yearly in YEARLY_CONSTANTS.values()}

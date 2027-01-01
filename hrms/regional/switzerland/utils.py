@@ -28,6 +28,7 @@ from hrms.regional.switzerland.constants import (
 	LPP_MINIMUM_INSURED_SALARY,
 	RATE_BASED_COMPONENTS,
 	get_yearly_constants,
+	is_a_published_limit,
 )
 from hrms.regional.switzerland.rounding import round_to_5_centimes
 from hrms.regional.switzerland.source_tax import round_half_up
@@ -85,12 +86,26 @@ def get_lpp_rate_for_age(age):
 	return 0
 
 
+def get_limit_of_the_year(field, config, year, fallback):
+	"""A legal limit (LPP, AC) as the payroll of ``year`` applies it.
+
+	The company's own amount first; then the limit published for the year; then ``fallback``.
+	An amount of the configuration that is the legal one of any known year is not the company's own: the form
+	wrote it when the configuration was created, and it went on being applied after the law had changed
+	(on 1 January 2027 the LPP was still computed on the limits of 2026).
+	"""
+	own = flt(config.get(field)) if config else 0
+	if own and not (year and is_a_published_limit(field, own)):
+		return own
+	return (get_yearly_constants(year).get(field) if year else 0) or own or fallback
+
+
 def calculate_lpp_coordinated_salary(annual_salary, config=None, year=None):
 	"""Calculate the LPP/BVG coordinated (insured) salary.
 
 	Applies the coordination deduction and enforces minimum/maximum thresholds.
-	Priority: instance config -> yearly vintage (when year is given) ->
-	module-level defaults.
+	Priority: the company's own amount -> yearly vintage (when year is given) ->
+	module-level defaults (see get_limit_of_the_year).
 
 	Args:
 		annual_salary: Gross annual salary in CHF
@@ -100,26 +115,15 @@ def calculate_lpp_coordinated_salary(annual_salary, config=None, year=None):
 	Returns:
 		The annual coordinated salary (amount on which LPP contributions are calculated)
 	"""
-	yearly = get_yearly_constants(year) if year else {}
-	entry_threshold = (
-		flt(config.get("lpp_entry_threshold") if config else 0)
-		or yearly.get("lpp_entry_threshold")
-		or LPP_ENTRY_THRESHOLD
+	entry_threshold = get_limit_of_the_year("lpp_entry_threshold", config, year, LPP_ENTRY_THRESHOLD)
+	coordination_deduction = get_limit_of_the_year(
+		"lpp_coordination_deduction", config, year, LPP_COORDINATION_DEDUCTION
 	)
-	coordination_deduction = (
-		flt(config.get("lpp_coordination_deduction") if config else 0)
-		or yearly.get("lpp_coordination_deduction")
-		or LPP_COORDINATION_DEDUCTION
+	minimum_insured = get_limit_of_the_year(
+		"lpp_minimum_insured_salary", config, year, LPP_MINIMUM_INSURED_SALARY
 	)
-	minimum_insured = (
-		flt(config.get("lpp_minimum_insured_salary") if config else 0)
-		or yearly.get("lpp_minimum_insured_salary")
-		or LPP_MINIMUM_INSURED_SALARY
-	)
-	maximum_coordinated = (
-		flt(config.get("lpp_maximum_coordinated_salary") if config else 0)
-		or yearly.get("lpp_maximum_coordinated_salary")
-		or LPP_MAXIMUM_COORDINATED_SALARY
+	maximum_coordinated = get_limit_of_the_year(
+		"lpp_maximum_coordinated_salary", config, year, LPP_MAXIMUM_COORDINATED_SALARY
 	)
 
 	annual_salary = flt(annual_salary)
@@ -223,12 +227,7 @@ def calculate_ac_contribution(monthly_gross, ytd_gross, config=None, year=None, 
 		dict with keys: ac_employee, ac_employer, subject_to_ac, exempt_above_ceiling
 		(negative in a month that insures what earlier months could not).
 	"""
-	yearly = get_yearly_constants(year) if year else {}
-	ceiling = (
-		flt(config.get("ac_annual_ceiling") if config else 0)
-		or yearly.get("ac_annual_ceiling")
-		or AC_ANNUAL_CEILING
-	)
+	ceiling = get_limit_of_the_year("ac_annual_ceiling", config, year, AC_ANNUAL_CEILING)
 	ac_rate_ee = flt(config.get("ac_rate_employee") if config else 0) / 100 or AC_RATE_EMPLOYEE
 	ac_rate_er = flt(config.get("ac_rate_employer") if config else 0) / 100 or AC_RATE_EMPLOYER
 

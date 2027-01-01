@@ -20,6 +20,8 @@ PLAN = [
 
 
 class TestLppPlan(SwissPayrollHookCase):
+	slip_year = 2026  # the payslips are of April 2026: the legal minimum follows the limits of the year
+
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

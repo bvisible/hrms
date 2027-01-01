@@ -261,13 +261,13 @@
    "label": "LPP Employer Share (%)"
   },
   {
-   "default": "22680",
+   "default": "23040",
    "fieldname": "lpp_entry_threshold",
    "fieldtype": "Currency",
    "label": "LPP Entry Threshold (CHF/year)"
   },
   {
-   "default": "26460",
+   "default": "26880",
    "fieldname": "lpp_coordination_deduction",
    "fieldtype": "Currency",
    "label": "LPP Coordination Deduction (CHF/year)"
@@ -277,13 +277,13 @@
    "fieldtype": "Column Break"
   },
   {
-   "default": "3780",
+   "default": "3840",
    "fieldname": "lpp_minimum_insured_salary",
    "fieldtype": "Currency",
    "label": "LPP Minimum Insured Salary (CHF/year)"
   },
   {
-   "default": "64260",
+   "default": "65280",
    "fieldname": "lpp_maximum_coordinated_salary",
    "fieldtype": "Currency",
    "label": "LPP Maximum Coordinated Salary (CHF/year)"
@@ -762,7 +762,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 15:00:00.000000",
+ "modified": "2027-01-01 04:20:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Swiss Social Insurance Config",

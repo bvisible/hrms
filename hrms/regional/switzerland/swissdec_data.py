@@ -182,7 +182,7 @@ def get_annual_salary_summary(employee, company, year_start, year_end, config=No
 	# LPP coordinated salary
 	emp_doc = frappe.get_cached_doc("Employee", employee)
 	age = get_employee_age(employee, year_end)
-	lpp_coordinated = calculate_lpp_coordinated_salary(total_gross, config)
+	lpp_coordinated = calculate_lpp_coordinated_salary(total_gross, config, year=getdate(year_end).year)
 
 	# Source tax total
 	source_tax_total = flt(component_totals.get("Source Tax Employee", 0))
@@ -326,7 +326,9 @@ def get_monthly_salary_summary(employee, company, year, month, config=None):
 	lpp_ee = flt(component_totals.get("LPP/BVG Employee", 0))
 	lpp_er = flt(component_totals.get("LPP/BVG Employer", 0))
 	# LPP coordinated salary for the month = annual / 12
-	lpp_coordinated = round(calculate_lpp_coordinated_salary(total_gross * 12, config) / 12, 2)
+	lpp_coordinated = round(
+		calculate_lpp_coordinated_salary(total_gross * 12, config, year=getdate(month_start).year) / 12, 2
+	)
 
 	# Source tax total
 	source_tax_total = flt(component_totals.get("Source Tax Employee", 0))
@@ -653,7 +655,7 @@ def get_bvg_projection_data(employee, company, year, base_month=1, has_thirteent
 	# //// convention — the age class is the age reached during the calendar year — and it is
 	# //// what the other two call sites of this module already pass.
 	employee_age = get_employee_age(employee, f"{cint(year)}-12-31")
-	lpp_coordinated = calculate_lpp_coordinated_salary(projected_annual, config)
+	lpp_coordinated = calculate_lpp_coordinated_salary(projected_annual, config, year=cint(year))
 
 	# Build a projection summary (compatible with standard salary data format)
 	result = _empty_salary_summary()
