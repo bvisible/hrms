@@ -12433,3 +12433,11 @@ msgstr "Spesenverlauf"
 
 msgid "today"
 msgstr "heute"
+
+#: hrms/public/js/erpnext/company.js
+msgid "You can change the HR and payroll tab of this company and its holiday list. The rest is for its administrators."
+msgstr "Sie können den Reiter « Personalwesen und Gehaltsabrechnung » dieser Firma und ihre Feiertagsliste ändern. Alles Übrige liegt bei den Administratoren der Firma."
+
+#: hrms/overrides/company_hr_fields.py
+msgid "HR changes the HR and payroll fields of a company. This one is for its administrators: {0}"
+msgstr "Sie können nur die Personalwesen- und Lohnfelder einer Firma ändern. Der Rest ist den Administratoren vorbehalten: {0}"

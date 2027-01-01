@@ -19,6 +19,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from hrms.overrides.company_hr_fields import check_may_write
 from hrms.regional.switzerland import accounting
 
 # Written on the Company.
@@ -118,7 +119,11 @@ def _extra_salary_rows(rows):
 
 
 def _check_permissions(company, write=False):
-	frappe.has_permission("Company", "write" if write else "read", doc=company, throw=True)
+	# //// Neoffice — 2027-01-01: HR may not change the whole company any more, only its HR fields, which are what this writes
+	if write:
+		check_may_write(company)
+	else:
+		frappe.has_permission("Company", "read", doc=company, throw=True)
 	frappe.has_permission("Swiss Social Insurance Config", "write" if write else "read", throw=True)
 
 

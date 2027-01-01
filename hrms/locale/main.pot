@@ -24942,3 +24942,11 @@ msgstr ""
 #: hrms/hr/page/working_time/working_time.js
 msgid "Open the labour agreements"
 msgstr ""
+
+#: hrms/public/js/erpnext/company.js
+msgid "You can change the HR and payroll tab of this company and its holiday list. The rest is for its administrators."
+msgstr ""
+
+#: hrms/overrides/company_hr_fields.py
+msgid "HR changes the HR and payroll fields of a company. This one is for its administrators: {0}"
+msgstr ""

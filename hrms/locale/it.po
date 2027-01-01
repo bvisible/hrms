@@ -12587,3 +12587,11 @@ msgstr "Cronologia delle note spese"
 
 msgid "today"
 msgstr "oggi"
+
+#: hrms/public/js/erpnext/company.js
+msgid "You can change the HR and payroll tab of this company and its holiday list. The rest is for its administrators."
+msgstr "Lei può modificare la scheda « Risorse umane e paghe » di questa società e il suo elenco dei giorni festivi. Il resto spetta agli amministratori della società."
+
+#: hrms/overrides/company_hr_fields.py
+msgid "HR changes the HR and payroll fields of a company. This one is for its administrators: {0}"
+msgstr "Lei può modificare solo i campi HR e buste paga di una società. Il resto spetta agli amministratori: {0}"

@@ -260,6 +260,8 @@ permission_query_conditions = {
 }
 
 has_permission = {
+	# //// Neoffice — ERPNext 16 lets HR Manager write the whole company: the HR fields only (hrms.overrides.company_hr_fields).
+	"Company": "hrms.overrides.company_hr_fields.has_permission",
 	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.has_permission",
 	"Swiss Salary Certificate": "hrms.payroll.doctype.swiss_salary_certificate.swiss_salary_certificate.has_permission",
 	"Working Time Statement": "hrms.hr.working_time.statement.has_permission",  # //// Neoffice — lot T, as above
@@ -315,6 +317,7 @@ doc_events = {
 		"validate": "hrms.overrides.employee_master.update_approver_user_roles",
 	},
 	"Company": {
+		"onload": "hrms.overrides.company_hr_fields.tell_the_form",  # //// Neoffice — what HR may change there
 		"validate": "hrms.overrides.company.validate_default_accounts",
 		"on_update": [
 			# //// Neoffice — added: the holiday list chosen on the file is the one hrms 16 reads.

@@ -415,6 +415,19 @@ compute (vault, HRMS-Suisse notes 51 and 52). What could not carry a comment:
   `hourly_vacation_pay_mode` (art. 31) and `daily_allowances` (art. 55), each with its article.
 - `hrms/locale/fr.po` — the French of the new strings, added at the end of the file.
 
+## HR changes the HR fields of a company, nothing else (2027-01-01)
+
+ERPNext 16 gives HR Manager the right to write a Company (`534891aac4`), for its payroll fields; that right is on the whole record.
+
+- `hrms/overrides/company_hr_fields.py`, `hrms/overrides/test_company_hr_fields.py` — added files: the permission hook of Company, what
+  a screen of HR asks before it writes the company by itself, and their tests.
+- `hrms/hooks.py` — Company gets that hook (`has_permission`) and its `onload`.
+- `hrms/regional/switzerland/company_setup.py` — the payroll setup asks for the right on the HR fields.
+- `hrms/public/js/erpnext/company.js` — the form draws the other fields read-only, and says why.
+- `hrms/locale/{fr,de,it}.po`, `hrms/locale/main.pot` — two entries appended at the end.
+
+Goes the day ERPNext gives HR a right on those fields alone.
+
 ## A document is « validé », never « soumis » (2027-01-01)
 
 The button that makes a document final says « Valider » and its state « Validé »; upstream's French of the messages around them says
