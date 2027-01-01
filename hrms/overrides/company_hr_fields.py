@@ -10,7 +10,8 @@ frozen until. Whoever holds the right through HR Manager alone now changes the t
 The question Frappe asks before any write, « may this person change this company? », is answered no by default. Every method
 that asks it before it writes by itself (the logo, the phone number and the e-mail of a printed document, a renaming) is
 closed with it, those of other apps and those to come included. The answer is yes for one thing: a record being saved whose
-changes are all fields of HR. A screen of HR that writes by itself asks `check_may_write` instead.
+changes, if it has any, are all fields of HR. A screen of HR that writes by itself asks `check_may_write` instead; a door that
+asks before it takes the values asks again about the record as it would leave it (Nora's `update_document`).
 """
 
 import frappe
@@ -58,7 +59,16 @@ def has_permission(doc, ptype=None, user=None, debug=False) -> bool:
 			).format(", ".join(_(doc.meta.get_label(fieldname)) for fieldname in refused)),
 			debug=debug,
 		)
-	return bool(changed) and not refused
+		return False
+	# Saved as it stands, or with the value it already has, a company is no refusal. Anywhere else an unchanged record is a
+	# method asking before it writes by itself.
+	return bool(changed) or _is_being_saved(doc)
+
+
+def _is_being_saved(doc) -> bool:
+	"""Document._save settles this flag before it asks whether the person may write, and nothing else of Frappe does: a record
+	read to be asked about, or to be renamed, has none."""
+	return doc.flags.ignore_version is not None
 
 
 def may_write(company: str, user: str | None = None) -> bool:

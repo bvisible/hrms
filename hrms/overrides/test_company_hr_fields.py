@@ -99,6 +99,23 @@ class TestCompanyHRFields(SiteSafeTestCase):
 		said = " ".join(str(m.get("message")) for m in frappe.get_message_log())
 		self.assertIn(frappe._(frappe.get_meta("Company").get_label("email")), said)
 
+	def test_a_company_saved_as_it_stands_is_no_refusal(self):
+		holidays = self.stored("default_holiday_list")
+		frappe.set_user(self.hr)
+		self.as_the_form_sends_it().save()
+		set_value("Company", self.company, "default_holiday_list", holidays)
+		self.assertEqual(self.stored("default_holiday_list"), holidays)
+		# the question asked before any change is still answered no: the methods that write by themselves stay closed
+		self.assertFalse(frappe.has_permission("Company", "write", doc=self.company))
+
+	def test_the_question_can_be_asked_about_the_record_as_it_would_be(self):
+		frappe.set_user(self.hr)
+		for field, value, may in ((CONTACT, "Julie Perrin", True), ("phone_no", "+41 21 555 01 02", False)):
+			doc = frappe.get_doc("Company", self.company)
+			doc.update({field: value})
+			with self.subTest(field=field):
+				self.assertEqual(bool(frappe.has_permission("Company", "write", doc=doc)), may)
+
 	def test_a_method_that_writes_the_company_by_itself_is_closed_to_hr(self):
 		frappe.set_user(self.hr)
 		self.assertFalse(frappe.has_permission("Company", "write", doc=self.company))
