@@ -130,6 +130,20 @@ def mark_all_notifications_as_read() -> None:
 	)
 
 
+# //// Neoffice — taken from upstream's develop (327176886), same name, same code: on its version-16 the phone app
+# //// writes the notification itself, which an employee may only read (403, it stayed unread). Only the account it
+# //// is addressed to marks it. Remove this marker once the version-16 we merge has this method.
+@frappe.whitelist(methods=["POST"])
+def mark_notification_as_read(name: int | str) -> None:  # permission-check: ok the caller's own ones only
+	frappe.db.set_value(
+		"PWA Notification",
+		{"name": name, "to_user": frappe.session.user},
+		"read",
+		1,
+		update_modified=False,
+	)
+
+
 @frappe.whitelist()
 def are_push_notifications_enabled() -> bool:
 	try:

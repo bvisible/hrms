@@ -131,15 +131,19 @@ const markAllAsRead = createResource({
 	},
 })
 
+//// Neoffice — upstream's version-16 writes `read` with frappe.client.set_value: an employee only reads a PWA
+//// Notification, so the server answered 403 and the one they touched stayed unread. This is the method of its
+//// develop (327176886). Remove this marker once the version-16 we merge has hrms.api.mark_notification_as_read.
+const markNotificationAsRead = createResource({
+	url: "hrms.api.mark_notification_as_read",
+	onSuccess() {
+		notifications.reload()
+	},
+})
+
 function markAsRead(name) {
-	notifications.setValue.submit(
-		{ name, read: 1 },
-		{
-			onSuccess: () => {
-				unreadNotificationsCount.reload()
-			},
-		}
-	)
+	//// Neoffice — the method above, for the reason its marker gives.
+	markNotificationAsRead.submit({ name })
 }
 
 function getItemRoute(item) {

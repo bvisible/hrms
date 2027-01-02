@@ -386,6 +386,8 @@ itself has changed, edit the row and say why. Never delete a row to get green.
 | `hrms/payroll/doctype/payroll_entry/payroll_entry.py` | present | `employer_contribution_entries\(self, self\.get_salary_components\("deductions"\)\)` | 2026-12-26 (#4313): the employer contributions of a Swiss slip are not part of what the employee is owed. Their charge is booked against the insurer's account in the same entry. |
 | `hrms/payroll/doctype/payroll_entry/payroll_entry.py` | present | `if outside_the_net\(salary_detail\):` | 2026-12-26 (#4313): the employer contributions of a Swiss slip are not part of what the employee is owed. The bank entry pays the net of the slips, not the net less the employer's part. |
 | `hrms/payroll/doctype/payroll_entry/payroll_entry.py` | present | `if payroll_payable_account_type and payroll_payable_account_type != "Payable":` | 2026-12-27: a payroll account without a type is accepted, as on Frappe 15. Upstream 16 asks for « Payable » and converts no account: a Swiss chart books its salaries through 1091, which has no type, and no payroll could be submitted. An account of any other type stays refused. |
+| `frontend/src/views/Notifications.vue` | absent | `notifications\.setValue` | 2027-01-02: touching a notification in the phone app marks it as read. Upstream's version-16 writes it with frappe.client.set_value, which an employee may not (403). The method comes from its develop (327176886); both rows go once the version-16 we merge has it. |
+| `hrms/api/__init__.py` | present | `\{"name": name, "to_user": frappe\.session\.user\}` | 2027-01-02: the server half of the row above: only the account a notification is addressed to marks it. |
 
 ## A rotation keeps its weeks when the nightly job writes the next days (2026-11-18)
 
