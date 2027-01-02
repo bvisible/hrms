@@ -25,7 +25,7 @@ class PWANotification(Document):
 					self.message,
 					link=self.get_notification_link(),
 					# //// Neoffice — the icon of HR on the phone (neoffice_theme/home_screen.py), upstream: its own mark.
-					icon=f"{frappe.utils.get_url()}/assets/neoffice_theme/icons/home_screen/hrms/icon-192.png",
+					icon=f"{frappe.utils.get_url(allow_header_override=False)}/assets/neoffice_theme/icons/home_screen/hrms/icon-192.png",
 				)
 		except ImportError:
 			# push notifications are not supported in the current framework version
@@ -34,7 +34,7 @@ class PWANotification(Document):
 			self.log_error(f"Error sending push notification: {self.name}")
 
 	def get_notification_link(self):
-		base_url = f"{frappe.utils.get_url()}/hrms"
+		base_url = f"{frappe.utils.get_url(allow_header_override=False)}/hrms"
 
 		if self.reference_document_type == "Leave Application":
 			return f"{base_url}/leave-applications/{self.reference_document_name}"

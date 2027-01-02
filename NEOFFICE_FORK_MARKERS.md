@@ -571,3 +571,15 @@ days observed in each canton (`regional/switzerland/public_holidays.py`), chosen
   hidden field `ch_holiday_choices` of a Holiday List, which keeps what was chosen on the page.
 - `hrms/locale/fr.po`, `hrms/locale/main.pot` — the new strings, added at the end of the files; the names of the cantons carry the
   context « Canton ».
+
+## Merge record — upstream version-16 v16.62.1, 2026-12-30 (Frappe 16 line only)
+
+**Absorbed**: 27 upstream commits, the whole tag. The limit of consecutive leaves no longer counts the application being edited;
+an encashment of leaves reads the leave adjustments; the links of a push notification take the configured address of the site;
+the CTC break-up reads the employer contributions of the salary slip; a document sent from the employee profile takes the desk's
+current token; an employee on leave carries an amber palm on the organisation chart. Vite 6 builds the phone app and the roster.
+No patch, no change of a DocType. The calculation of the components from the CTC came and was reverted in the same tag.
+
+**Conflicts (1)**: `pwa_notification.py` takes upstream's configured address (`allow_header_override=False`) and keeps our icon.
+
+**Deviations**: none added, none retired.
